@@ -194,14 +194,14 @@ try {
     const absoluteEntry = path.join(apiRoot, relativeEntry);
     const sourceText = ts.sys.readFile(absoluteEntry);
     if (sourceText === undefined) {
-      report(`vercel-language-service.${relativeEntry}.entry", "MISSING");
+      report(`vercel-language-service.${relativeEntry}.entry`, "MISSING");
       continue;
     }
     vercelCache.set(absoluteEntry, sourceText);
     const diagnostics = vercelService.getSemanticDiagnostics(absoluteEntry).concat(vercelService.getSyntacticDiagnostics(absoluteEntry));
     const prismaErrors = diagnostics.filter((diagnostic) => diagnostic.code === 2305 && diagnostic.file && diagnostic.file.fileName.includes("/apps/api/"));
-    report(`vercel-language-service.${relativeEntry}.diagnostics", diagnostics.length);
-    report(`vercel-language-service.${relativeEntry}.prisma-export-errors", prismaErrors.length);
+    report(`vercel-language-service.${relativeEntry}.diagnostics`, diagnostics.length);
+    report(`vercel-language-service.${relativeEntry}.prisma-export-errors`, prismaErrors.length);
     for (const diagnostic of prismaErrors.slice(0, 20)) {
       const position = diagnostic.file.getLineAndCharacterOfPosition(diagnostic.start || 0);
       report(`vercel-language-service.${relativeEntry}.error`, `${path.relative(apiRoot, diagnostic.file.fileName)}:${position.line + 1} TS${diagnostic.code} ${ts.flattenDiagnosticMessageText(diagnostic.messageText, " ")}`);
