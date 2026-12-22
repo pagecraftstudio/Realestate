@@ -18,7 +18,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui'
+} from '@/components/ui/dropdown-menu'
 import { Breadcrumbs } from './page-header'
 import { LanguageSwitcher } from './language-switcher'
 import { useShell } from './shell-provider'
@@ -37,7 +37,7 @@ export function Topbar() {
   const router = useRouter()
   const { resolvedTheme, setTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
-  const { openMobile } = useShell()
+  const { openMobile, mobileOpen, mobileTriggerRef } = useShell()
 
   const user = useAuthStore((s) => s.user) as AuthUserWithOrg | null
   const setUser = useAuthStore((s) => s.setUser)
@@ -84,8 +84,11 @@ export function Topbar() {
     <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-border bg-surface/95 px-4 backdrop-blur-sm sm:px-6">
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <button
+          ref={mobileTriggerRef}
           type="button"
           onClick={openMobile}
+          aria-expanded={mobileOpen}
+          aria-controls="mobile-nav-drawer"
           aria-label={tShell('openMenu')}
           className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
         >

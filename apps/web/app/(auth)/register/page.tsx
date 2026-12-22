@@ -10,7 +10,12 @@ import { z } from 'zod'
 import { Eye, EyeOff } from 'lucide-react'
 import { register as registerOrg } from '@/lib/auth'
 import { getErrorMessage } from '@/lib/api'
-import { Alert, Button, FormField, Input, Label, Separator } from '@/components/ui'
+import { Alert } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { FormField } from '@/components/ui/form-field'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Separator } from '@/components/ui/separator'
 
 type FormData = {
   orgName: string

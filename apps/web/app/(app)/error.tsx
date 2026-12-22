@@ -2,7 +2,8 @@
 
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Alert, Button } from '@/components/ui'
+import { Alert } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
 
 interface AppErrorProps {
   error: Error & { digest?: string }

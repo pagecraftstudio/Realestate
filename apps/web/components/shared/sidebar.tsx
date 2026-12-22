@@ -1,14 +1,16 @@
 'use client'
 
+import { useRef } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
+import * as RadixDialog from '@radix-ui/react-dialog'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth.store'
 import type { AuthUser } from '@/lib/auth'
 import { getVisibleNavGroups, isNavRouteActive } from '@/lib/navigation'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { BrandMark } from './brand-mark'
 import { useShell } from './shell-provider'
 
@@ -123,7 +125,15 @@ function OrgBanner({ collapsed }: { collapsed: boolean }) {
 
 export function Sidebar() {
   const tShell = useTranslations('shell')
-  const { collapsed, toggleCollapsed, mobileOpen, closeMobile } = useShell()
+  const closeButtonRef = useRef<HTMLButtonElement>(null)
+  const {
+    collapsed,
+    toggleCollapsed,
+    mobileOpen,
+    setMobileOpen,
+    closeMobile,
+    restoreMobileFocus,
+  } = useShell()
 
   return (
     <>
@@ -175,21 +185,29 @@ export function Sidebar() {
         </div>
       </aside>
 
-      {mobileOpen && (
-        <div
-          className="fixed inset-0 z-50 lg:hidden"
-          role="dialog"
-          aria-modal="true"
-          aria-label={tShell('mainNavigation')}
-        >
-          <button
-            type="button"
-            aria-label={tShell('closeMenu')}
-            onClick={closeMobile}
-            className="fixed inset-0 bg-brand-indigo/60 backdrop-blur-[2px]"
+      <RadixDialog.Root open={mobileOpen} onOpenChange={setMobileOpen}>
+        <RadixDialog.Portal>
+          <RadixDialog.Overlay
+            className="fixed inset-0 z-50 bg-brand-indigo/60 backdrop-blur-[2px] lg:hidden data-[state=open]:animate-fade-in"
           />
 
-          <aside className="fixed inset-y-0 start-0 flex w-[272px] max-w-[85vw] flex-col border-e border-sidebar-border bg-sidebar text-sidebar-foreground shadow-xl">
+          <RadixDialog.Content
+            id="mobile-nav-drawer"
+            aria-describedby={undefined}
+            onOpenAutoFocus={(event) => {
+              event.preventDefault()
+              closeButtonRef.current?.focus()
+            }}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault()
+              restoreMobileFocus()
+            }}
+            className="fixed inset-y-0 start-0 z-50 flex w-[272px] max-w-[85vw] flex-col border-e border-sidebar-border bg-sidebar text-sidebar-foreground shadow-xl focus:outline-none lg:hidden"
+          >
+            <RadixDialog.Title className="sr-only">
+              {tShell('mainNavigation')}
+            </RadixDialog.Title>
+
             <div className="flex h-16 shrink-0 items-center justify-between border-b border-sidebar-border px-4">
               <Link
                 href="/dashboard"
@@ -198,22 +216,22 @@ export function Sidebar() {
               >
                 <BrandMark tone="on-dark" showSubtitle />
               </Link>
-              <button
+              <RadixDialog.Close
+                ref={closeButtonRef}
                 type="button"
-                onClick={closeMobile}
                 aria-label={tShell('closeMenu')}
                 className="inline-flex h-9 w-9 items-center justify-center rounded-md text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
-              </button>
+              </RadixDialog.Close>
             </div>
 
             <OrgBanner collapsed={false} />
 
             <SidebarNav collapsed={false} onNavigate={closeMobile} />
-          </aside>
-        </div>
-      )}
+          </RadixDialog.Content>
+        </RadixDialog.Portal>
+      </RadixDialog.Root>
     </>
   )
 }

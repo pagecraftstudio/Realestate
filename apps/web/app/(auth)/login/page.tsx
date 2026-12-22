@@ -11,7 +11,11 @@ import { Eye, EyeOff } from 'lucide-react'
 import { login } from '@/lib/auth'
 import { useAuthStore } from '@/stores/auth.store'
 import { getErrorMessage } from '@/lib/api'
-import { Alert, Button, FormField, Input, Label } from '@/components/ui'
+import { Alert } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { FormField } from '@/components/ui/form-field'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
 type FormData = {
   email: string

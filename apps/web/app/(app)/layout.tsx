@@ -1,5 +1,5 @@
 import { getTranslations } from 'next-intl/server'
-import { TooltipProvider } from '@/components/ui'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { Sidebar } from '@/components/shared/sidebar'
 import { Topbar } from '@/components/shared/topbar'
 import { AuthGuard } from '@/components/shared/auth-guard'

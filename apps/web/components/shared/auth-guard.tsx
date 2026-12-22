@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { getMe } from '@/lib/auth'
 import { useAuthStore } from '@/stores/auth.store'
-import { Spinner } from '@/components/ui'
+import { Spinner } from '@/components/ui/loading'
 import { BrandMark } from './brand-mark'
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
