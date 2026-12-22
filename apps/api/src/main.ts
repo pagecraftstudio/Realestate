@@ -79,15 +79,31 @@ export async function buildApp() {
   })
 
   // ─── Rate limiting ──────────────────────────────────────────────────────
-  // Upstash rate limiting (serverless-safe, replaces @fastify/rate-limit + ioredis)
+  // Production fails closed when the distributed limiter is unavailable.
+  // Keep health diagnostics reachable so an operator can identify the outage.
   fastify.addHook('onRequest', async (request, reply) => {
+    if (request.url.split('?')[0] === '/health') return
+
+    const production = process.env['NODE_ENV'] === 'production'
     const limiter = getRatelimiter()
-    if (!limiter) return
+
+    if (!limiter) {
+      if (production) {
+        request.log.error('[ratelimit] limiter unavailable; rejecting request')
+        return reply.status(503).send({ error: 'Rate limiting service unavailable' })
+      }
+      request.log.warn('[ratelimit] limiter unavailable outside production; continuing without rate limiting')
+      return
+    }
+
     try {
       const { success } = await limiter.limit(request.ip ?? 'anonymous')
       if (!success) return reply.status(429).send({ error: 'Too many requests' })
     } catch (err) {
-      console.warn('[ratelimit] skipping due to error:', (err as Error)?.message ?? err)
+      request.log.error({ err }, '[ratelimit] Redis request failed')
+      if (production) {
+        return reply.status(503).send({ error: 'Rate limiting service unavailable' })
+      }
     }
   })
 
@@ -140,7 +156,7 @@ export async function buildApp() {
       healthy = false
     }
 
-    // Upstash Redis probe (optional)
+    // Upstash Redis probe (optional for diagnostics; required by production rate limiting)
     try {
       const { getUpstashRedis } = await import('./lib/upstash.js')
       const redis = getUpstashRedis()
@@ -194,7 +210,7 @@ export async function buildApp() {
       // Phase 13 — Tasks + Notifications
       await api.register(tasksRoutes, { prefix: '/tasks' })
       await api.register(notificationsRoutes, { prefix: '/notifications' })
-            // Phase 14 — Communications + WhatsApp
+      // Phase 14 — Communications + WhatsApp
       await api.register(communicationsRoutes, { prefix: '/communications' })
       // Phase 15 — Documents
       await api.register(documentsRoutes, { prefix: '/documents' })
@@ -229,9 +245,9 @@ function validateEnv() {
     console.warn(`[startup] Optional env vars not set: ${missing.join(', ')} — running in dev/fallback mode`)
   }
 
-  // Warn (not fatal) when Upstash is missing — rate limiting degrades gracefully
+  // Warn when Redis is missing: production requests fail closed; non-production degrades gracefully.
   if (!process.env['UPSTASH_REDIS_REST_URL'] || !process.env['UPSTASH_REDIS_REST_TOKEN']) {
-    console.warn('[startup] UPSTASH_REDIS_REST_URL/TOKEN not set — rate limiting disabled')
+    console.warn('[startup] UPSTASH_REDIS_REST_URL/TOKEN not set — production API requests will return 503')
   }
 }
 
@@ -244,7 +260,7 @@ async function start() {
   const port = Number(process.env['PORT'] ?? 4000)
   const host = process.env['HOST'] ?? '0.0.0.0'
 
-  // ─── Graceful shutdown ────────────────────────────────────────────────────
+  // ─── Graceful shutdown ───────────────────────────────────────────────────
   const shutdown = async (signal: string) => {
     app.log.info(`Received ${signal} — shutting down gracefully`)
     try {
