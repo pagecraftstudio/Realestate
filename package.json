@@ -2,10 +2,7 @@
   "name": "recrm",
   "version": "0.1.0",
   "private": true,
-  "workspaces": [
-    "apps/*",
-    "packages/*"
-  ],
+  "packageManager": "pnpm@10.28.0",
   "scripts": {
     "dev": "test -f apps/api/dist/src/main.js || npm run build --workspace=api && npm run dev --workspace=web",
     "build": "npm run build --workspace=api && NODE_ENV=production npm run build --workspace=web",
@@ -31,6 +28,6 @@
     "@supabase/supabase-js": "^2.43.4"
   },
   "engines": {
-    "node": ">=22.0.0"
+    "node": "22.x"
   }
 }
