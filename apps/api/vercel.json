@@ -4,17 +4,21 @@
   "buildCommand": "pnpm run vercel-build",
   "outputDirectory": "dist",
   "functions": {
-    "api/index.js": {
+    "vercel-functions/index.js": {
       "maxDuration": 30
     },
-    "api/cron/expire-reservations.js": {
+    "vercel-functions/cron-expire-reservations.js": {
       "maxDuration": 60
     }
   },
   "routes": [
     {
+      "src": "/api/cron/expire-reservations",
+      "dest": "/vercel-functions/cron-expire-reservations.js"
+    },
+    {
       "src": "/(.*)",
-      "dest": "/api/index.js"
+      "dest": "/vercel-functions/index.js"
     }
   ],
   "crons": [
