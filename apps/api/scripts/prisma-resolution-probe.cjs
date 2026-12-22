@@ -1,5 +1,6 @@
 /* Temporary CI diagnostic: inspect Prisma Client resolution after prisma generate. */
 const fs = require("node:fs");
+const { spawnSync } = require("node:child_process");
 const path = require("node:path");
 const ts = require("typescript");
 const tsPackagePath = require.resolve("typescript");
@@ -146,6 +147,28 @@ try {
         report("project-program.module-exports.sample", exportNames.slice(0, 30).join(","));
       }
     }
+  }
+
+  // Compare the programmatic diagnostics above with the exact tsc executable on PATH.
+  const tscPath = tscCandidates[0];
+  if (tscPath) {
+    report("cli.tsc.realpath", fs.realpathSync(tscPath));
+    const cli = spawnSync(tscPath, ["-p", configPath, "--pretty", "false"], {
+      cwd: apiRoot,
+      encoding: "utf8",
+      timeout: 120000,
+      maxBuffer: 20 * 1024 * 1024,
+    });
+    const cliOutput = `${cli.stdout || ""}${cli.stderr || ""}`;
+    const cliLines = cliOutput.split(/\\r?\\n/).filter(Boolean);
+    report("cli.tsc.status", cli.status);
+    report("cli.tsc.signal", cli.signal || "none");
+    report("cli.tsc.error-count", cliLines.filter((line) => /error TS\\d+:/.test(line)).length);
+    report("cli.tsc.prisma-export-error-count", cliLines.filter((line) => /error TS2305:.*@prisma\\/client/.test(line)).length);
+    report("cli.tsc.first-errors", JSON.stringify(cliLines.filter((line) => /error TS\\d+:/.test(line)).slice(0, 12)));
+    if (cli.error) report("cli.tsc.spawn-error", cli.error.message);
+  } else {
+    report("cli.tsc.status", "NOT_FOUND");
   }
 
 } catch (error) {
