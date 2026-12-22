@@ -1,18 +1,11 @@
 // ─── Phase 20C types ──────────────────────────────────────────────────────────
 
+import type { PipelineStage } from './contracts/pipeline-stages'
+export type { PipelineStage }
+
 export type InstallmentStatus = 'PENDING' | 'DUE' | 'OVERDUE' | 'PAID' | 'WAIVED'
 export type PaymentMethod = 'CASH' | 'BANK_TRANSFER' | 'CHEQUE' | 'ONLINE' | 'OTHER'
 export type CommissionStatus = 'PENDING' | 'APPROVED' | 'PAID' | 'CANCELLED'
-export type PipelineStage =
-  | 'INITIAL_CONTACT'
-  | 'NEEDS_ANALYSIS'
-  | 'SITE_VISIT'
-  | 'PROPOSAL'
-  | 'NEGOTIATION'
-  | 'CONTRACT_SIGNED'
-  | 'PAYMENT_PLAN'
-  | 'CLOSED_WON'
-  | 'CLOSED_LOST'
 
 export interface PaymentPlan {
   id: string

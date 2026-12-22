@@ -14,10 +14,10 @@ interface StatCardProps {
 
 const ACCENTS = {
   default: 'bg-muted text-muted-foreground',
-  green:   'bg-green-500/10 text-green-600 dark:text-green-400',
-  amber:   'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  red:     'bg-red-500/10 text-red-600 dark:text-red-400',
-  indigo:  'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400',
+  green:   'bg-success/10 text-success',
+  amber:   'bg-warning/10 text-warning',
+  red:     'bg-destructive/10 text-destructive',
+  indigo:  'bg-accent/15 text-accent',
 }
 
 export function StatCard({
@@ -26,7 +26,7 @@ export function StatCard({
   return (
     <div className="rounded-lg border border-border bg-card p-5 space-y-3">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+        <p className="text-xs font-medium text-muted-foreground tracking-wide">
           {label}
         </p>
         {Icon && (
@@ -43,14 +43,14 @@ export function StatCard({
         </div>
       ) : (
         <>
-          <p className="text-2xl font-semibold text-foreground tracking-tight">
+          <p className="text-2xl font-semibold text-foreground tracking-tight tabular-nums">
             {value}
           </p>
           <div className="flex items-center gap-2">
             {trend !== undefined && (
               <span className={cn(
-                'text-xs font-medium',
-                trend >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400',
+                'text-xs font-medium tabular-nums',
+                trend >= 0 ? 'text-success' : 'text-destructive',
               )}>
                 {trend >= 0 ? '↑' : '↓'} {Math.abs(trend)}%
               </span>

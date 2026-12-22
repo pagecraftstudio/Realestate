@@ -5,25 +5,16 @@ import {
 } from 'recharts'
 import { usePipelineSummary } from '@/lib/hooks/use-analytics'
 import { SectionHeader } from '@/components/ui/section-header'
+import { getPipelineStageLabel } from '@/lib/contracts/pipeline-stages'
 import { formatCurrency } from '@/lib/utils'
-
-const STAGE_LABELS: Record<string, string> = {
-  PROSPECT:     'Prospect',
-  QUALIFIED:    'Qualified',
-  PROPOSAL:     'Proposal',
-  NEGOTIATION:  'Negotiation',
-  CONTRACTED:   'Contracted',
-  COMPLETED:    'Closed',
-  CANCELLED:    'Cancelled',
-}
 
 const TooltipContent = ({ active, payload, label }: any) => {
   if (!active || !payload?.length) return null
   return (
     <div className="rounded-lg bg-popover border border-border px-3 py-2 shadow-lg text-sm">
-      <p className="font-medium text-foreground">{STAGE_LABELS[label] ?? label}</p>
+      <p className="font-medium text-foreground">{getPipelineStageLabel(label)}</p>
       <p className="text-muted-foreground text-xs">{payload[0]?.payload.dealCount} deals</p>
-      <p className="text-foreground text-xs font-medium">{formatCurrency(payload[0]?.value ?? 0)}</p>
+      <p className="text-foreground text-xs font-medium tabular-nums">{formatCurrency(payload[0]?.value ?? 0)}</p>
     </div>
   )
 }
@@ -48,7 +39,7 @@ export function PipelineWidget() {
             <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
             <XAxis
               dataKey="stage"
-              tickFormatter={(v) => STAGE_LABELS[v] ?? v}
+              tickFormatter={(v) => getPipelineStageLabel(v)}
               tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
               axisLine={false}
               tickLine={false}
@@ -63,7 +54,7 @@ export function PipelineWidget() {
             <Tooltip content={<TooltipContent />} />
             <Bar
               dataKey="totalValue"
-              fill="hsl(231,54%,50%)"
+              fill="hsl(var(--accent))"
               radius={[4, 4, 0, 0]}
               maxBarSize={40}
             />

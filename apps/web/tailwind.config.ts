@@ -15,6 +15,17 @@ const config: Config = {
         ring:       'hsl(var(--ring))',
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',
+        surface: {
+          DEFAULT:  'hsl(var(--surface))',
+          elevated: 'hsl(var(--surface-elevated))',
+        },
+        brand: {
+          indigo:          'hsl(var(--brand-indigo))',
+          lavender:        'hsl(var(--brand-lavender))',
+          ivory:           'hsl(var(--brand-ivory))',
+          champagne:       'hsl(var(--brand-champagne))',
+          'lavender-grey': 'hsl(var(--brand-lavender-grey))',
+        },
         primary: {
           DEFAULT:    'hsl(var(--primary))',
           foreground: 'hsl(var(--primary-foreground))',
@@ -26,6 +37,18 @@ const config: Config = {
         destructive: {
           DEFAULT:    'hsl(var(--destructive))',
           foreground: 'hsl(var(--destructive-foreground))',
+        },
+        success: {
+          DEFAULT:    'hsl(var(--success))',
+          foreground: 'hsl(var(--success-foreground))',
+        },
+        warning: {
+          DEFAULT:    'hsl(var(--warning))',
+          foreground: 'hsl(var(--warning-foreground))',
+        },
+        info: {
+          DEFAULT:    'hsl(var(--info))',
+          foreground: 'hsl(var(--info-foreground))',
         },
         muted: {
           DEFAULT:    'hsl(var(--muted))',
@@ -57,8 +80,9 @@ const config: Config = {
         sm: 'calc(var(--radius) - 4px)',
       },
       fontFamily: {
-        sans: ['var(--font-geist-sans)', 'system-ui', 'sans-serif'],
-        mono: ['var(--font-geist-mono)', 'monospace'],
+        sans:    ['var(--font-inter)', 'var(--font-tajawal)', 'system-ui', 'sans-serif'],
+        arabic:  ['var(--font-tajawal)', 'var(--font-inter)', 'system-ui', 'sans-serif'],
+        mono:    ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
       },
       keyframes: {
         'accordion-down': {

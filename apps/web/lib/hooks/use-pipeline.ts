@@ -2,6 +2,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import type { Deal, PaginatedResponse } from '@/lib/types'
+import type { PipelineStage } from '@/lib/contracts/pipeline-stages'
 
 export interface PipelineFilter {
   page?: number
@@ -23,7 +24,7 @@ export function usePipeline(filter: PipelineFilter = {}) {
 export function useMoveDeal() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async ({ id, pipelineStage }: { id: string; pipelineStage: string }) => {
+    mutationFn: async ({ id, pipelineStage }: { id: string; pipelineStage: PipelineStage }) => {
       const res = await api.patch<Deal>(`/api/v1/deals/${id}`, { pipelineStage })
       return res.data
     },

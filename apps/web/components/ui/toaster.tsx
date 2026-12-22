@@ -6,9 +6,9 @@ import { X, CheckCircle, AlertCircle, Info } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const ICONS = {
-  success: <CheckCircle size={16} className="text-green-500" />,
-  error:   <AlertCircle size={16} className="text-red-500" />,
-  info:    <Info        size={16} className="text-indigo-500" />,
+  success: <CheckCircle size={16} className="text-success" />,
+  error:   <AlertCircle size={16} className="text-destructive" />,
+  info:    <Info        size={16} className="text-info" />,
 }
 
 export function Toaster() {
@@ -23,7 +23,7 @@ export function Toaster() {
           onOpenChange={(open) => { if (!open) dismiss(t.id) }}
           duration={t.duration ?? 4000}
           className={cn(
-            'bg-card border border-border rounded-lg shadow-lg p-4',
+            'bg-surface-elevated border border-border rounded-lg shadow-lg p-4',
             'flex items-start gap-3 w-80 max-w-[calc(100vw-2rem)]',
             'data-[state=open]:animate-fade-in',
           )}
@@ -48,7 +48,7 @@ export function Toaster() {
         </Toast.Root>
       ))}
 
-      <Toast.Viewport className="fixed bottom-4 right-4 flex flex-col gap-2 z-[9999]" />
+      <Toast.Viewport className="fixed bottom-4 end-4 flex flex-col gap-2 z-[9999]" />
     </Toast.Provider>
   )
 }

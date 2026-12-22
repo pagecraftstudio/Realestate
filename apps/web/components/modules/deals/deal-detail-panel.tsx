@@ -4,25 +4,12 @@ import { CheckCircle, Clock, AlertCircle, CreditCard, BadgeDollarSign } from 'lu
 import { useDeal, useUpdateDealStage } from '@/lib/hooks/use-deals'
 import { AgentAvatar } from '@/components/shared/agent-avatar'
 import { RecordPaymentDialog } from '@/components/modules/payments/record-payment-dialog'
-import type { InstallmentStatus, CommissionStatus, PipelineStage } from '@/lib/types-20c'
-
-const STAGES: PipelineStage[] = [
-  'INITIAL_CONTACT', 'NEEDS_ANALYSIS', 'SITE_VISIT',
-  'PROPOSAL', 'NEGOTIATION', 'CONTRACT_SIGNED',
-  'PAYMENT_PLAN', 'CLOSED_WON', 'CLOSED_LOST',
-]
-
-const STAGE_LABELS: Record<PipelineStage, string> = {
-  INITIAL_CONTACT: 'Initial Contact',
-  NEEDS_ANALYSIS: 'Needs Analysis',
-  SITE_VISIT: 'Site Visit',
-  PROPOSAL: 'Proposal',
-  NEGOTIATION: 'Negotiation',
-  CONTRACT_SIGNED: 'Contract Signed',
-  PAYMENT_PLAN: 'Payment Plan',
-  CLOSED_WON: 'Closed Won',
-  CLOSED_LOST: 'Closed Lost',
-}
+import type { InstallmentStatus, CommissionStatus } from '@/lib/types-20c'
+import {
+  PIPELINE_STAGES,
+  getPipelineStageLabel,
+} from '@/lib/contracts/pipeline-stages'
+import { formatAmount } from '@/lib/currency'
 
 const INSTALLMENT_ICONS: Record<InstallmentStatus, React.ReactNode> = {
   PENDING: <Clock className="h-3.5 w-3.5 text-zinc-400" />,
@@ -47,9 +34,7 @@ const COMMISSION_COLORS: Record<CommissionStatus, string> = {
   CANCELLED: 'bg-red-100 text-red-600',
 }
 
-function fmt(val: string | number) {
-  return Number(val).toLocaleString('en-EG', { style: 'currency', currency: 'EGP', maximumFractionDigits: 0 })
-}
+const fmt = (val: string | number) => formatAmount(val)
 
 function fmtDate(d: string) {
   return new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
@@ -110,18 +95,18 @@ export function DealDetailPanel({ dealId }: Props) {
         <div>
           <p className="text-xs text-zinc-500 uppercase tracking-wider mb-2">Pipeline Stage</p>
           <div className="flex flex-wrap gap-1.5">
-            {STAGES.map(stage => (
+            {PIPELINE_STAGES.map(stage => (
               <button
                 key={stage}
                 disabled={updateStage.isPending}
                 onClick={() => updateStage.mutate(stage)}
-                className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                className={`rounded-sm border px-2.5 py-1 text-xs font-medium transition-colors ${
                   deal.pipelineStage === stage
-                    ? 'bg-indigo-600 text-white'
-                    : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200'
+                    ? 'border-primary bg-primary text-primary-foreground'
+                    : 'border-border bg-muted text-muted-foreground hover:bg-secondary hover:text-secondary-foreground'
                 }`}
               >
-                {STAGE_LABELS[stage]}
+                {getPipelineStageLabel(stage)}
               </button>
             ))}
           </div>

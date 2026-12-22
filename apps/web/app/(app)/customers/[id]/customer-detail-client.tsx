@@ -4,9 +4,8 @@ import { ArrowLeft, Phone, MessageCircle, Mail, MapPin } from 'lucide-react'
 import { useCustomer } from '@/lib/hooks/use-customers'
 import { AgentAvatar } from '@/components/shared/agent-avatar'
 import { StatusBadge } from '@/components/shared/status-badge'
-
-const fmt = (n: string | null, currency = 'EGP') =>
-  n ? new Intl.NumberFormat('en-EG', { style: 'currency', currency, maximumFractionDigits: 0 }).format(Number(n)) : '—'
+import { getPipelineStageLabel } from '@/lib/contracts/pipeline-stages'
+import { formatAmount } from '@/lib/currency'
 
 export function CustomerDetailClient({ id }: { id: string }) {
   const { data: customer, isLoading } = useCustomer(id)
@@ -61,7 +60,7 @@ export function CustomerDetailClient({ id }: { id: string }) {
             {customer.idNumber && <InfoRow label="ID/Passport">{customer.idNumber}</InfoRow>}
             {customer.address && <InfoRow label="Address">{customer.address}</InfoRow>}
             {(customer.budgetMin || customer.budgetMax) && (
-              <InfoRow label="Budget">{fmt(customer.budgetMin)} – {fmt(customer.budgetMax)}</InfoRow>
+              <InfoRow label="Budget">{formatAmount(customer.budgetMin)} – {formatAmount(customer.budgetMax)}</InfoRow>
             )}
           </div>
           {customer.lead && (
@@ -93,11 +92,11 @@ export function CustomerDetailClient({ id }: { id: string }) {
                       <p className="text-sm font-medium text-foreground">
                         Unit {d.unit.unitNumber} — {d.unit.project.name}
                       </p>
-                      <p className="text-xs text-muted-foreground mt-0.5">{d.pipelineStage.replace(/_/g,' ')}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">{getPipelineStageLabel(d.pipelineStage)}</p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium text-foreground">
-                        {fmt(d.dealValue)}
+                      <span className="text-sm font-medium text-foreground tabular-nums">
+                        {formatAmount(d.dealValue)}
                       </span>
                       <StatusBadge value={d.status} />
                     </div>

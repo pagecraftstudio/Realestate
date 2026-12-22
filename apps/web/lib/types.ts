@@ -1,4 +1,6 @@
 // ─── Shared API types ─────────────────────────────────────────────────────────
+import type { PipelineStage } from './contracts/pipeline-stages'
+export type { PipelineStage }
 
 export interface PaginatedResponse<T> {
   data: T[]
@@ -134,7 +136,7 @@ export interface Customer {
 export interface CustomerDetail extends Customer {
   lead: { id: string; source: LeadSource; status: LeadStatus } | null
   deals: Array<{
-    id: string; status: DealStatus; dealValue: string; pipelineStage: string
+    id: string; status: DealStatus; dealValue: string; pipelineStage: PipelineStage
     unit: { id: string; unitNumber: string; project: { name: string } }
   }>
 }
@@ -149,7 +151,7 @@ export interface Deal {
   assignedAgentId: string | null
   dealValue: string
   status: DealStatus
-  pipelineStage: string
+  pipelineStage: PipelineStage
   createdAt: string
   updatedAt: string
   customer: { id: string; fullName: string; phone: string | null }
@@ -218,7 +220,7 @@ export interface Contract {
   signatureUrl:   string | null
   createdAt:      string
   updatedAt:      string
-  deal:     { id: string; dealNumber: string; salePrice: string; status: string; pipelineStage: string }
+  deal:     { id: string; dealNumber: string; salePrice: string; status: string; pipelineStage: PipelineStage }
   customer: { id: string; fullName: string; phone: string | null; email: string | null }
   unit: {
     id: string; unitNumber: string; unitType: string; area: string | null; price: string

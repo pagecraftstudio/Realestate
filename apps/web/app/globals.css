@@ -4,80 +4,117 @@
 
 @layer base {
   :root {
-    /* ── Neutral palette ──────────────────────────────────────── */
-    --background:   0 0% 99%;
-    --foreground:   222 20% 10%;
+    /* ── Official ABLAJ Brand Tokens (single source of truth) ── */
+    --brand-indigo:         271 32% 14%; /* #24182F Deep Indigo */
+    --brand-lavender:       273 24% 56%; /* #9275AA Muted Lavender */
+    --brand-ivory:          36 38% 95%;  /* #F7F3ED Warm Ivory */
+    --brand-champagne:      31 42% 86%;  /* #EADBCB Light Champagne */
+    --brand-lavender-grey:  278 9% 64%;  /* #A49AAA Muted Lavender Grey */
 
-    --card:         0 0% 100%;
-    --card-foreground: 222 20% 10%;
+    /* ── Surfaces & Foreground (Light Mode) ─────────────────── */
+    --background:           36 38% 95%;  /* #F7F3ED Warm Ivory canvas */
+    --foreground:           271 32% 14%; /* #24182F Deep Indigo ink (15.2:1) */
 
-    --popover:      0 0% 100%;
-    --popover-foreground: 222 20% 10%;
+    --surface:              0 0% 100%;   /* #FFFFFF primary card surface */
+    --surface-elevated:     0 0% 100%;   /* #FFFFFF popovers/dialogs */
 
-    /* ── Brand — deep slate-indigo ─────────────────────────────── */
-    --primary:      231 54% 30%;
-    --primary-foreground: 0 0% 98%;
+    --card:                 0 0% 100%;
+    --card-foreground:      271 32% 14%;
 
-    --secondary:    220 14% 96%;
-    --secondary-foreground: 222 20% 20%;
+    --popover:              0 0% 100%;
+    --popover-foreground:   271 32% 14%;
 
-    --muted:        220 14% 96%;
-    --muted-foreground: 220 9% 46%;
+    /* ── Brand-Mapped Semantic Roles ────────────────────────── */
+    --primary:              271 32% 14%; /* #24182F Deep Indigo */
+    --primary-foreground:   36 38% 95%;  /* #F7F3ED Warm Ivory */
 
-    --accent:       220 14% 93%;
-    --accent-foreground: 222 20% 15%;
+    --secondary:            31 42% 86%;  /* #EADBCB Light Champagne */
+    --secondary-foreground: 271 32% 14%;
 
-    --destructive:  0 72% 51%;
-    --destructive-foreground: 0 0% 98%;
+    --muted:                34 26% 91%;  /* Subtle warm neutral wash */
+    --muted-foreground:     273 11% 35%; /* #5A4F63 accessible ink (6.95:1 vs Ivory) */
 
-    /* ── Chrome ─────────────────────────────────────────────────── */
-    --border:       220 13% 91%;
-    --input:        220 13% 91%;
-    --ring:         231 54% 30%;
-    --radius:       0.5rem;
+    --accent:               273 24% 56%; /* #9275AA Muted Lavender */
+    --accent-foreground:    36 38% 95%;  /* #F7F3ED Warm Ivory */
 
-    /* ── Sidebar ─────────────────────────────────────────────────── */
-    --sidebar:                222 24% 12%;
-    --sidebar-foreground:     220 14% 82%;
-    --sidebar-border:         222 18% 18%;
-    --sidebar-accent:         222 18% 20%;
-    --sidebar-accent-foreground: 220 14% 96%;
+    /* ── Semantic Feedback Colors (distinct from brand) ─────── */
+    --destructive:            0 50% 41%;   /* #9E3434 restrained crimson */
+    --destructive-foreground: 36 38% 95%;
+
+    --success:                163 56% 28%; /* #1F6E57 architectural emerald */
+    --success-foreground:     36 38% 95%;
+
+    --warning:                35 76% 32%;  /* #8F5A12 accessible amber-bronze */
+    --warning-foreground:     36 38% 95%;
+
+    --info:                   213 40% 39%; /* #3B5E8A slate sapphire */
+    --info-foreground:        36 38% 95%;
+
+    /* ── Chrome ─────────────────────────────────────────────── */
+    --border:               31 24% 83%;  /* Hairline derived from Champagne */
+    --input:                31 24% 81%;
+    --ring:                 273 24% 56%; /* #9275AA Muted Lavender focus ring */
+    --radius:               0.5rem;      /* 8px disciplined base radius */
+
+    /* ── Sidebar Tokens (preserved for Phase 2 shell redesign) ─ */
+    --sidebar:                   271 32% 14%; /* #24182F Deep Indigo */
+    --sidebar-foreground:        36 30% 88%;
+    --sidebar-border:            271 27% 20%;
+    --sidebar-accent:            271 24% 21%;
+    --sidebar-accent-foreground: 36 38% 95%;
   }
 
   .dark {
-    --background:   222 24% 9%;
-    --foreground:   220 14% 92%;
+    /* ── Surfaces & Foreground (Dark Mode) ──────────────────── */
+    --background:           270 32% 9%;  /* #160F1D */
+    --foreground:           36 38% 95%;  /* #F7F3ED Warm Ivory */
 
-    --card:         222 22% 12%;
-    --card-foreground: 220 14% 92%;
+    --surface:              272 29% 12%; /* #1E1526 */
+    --surface-elevated:     271 28% 15%;
 
-    --popover:      222 22% 12%;
-    --popover-foreground: 220 14% 92%;
+    --card:                 272 29% 12%;
+    --card-foreground:      36 38% 95%;
 
-    --primary:      231 54% 62%;
-    --primary-foreground: 222 24% 8%;
+    --popover:              271 28% 15%;
+    --popover-foreground:   36 38% 95%;
 
-    --secondary:    222 18% 18%;
-    --secondary-foreground: 220 14% 82%;
+    /* ── Brand-Mapped Semantic Roles (Dark Mode) ────────────── */
+    --primary:              273 24% 56%; /* #9275AA Muted Lavender */
+    --primary-foreground:   271 32% 14%; /* #24182F Deep Indigo */
 
-    --muted:        222 18% 18%;
-    --muted-foreground: 220 9% 56%;
+    --secondary:            271 24% 18%;
+    --secondary-foreground: 36 38% 95%;
 
-    --accent:       222 18% 22%;
-    --accent-foreground: 220 14% 92%;
+    --muted:                271 24% 16%;
+    --muted-foreground:     278 9% 64%;  /* #A49AAA Muted Lavender Grey */
 
-    --destructive:  0 62% 50%;
-    --destructive-foreground: 0 0% 98%;
+    --accent:               31 42% 86%;  /* #EADBCB Light Champagne */
+    --accent-foreground:    271 32% 14%;
 
-    --border:       222 18% 20%;
-    --input:        222 18% 20%;
-    --ring:         231 54% 62%;
+    /* ── Semantic Feedback Colors (Dark Mode) ───────────────── */
+    --destructive:            0 56% 58%;
+    --destructive-foreground: 270 32% 9%;
 
-    --sidebar:               222 24% 8%;
-    --sidebar-foreground:    220 14% 72%;
-    --sidebar-border:        222 18% 14%;
-    --sidebar-accent:        222 18% 16%;
-    --sidebar-accent-foreground: 220 14% 90%;
+    --success:                163 45% 48%;
+    --success-foreground:     270 32% 9%;
+
+    --warning:                35 72% 58%;
+    --warning-foreground:     270 32% 9%;
+
+    --info:                   213 52% 62%;
+    --info-foreground:        270 32% 9%;
+
+    /* ── Chrome (Dark Mode) ─────────────────────────────────── */
+    --border:               270 27% 20%; /* #332541 */
+    --input:                270 27% 22%;
+    --ring:                 273 24% 56%; /* #9275AA */
+
+    /* ── Sidebar Tokens (Dark Mode) ─────────────────────────── */
+    --sidebar:                   270 36% 7%;
+    --sidebar-foreground:        278 9% 74%;
+    --sidebar-border:            271 26% 14%;
+    --sidebar-accent:            271 24% 16%;
+    --sidebar-accent-foreground: 36 38% 95%;
   }
 }
 
@@ -87,13 +124,17 @@
   }
 
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply bg-background text-foreground antialiased font-sans;
     font-feature-settings: "rlig" 1, "calt" 1;
   }
 
-  /* RTL support */
+  /* Direction-aware font priority: Inter (LTR) / Tajawal (RTL) */
+  [dir="ltr"] {
+    font-family: var(--font-inter), var(--font-tajawal), system-ui, sans-serif;
+  }
+
   [dir="rtl"] {
-    font-family: var(--font-geist-sans), 'Cairo', 'Tajawal', system-ui, sans-serif;
+    font-family: var(--font-tajawal), var(--font-inter), system-ui, sans-serif;
   }
 
   /* Scrollbar styling */
@@ -101,6 +142,45 @@
   ::-webkit-scrollbar-track { @apply bg-transparent; }
   ::-webkit-scrollbar-thumb { @apply bg-border rounded-full; }
   ::-webkit-scrollbar-thumb:hover { @apply bg-muted-foreground; }
+}
+
+@layer components {
+  /* ── ABLAJ Typography Hierarchy Tokens ──────────────────── */
+  .typo-display {
+    @apply text-[28px] leading-[1.2] font-bold tracking-tight text-foreground;
+  }
+
+  .typo-page-title {
+    @apply text-[22px] leading-[1.25] font-semibold tracking-tight text-foreground;
+  }
+
+  .typo-section-title {
+    @apply text-[15px] leading-[1.35] font-semibold text-foreground;
+  }
+
+  .typo-card-title {
+    @apply text-sm leading-[1.4] font-semibold text-foreground;
+  }
+
+  .typo-body {
+    @apply text-sm leading-[1.5] font-normal text-foreground;
+  }
+
+  .typo-body-secondary {
+    @apply text-[13px] leading-[1.5] font-normal text-muted-foreground;
+  }
+
+  .typo-caption {
+    @apply text-xs leading-[1.4] font-normal text-muted-foreground;
+  }
+
+  .typo-label {
+    @apply text-xs leading-[1.35] font-medium text-muted-foreground;
+  }
+
+  .typo-numeric {
+    @apply tabular-nums font-medium text-foreground;
+  }
 }
 
 @layer utilities {
