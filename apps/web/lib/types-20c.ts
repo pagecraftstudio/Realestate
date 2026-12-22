@@ -1,7 +1,8 @@
 // ─── Phase 20C types ──────────────────────────────────────────────────────────
 
 import type { PipelineStage } from './contracts/pipeline-stages'
-export type { PipelineStage }
+import type { DealStatus } from './contracts/deal-statuses'
+export type { PipelineStage, DealStatus }
 
 export type InstallmentStatus = 'PENDING' | 'DUE' | 'OVERDUE' | 'PAID' | 'WAIVED'
 export type PaymentMethod = 'CASH' | 'BANK_TRANSFER' | 'CHEQUE' | 'ONLINE' | 'OTHER'
@@ -83,7 +84,7 @@ export interface DealDetail {
   unitId: string
   agentId: string | null
   dealValue: string
-  status: string
+  status: DealStatus
   pipelineStage: PipelineStage
   signedAt: string | null
   completedAt: string | null

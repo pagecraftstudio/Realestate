@@ -7,6 +7,7 @@ import { UnitHeatmap } from '@/components/modules/projects/unit-heatmap'
 import { UnitsTable } from '@/components/modules/units/units-table'
 import { ViewingScheduleDialog } from '@/components/modules/viewings/viewing-schedule-dialog'
 import type { Unit } from '@/lib/types-20b'
+import { formatAmount } from '@/lib/currency'
 
 const PROJECT_STATUS_LABELS: Record<string, string> = {
   PLANNING: 'Planning', UNDER_CONSTRUCTION: 'Under Construction',
@@ -143,7 +144,7 @@ export default function ProjectDetailClient({ id }: { id: string }) {
             </div>
             <dl className="space-y-2 text-sm">
               <div className="flex justify-between"><dt className="text-zinc-500">Status</dt><dd className="font-medium">{selectedUnit.status}</dd></div>
-              <div className="flex justify-between"><dt className="text-zinc-500">Price</dt><dd className="font-medium">AED {Number(selectedUnit.price).toLocaleString()}</dd></div>
+              <div className="flex justify-between"><dt className="text-zinc-500">Price</dt><dd className="font-medium">{formatAmount(selectedUnit.price)}</dd></div>
               {selectedUnit.area && <div className="flex justify-between"><dt className="text-zinc-500">Area</dt><dd className="font-medium">{selectedUnit.area} m²</dd></div>}
               {selectedUnit.bedrooms != null && <div className="flex justify-between"><dt className="text-zinc-500">Bedrooms</dt><dd className="font-medium">{selectedUnit.bedrooms}</dd></div>}
               {selectedUnit.view && <div className="flex justify-between"><dt className="text-zinc-500">View</dt><dd className="font-medium">{selectedUnit.view}</dd></div>}

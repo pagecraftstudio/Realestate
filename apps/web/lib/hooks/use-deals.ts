@@ -1,14 +1,14 @@
 'use client'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
-import type { PaginatedResponse, Deal } from '@/lib/types'
+import type { PaginatedResponse, Deal, DealStatus } from '@/lib/types'
 import type { DealDetail } from '@/lib/types-20c'
 import type { PipelineStage } from '@/lib/contracts/pipeline-stages'
 
 export interface DealsFilter {
   page?: number
   limit?: number
-  status?: string
+  status?: DealStatus
   pipelineStage?: PipelineStage
   agentId?: string
   customerId?: string
@@ -55,13 +55,15 @@ export function useUpdateDealStage(id: string) {
 export function useUpdateDealStatus(id: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (status: string) => {
-      const res = await api.patch<Deal>(`/api/v1/deals/${id}`, { status })
+    mutationFn: async (payload: DealStatus | { status: DealStatus; reason?: string }) => {
+      const body = typeof payload === 'string' ? { status: payload } : payload
+      const res = await api.patch<Deal>(`/api/v1/deals/${id}/status`, body)
       return res.data
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['deals', id] })
       qc.invalidateQueries({ queryKey: ['deals'] })
+      qc.invalidateQueries({ queryKey: ['pipeline'] })
     },
   })
 }

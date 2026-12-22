@@ -5,7 +5,7 @@ import { Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50',
   {
     variants: {
       variant: {
@@ -37,20 +37,94 @@ export interface ButtonProps
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, loading = false, disabled, children, ...props }, ref) => {
+  (
+    {
+      className,
+      variant,
+      size,
+      asChild = false,
+      loading = false,
+      disabled,
+      children,
+      onClick,
+      onKeyDown,
+      ...props
+    },
+    ref,
+  ) => {
     const Comp = asChild ? Slot : 'button'
-    const isDisabled = disabled || loading
+    const isDisabled = Boolean(disabled || loading)
+
+    if (asChild && React.isValidElement(children)) {
+      const childProps = (children.props ?? {}) as React.HTMLAttributes<HTMLElement>
+
+      const mergedOnClick = (e: React.MouseEvent<HTMLElement>) => {
+        if (isDisabled) {
+          e.preventDefault()
+          e.stopPropagation()
+          return
+        }
+        childProps.onClick?.(e)
+        onClick?.(e as unknown as React.MouseEvent<HTMLButtonElement>)
+      }
+
+      const mergedOnKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
+        if (isDisabled && (e.key === 'Enter' || e.key === ' ' || e.code === 'Space')) {
+          e.preventDefault()
+          e.stopPropagation()
+          return
+        }
+        childProps.onKeyDown?.(e)
+        onKeyDown?.(e as unknown as React.KeyboardEvent<HTMLButtonElement>)
+      }
+
+      let childChildren = (childProps as { children?: React.ReactNode }).children
+      if (loading) {
+        childChildren = (
+          <>
+            <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+            <span>{childChildren}</span>
+          </>
+        )
+      }
+
+      const modifiedChild = React.cloneElement(
+        children as React.ReactElement,
+        {
+          'aria-disabled': isDisabled ? true : childProps['aria-disabled'],
+          'aria-busy': loading ? true : childProps['aria-busy'],
+          tabIndex: isDisabled ? -1 : (childProps.tabIndex ?? props.tabIndex),
+          onClick: mergedOnClick,
+          onKeyDown: mergedOnKeyDown,
+        },
+        childChildren,
+      )
+
+      return (
+        <Comp
+          ref={ref}
+          className={cn(buttonVariants({ variant, size }), className)}
+          aria-busy={loading ? true : undefined}
+          aria-disabled={isDisabled ? true : undefined}
+          {...props}
+        >
+          {modifiedChild}
+        </Comp>
+      )
+    }
 
     return (
       <Comp
         ref={ref}
         className={cn(buttonVariants({ variant, size }), className)}
-        disabled={asChild ? undefined : isDisabled}
-        aria-busy={loading || undefined}
-        aria-disabled={asChild && isDisabled ? true : undefined}
+        disabled={isDisabled}
+        aria-busy={loading ? true : undefined}
+        aria-disabled={isDisabled ? true : undefined}
+        onClick={onClick}
+        onKeyDown={onKeyDown}
         {...props}
       >
-        {loading && !asChild ? (
+        {loading ? (
           <>
             <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
             <span>{children}</span>

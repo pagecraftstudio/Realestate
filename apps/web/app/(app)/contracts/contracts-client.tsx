@@ -14,6 +14,7 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { useForm } from 'react-hook-form'
 import { X } from 'lucide-react'
 import type { Contract, ContractStatus } from '@/lib/types'
+import { formatAmount, formatMoney } from '@/lib/currency'
 
 // ─── Status config ────────────────────────────────────────────────────────────
 
@@ -221,9 +222,11 @@ export function ContractsClient() {
   }, {})
 
   const totalValue = contracts.reduce((s, c) => s + Number(c.totalValue), 0)
+  const uniqueCurrencies = Array.from(new Set(contracts.map((c) => c.currency).filter(Boolean)))
+  const summaryCurrency = uniqueCurrencies.length === 1 ? uniqueCurrencies[0] : null
 
   function fmt(n: number) {
-    return n.toLocaleString('en', { style: 'currency', currency: 'AED', maximumFractionDigits: 0 })
+    return summaryCurrency ? formatMoney(n, summaryCurrency) : formatAmount(n)
   }
 
   return (
@@ -329,7 +332,7 @@ export function ContractsClient() {
                     <div className="flex items-center gap-1.5 text-muted-foreground">
                       <DollarSign className="h-3.5 w-3.5 flex-shrink-0" />
                       <span className="font-medium text-foreground">
-                        {Number(c.totalValue).toLocaleString('en', { style: 'currency', currency: c.currency, maximumFractionDigits: 0 })}
+                        {formatMoney(c.totalValue, c.currency)}
                       </span>
                     </div>
                     {c.contractDate && (

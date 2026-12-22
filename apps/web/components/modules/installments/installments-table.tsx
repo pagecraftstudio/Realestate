@@ -5,6 +5,7 @@ import { useInstallments, useMarkInstallmentPaid, type InstallmentsFilter } from
 import { EmptyState } from '@/components/shared/empty-state'
 import { Pagination } from '@/components/shared/pagination'
 import type { InstallmentStatus } from '@/lib/types-20c'
+import { formatAmount } from '@/lib/currency'
 
 const STATUS_STYLES: Record<InstallmentStatus, string> = {
   PENDING: 'bg-zinc-100 text-zinc-500',
@@ -31,7 +32,7 @@ const ROW_BG: Record<InstallmentStatus, string> = {
 }
 
 function fmt(val: string | number) {
-  return Number(val).toLocaleString('en-EG', { style: 'currency', currency: 'EGP', maximumFractionDigits: 0 })
+  return formatAmount(val)
 }
 
 function fmtDate(d: string) {

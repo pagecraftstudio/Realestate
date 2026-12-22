@@ -27,7 +27,9 @@ export type PropertyType =
 export type PurchasePurpose = 'OWN_USE' | 'INVESTMENT' | 'RENTAL' | 'RESALE' | 'UNDECIDED'
 export type FinancingPreference = 'CASH' | 'MORTGAGE' | 'INSTALLMENT' | 'UNDECIDED'
 
-export type DealStatus = 'ACTIVE' | 'CANCELLED' | 'COMPLETED' | 'ON_HOLD'
+import type { DealStatus } from '@/lib/contracts/deal-statuses'
+export type { DealStatus }
+export { DEAL_STATUSES } from '@/lib/contracts/deal-statuses'
 
 // ─── Lead ─────────────────────────────────────────────────────────────────────
 

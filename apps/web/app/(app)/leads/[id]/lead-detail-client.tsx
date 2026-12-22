@@ -13,9 +13,9 @@ import { AgentAvatar } from '@/components/shared/agent-avatar'
 import { LeadTimeline } from '@/components/modules/leads/lead-timeline'
 import { LeadFormDialog } from '@/components/modules/leads/lead-form-dialog'
 import { ConfirmDialog } from '@/components/shared/confirm-dialog'
+import { formatAmount } from '@/lib/currency'
 
-const fmt = (n: string | null, currency = 'EGP') =>
-  n ? new Intl.NumberFormat('en-EG', { style: 'currency', currency, maximumFractionDigits: 0 }).format(Number(n)) : '—'
+const fmt = (n: string | null) => (n ? formatAmount(n) : '—')
 
 export function LeadDetailClient({ id }: { id: string }) {
   const { data: lead, isLoading } = useLead(id)

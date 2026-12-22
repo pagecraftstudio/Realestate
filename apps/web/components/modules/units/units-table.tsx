@@ -67,7 +67,7 @@ export function UnitsTable({ projectId }: Props) {
           <table className="w-full text-sm">
             <thead className="bg-zinc-50 dark:bg-zinc-800/60">
               <tr>
-                {['Unit','Type','Floor','Beds','Baths','Area (m²)','Price (AED)','Status',''].map(h => (
+                {['Unit','Type','Floor','Beds','Baths','Area (m²)','Price','Status',''].map(h => (
                   <th key={h} className="px-4 py-3 text-left text-xs font-medium text-zinc-500 whitespace-nowrap">{h}</th>
                 ))}
               </tr>

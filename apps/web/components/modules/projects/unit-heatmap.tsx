@@ -1,5 +1,6 @@
 'use client'
 import { cn } from '@/lib/utils'
+import { formatAmount } from '@/lib/currency'
 import type { Unit, Floor, UnitStatus } from '@/lib/types-20b'
 
 const CELL_COLORS: Record<UnitStatus, string> = {
@@ -43,7 +44,7 @@ export function UnitHeatmap({ floors, onUnitClick }: Props) {
                 <td key={unit.id}>
                   <button
                     onClick={() => onUnitClick?.(unit)}
-                    title={`${unit.unitNumber} · ${unit.unitType} · AED ${Number(unit.price).toLocaleString()}`}
+                    title={`${unit.unitNumber} · ${unit.unitType} · ${formatAmount(unit.price)}`}
                     className={cn(
                       'h-8 w-10 rounded text-[10px] font-medium text-white transition-colors',
                       CELL_COLORS[unit.status],

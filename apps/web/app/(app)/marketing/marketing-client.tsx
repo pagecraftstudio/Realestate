@@ -14,6 +14,7 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { useForm } from 'react-hook-form'
 import { X } from 'lucide-react'
 import type { Campaign } from '@/lib/types'
+import { formatAmount } from '@/lib/currency'
 
 const SOURCES = [
   'WEBSITE','FACEBOOK','INSTAGRAM','WHATSAPP','GOOGLE_ADS',
@@ -130,7 +131,7 @@ function CampaignFormDialog({
                 </select>
               </div>
               <div>
-                <label className="text-sm font-medium">Budget (AED)</label>
+                <label className="text-sm font-medium">Budget</label>
                 <input
                   {...register('budget')}
                   type="number"
@@ -324,7 +325,7 @@ export function MarketingClient() {
                   <td className="px-4 py-3">{sourceBadge(c.source)}</td>
                   <td className="px-4 py-3">
                     {c.budget
-                      ? Number(c.budget).toLocaleString('en', { style: 'currency', currency: 'AED', maximumFractionDigits: 0 })
+                      ? formatAmount(c.budget)
                       : <span className="text-muted-foreground">—</span>}
                   </td>
                   <td className="px-4 py-3 text-muted-foreground text-xs">

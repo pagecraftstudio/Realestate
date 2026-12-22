@@ -51,7 +51,7 @@ export function RecordPaymentDialog({ dealId, installmentId, defaultAmount, onCl
 
         <form onSubmit={submit} className="space-y-4">
           <div>
-            <label className="text-xs font-medium text-zinc-500 uppercase tracking-wider">Amount (EGP)</label>
+            <label className="text-xs font-medium text-zinc-500 uppercase tracking-wider">Amount</label>
             <input
               required
               type="number"

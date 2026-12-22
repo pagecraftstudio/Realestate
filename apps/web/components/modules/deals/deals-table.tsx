@@ -11,21 +11,16 @@ import {
   getPipelineStageLabel,
   type PipelineStage,
 } from '@/lib/contracts/pipeline-stages'
+import {
+  DEAL_STATUSES,
+  getDealStatusBadgeClass,
+  getDealStatusLabel,
+  type DealStatus,
+} from '@/lib/contracts/deal-statuses'
 import { badgeStyles } from '@/components/ui/badge'
 import { formatAmount } from '@/lib/currency'
 import { cn } from '@/lib/utils'
 import { useState } from 'react'
-
-const STATUS_COLORS: Record<string, string> = {
-  ACTIVE:         'border-info/30 bg-info/10 text-info',
-  COMPLETED:      'border-success/30 bg-success/10 text-success',
-  CANCELLED:      'border-destructive/30 bg-destructive/10 text-destructive',
-  ON_HOLD:        'border-warning/30 bg-warning/10 text-warning',
-  DRAFT:          'border-border bg-muted text-muted-foreground',
-  RESERVED:       'border-info/30 bg-info/10 text-info',
-  CONTRACTED:     'border-primary/25 bg-primary/10 text-primary',
-  PARTIALLY_PAID: 'border-warning/30 bg-warning/10 text-warning',
-}
 
 interface DealsTableProps {
   initialFilter?: DealsFilter
@@ -56,11 +51,17 @@ export function DealsTable({ initialFilter = {} }: DealsTableProps) {
         </select>
         <select
           className="h-9 rounded-md border border-input bg-surface px-3 text-sm text-foreground"
-          onChange={e => setFilter(f => ({ ...f, status: e.target.value || undefined, page: 1 }))}
+          onChange={e =>
+            setFilter(f => ({
+              ...f,
+              status: (e.target.value || undefined) as DealStatus | undefined,
+              page: 1,
+            }))
+          }
         >
           <option value="">All Statuses</option>
-          {['ACTIVE', 'COMPLETED', 'CANCELLED', 'ON_HOLD'].map(s => (
-            <option key={s} value={s}>{s}</option>
+          {DEAL_STATUSES.map(s => (
+            <option key={s} value={s}>{getDealStatusLabel(s)}</option>
           ))}
         </select>
         <input
@@ -107,8 +108,8 @@ export function DealsTable({ initialFilter = {} }: DealsTableProps) {
                     </span>
                   </td>
                   <td className="px-4 py-3">
-                    <span className={cn(badgeStyles({ tone: 'neutral' }), STATUS_COLORS[deal.status])}>
-                      {deal.status}
+                    <span className={cn(badgeStyles({ tone: 'neutral' }), getDealStatusBadgeClass(deal.status))}>
+                      {getDealStatusLabel(deal.status)}
                     </span>
                   </td>
                   <td className="px-4 py-3">

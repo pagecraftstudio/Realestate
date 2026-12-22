@@ -5,6 +5,7 @@ import { ArrowLeft, BedDouble, Bath, Car, Maximize2, Eye, Calendar } from 'lucid
 import { useUnit } from '@/lib/hooks/use-units'
 import { UnitStatusBadge } from '@/components/modules/units/unit-status-badge'
 import { ViewingScheduleDialog } from '@/components/modules/viewings/viewing-schedule-dialog'
+import { formatAmount } from '@/lib/currency'
 
 export default function UnitDetailClient({ id }: { id: string }) {
   const { data: unit, isLoading, isError } = useUnit(id)
@@ -57,10 +58,10 @@ export default function UnitDetailClient({ id }: { id: string }) {
           </div>
           <div className="text-right">
             <p className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">
-              AED {Number(unit.price).toLocaleString()}
+              {formatAmount(unit.price)}
             </p>
             {unit.pricePerMeter && (
-              <p className="text-xs text-zinc-400">AED {Number(unit.pricePerMeter).toLocaleString()} / m²</p>
+              <p className="text-xs text-zinc-400">{formatAmount(unit.pricePerMeter)} / m²</p>
             )}
           </div>
         </div>

@@ -12,6 +12,7 @@ import { EmptyState } from '@/components/shared/empty-state'
 import { Pagination } from '@/components/shared/pagination'
 import { useForm } from 'react-hook-form'
 import type { PropertyMatchRequest, PropertyMatchResult } from '@/lib/types'
+import { formatAmount } from '@/lib/currency'
 
 const PROPERTY_TYPES = ['RESIDENTIAL','COMMERCIAL','ADMINISTRATIVE','RETAIL','LAND','OTHER']
 const PURPOSES       = ['OWN_USE','INVESTMENT','RENTAL','RESALE','UNDECIDED']
@@ -74,7 +75,7 @@ function MatchResultCard({
             <span className="flex items-center gap-1">
               <DollarSign className="h-3 w-3" />
               <span className="font-medium text-foreground">
-                {Number(u.price).toLocaleString('en', { style: 'currency', currency: 'AED', maximumFractionDigits: 0 })}
+                {formatAmount(u.price)}
               </span>
             </span>
             {u.project.city && (
@@ -154,7 +155,7 @@ function MatchRequestCard({ req }: { req: PropertyMatchRequest }) {
             <div className="flex flex-wrap gap-1.5 mt-1.5">
               {req.budgetMax && (
                 <span className="rounded bg-blue-50 text-blue-600 px-1.5 py-0.5 text-xs">
-                  Budget: {Number(req.budgetMax).toLocaleString('en', { maximumFractionDigits: 0 })} AED max
+                  Budget: {formatAmount(req.budgetMax)} max
                 </span>
               )}
               {req.propertyType && (
@@ -255,11 +256,11 @@ function RunMatchPanel({ onDone }: { onDone: () => void }) {
         </div>
         <div>
           <label className="text-xs font-medium text-muted-foreground">Budget Min</label>
-          <input {...register('budgetMin')} type="number" className="mt-1 w-full h-8 rounded-lg border border-border bg-background px-2 text-xs" placeholder="AED" />
+          <input {...register('budgetMin')} type="number" className="mt-1 w-full h-8 rounded-lg border border-border bg-background px-2 text-xs" placeholder="0" />
         </div>
         <div>
           <label className="text-xs font-medium text-muted-foreground">Budget Max</label>
-          <input {...register('budgetMax')} type="number" className="mt-1 w-full h-8 rounded-lg border border-border bg-background px-2 text-xs" placeholder="AED" />
+          <input {...register('budgetMax')} type="number" className="mt-1 w-full h-8 rounded-lg border border-border bg-background px-2 text-xs" placeholder="0" />
         </div>
         <div>
           <label className="text-xs font-medium text-muted-foreground">Bedrooms</label>

@@ -4,7 +4,7 @@ import { PipelineBoard } from '@/components/modules/pipeline/pipeline-board'
 import { formatAmount } from '@/lib/currency'
 
 export function PipelineClient() {
-  const { data, isLoading } = usePipeline({ status: 'ACTIVE' })
+  const { data, isLoading } = usePipeline()
   const deals = data?.data ?? []
 
   const totalValue = deals.reduce((sum, d) => sum + Number(d.dealValue), 0)
@@ -16,7 +16,7 @@ export function PipelineClient() {
           <h1 className="text-2xl font-semibold text-foreground tracking-tight">Pipeline</h1>
           {deals.length > 0 && (
             <p className="text-sm text-muted-foreground mt-0.5 tabular-nums">
-              {deals.length} active deals · {formatAmount(totalValue)} total value
+              {deals.length} deals · {formatAmount(totalValue)} total value
             </p>
           )}
         </div>

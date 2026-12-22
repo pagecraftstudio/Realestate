@@ -4,11 +4,12 @@ import { CreditCard, ExternalLink } from 'lucide-react'
 import { usePayments, type PaymentsFilter } from '@/lib/hooks/use-payments'
 import { EmptyState } from '@/components/shared/empty-state'
 import { Pagination } from '@/components/shared/pagination'
+import { formatAmount } from '@/lib/currency'
 
 const METHODS = ['CASH', 'BANK_TRANSFER', 'CHEQUE', 'ONLINE', 'OTHER']
 
 function fmt(val: string | number) {
-  return Number(val).toLocaleString('en-EG', { style: 'currency', currency: 'EGP', maximumFractionDigits: 0 })
+  return formatAmount(val)
 }
 
 function fmtDate(d: string) {

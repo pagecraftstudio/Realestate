@@ -11,9 +11,10 @@ import {
 } from '@/lib/hooks/use-analytics'
 import { DateRangeTabs } from '@/components/ui/date-range-tabs'
 import { AgentAvatar } from '@/components/shared/agent-avatar'
+import { formatAmount } from '@/lib/currency'
 
 function fmt(n: number) {
-  return n.toLocaleString('en-EG', { style: 'currency', currency: 'EGP', maximumFractionDigits: 0 })
+  return formatAmount(n)
 }
 
 const SOURCE_COLORS = ['#6366f1','#8b5cf6','#ec4899','#f59e0b','#10b981','#3b82f6','#ef4444','#14b8a6']

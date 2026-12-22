@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { Building2, MapPin, Calendar, TrendingUp } from 'lucide-react'
 import type { Project } from '@/lib/types-20b'
 import { cn } from '@/lib/utils'
+import { formatAmount } from '@/lib/currency'
 
 const PROJECT_STATUS_STYLES: Record<string, string> = {
   PLANNING:           'bg-zinc-100 text-zinc-600',
@@ -83,7 +84,7 @@ export function ProjectCard({ project }: { project: Project }) {
         {project.startingPrice && (
           <div className="flex items-center gap-1.5">
             <TrendingUp className="h-3 w-3 shrink-0" />
-            <span>From AED {Number(project.startingPrice).toLocaleString()}</span>
+            <span>From {formatAmount(project.startingPrice)}</span>
           </div>
         )}
         {project._count && (

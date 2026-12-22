@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/shared/empty-state'
 import { ConfirmDialog } from '@/components/shared/confirm-dialog'
 import { Pagination } from '@/components/shared/pagination'
 import type { ReservationStatus } from '@/lib/types-20b'
+import { formatAmount } from '@/lib/currency'
 
 const STATUS_STYLES: Record<ReservationStatus, string> = {
   ACTIVE:    'bg-teal-100 text-teal-700',
@@ -73,7 +74,7 @@ export function ReservationsList() {
                     <ExpiryCountdown expiresAt={res.expiresAt} />
                     {res.reservationAmount && (
                       <span className="text-xs text-zinc-500">
-                        Deposit: AED {Number(res.reservationAmount).toLocaleString()}
+                        Deposit: {formatAmount(res.reservationAmount)}
                       </span>
                     )}
                   </div>
@@ -82,7 +83,7 @@ export function ReservationsList() {
                 <div className="flex items-center gap-3 shrink-0">
                   <div className="text-right">
                     <p className="text-xs font-medium text-zinc-900 dark:text-zinc-100">
-                      AED {Number(res.unit.price).toLocaleString()}
+                      {formatAmount(res.unit.price)}
                     </p>
                     <p className="text-xs text-zinc-400">
                       {new Date(res.reservationDate).toLocaleDateString()}
