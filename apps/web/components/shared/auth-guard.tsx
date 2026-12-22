@@ -2,14 +2,18 @@
 
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { getMe } from '@/lib/auth'
 import { useAuthStore } from '@/stores/auth.store'
+import { Spinner } from '@/components/ui'
+import { BrandMark } from './brand-mark'
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
-  const router   = useRouter()
-  const setUser  = useAuthStore((s) => s.setUser)
+  const router = useRouter()
+  const tShell = useTranslations('shell')
+  const setUser = useAuthStore((s) => s.setUser)
   const setLoading = useAuthStore((s) => s.setLoading)
-  const loading  = useAuthStore((s) => s.loading)
+  const loading = useAuthStore((s) => s.loading)
 
   useEffect(() => {
     getMe()
@@ -26,20 +30,15 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 
   if (loading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-background">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-7 h-7 rounded-md bg-indigo-500 flex items-center justify-center">
-            <span className="text-white text-xs font-bold">RE</span>
-          </div>
-          <div className="flex gap-1">
-            {[0, 1, 2].map((i) => (
-              <span
-                key={i}
-                className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-bounce"
-                style={{ animationDelay: `${i * 0.15}s` }}
-              />
-            ))}
-          </div>
+      <div
+        role="status"
+        aria-live="polite"
+        className="flex min-h-screen flex-col items-center justify-center gap-5 bg-background px-4"
+      >
+        <BrandMark tone="auto" showSubtitle />
+        <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+          <Spinner size="sm" label={tShell('loadingWorkspace')} />
+          <span>{tShell('loadingWorkspace')}</span>
         </div>
       </div>
     )

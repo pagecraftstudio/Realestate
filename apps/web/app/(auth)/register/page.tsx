@@ -1,45 +1,66 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
+import { Eye, EyeOff } from 'lucide-react'
 import { register as registerOrg } from '@/lib/auth'
 import { getErrorMessage } from '@/lib/api'
+import { Alert, Button, FormField, Input, Label, Separator } from '@/components/ui'
 
-const schema = z.object({
-  orgName:   z.string().min(2, 'Organization name is required'),
-  orgSlug:   z.string().min(2, 'Subdomain must be at least 2 characters')
-               .regex(/^[a-z0-9-]+$/, 'Only lowercase letters, numbers, and hyphens'),
-  firstName: z.string().min(1, 'First name is required'),
-  lastName:  z.string().min(1, 'Last name is required'),
-  email:     z.string().email('Enter a valid email'),
-  password:  z.string().min(8, 'Password must be at least 8 characters')
-               .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/, 'Password must contain uppercase, lowercase, and a number'),
-})
-
-type FormData = z.infer<typeof schema>
+type FormData = {
+  orgName: string
+  orgSlug: string
+  firstName: string
+  lastName: string
+  email: string
+  password: string
+}
 
 export default function RegisterPage() {
-  const router   = useRouter()
+  const router = useRouter()
+  const t = useTranslations('auth')
   const [serverError, setServerError] = useState<string | null>(null)
+  const [showPassword, setShowPassword] = useState(false)
+
+  const schema = useMemo(
+    () =>
+      z.object({
+        orgName: z.string().min(2, t('validation.orgNameRequired')),
+        orgSlug: z
+          .string()
+          .min(2, t('validation.orgSlugLength'))
+          .regex(/^[a-z0-9-]+$/, t('validation.orgSlugFormat')),
+        firstName: z.string().min(1, t('validation.firstNameRequired')),
+        lastName: z.string().min(1, t('validation.lastNameRequired')),
+        email: z.string().email(t('validation.invalidEmail')),
+        password: z
+          .string()
+          .min(8, t('validation.passwordMin'))
+          .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/, t('validation.passwordStrength')),
+      }),
+    [t],
+  )
 
   const {
     register,
     handleSubmit,
     setValue,
-    watch,
     formState: { errors, isSubmitting },
   } = useForm<FormData>({ resolver: zodResolver(schema) })
 
-  // Auto-generate slug from org name
   function handleOrgNameChange(e: React.ChangeEvent<HTMLInputElement>) {
     const name = e.target.value
-    setValue('orgName', name)
-    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-    setValue('orgSlug', slug)
+    setValue('orgName', name, { shouldValidate: Boolean(errors.orgName) })
+    const slug = name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+    setValue('orgSlug', slug, { shouldValidate: Boolean(errors.orgSlug) })
   }
 
   async function onSubmit(data: FormData) {
@@ -52,96 +73,167 @@ export default function RegisterPage() {
     }
   }
 
-  const field = (
-    name: keyof FormData,
-    label: string,
-    props: React.InputHTMLAttributes<HTMLInputElement> = {},
-    onChange?: React.ChangeEventHandler<HTMLInputElement>,
-  ) => (
-    <div className="space-y-1.5">
-      <label className="text-xs font-medium text-white/60 uppercase tracking-wider">
-        {label}
-      </label>
-      <input
-        {...register(name)}
-        {...props}
-        onChange={onChange ?? props.onChange}
-        className={`w-full h-10 px-3 rounded-lg bg-white/[0.06] border text-white text-sm
-                    placeholder:text-white/25 outline-none transition-colors
-                    focus:bg-white/[0.08] focus:border-indigo-500/60
-                    ${errors[name] ? 'border-red-500/60' : 'border-white/10'}`}
-      />
-      {errors[name] && (
-        <p className="text-red-400 text-xs">{errors[name]!.message}</p>
-      )}
-    </div>
-  )
-
   return (
-    <div className="bg-white/[0.04] backdrop-blur-sm border border-white/10 rounded-xl p-8 shadow-2xl">
-      <div className="mb-8">
-        <h1 className="text-2xl font-semibold text-white tracking-tight">Create organization</h1>
-        <p className="text-white/50 text-sm mt-1">Get your team started in minutes</p>
+    <div className="rounded-xl border border-border bg-surface p-6 shadow-sm sm:p-8">
+      <div className="mb-6 space-y-1.5">
+        <h1 className="text-balance text-[24px] font-semibold leading-tight tracking-tight text-foreground">
+          {t('createOrgTitle')}
+        </h1>
+        <p className="typo-body-secondary">{t('createOrgSubtitle')}</p>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-        {/* Org info */}
-        <div className="space-y-4 pb-4 border-b border-white/10">
-          <p className="text-xs text-white/40 uppercase tracking-wider font-medium">Organization</p>
-          {field('orgName', 'Organization name', { placeholder: 'Acme Properties', onChange: handleOrgNameChange })}
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-white/60 uppercase tracking-wider">Subdomain</label>
-            <div className="flex items-center">
-              <input
-                {...register('orgSlug')}
-                placeholder="acme-properties"
-                className={`flex-1 h-10 px-3 rounded-l-lg bg-white/[0.06] border-y border-l text-white text-sm
-                            placeholder:text-white/25 outline-none transition-colors
-                            focus:bg-white/[0.08] focus:border-indigo-500/60
-                            ${errors.orgSlug ? 'border-red-500/60' : 'border-white/10'}`}
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
+        <section className="space-y-4">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            {t('orgSection')}
+          </h2>
+
+          <FormField
+            id="register-org-name"
+            label={t('orgName')}
+            error={errors.orgName?.message}
+            required
+          >
+            <Input
+              {...register('orgName')}
+              onChange={handleOrgNameChange}
+              placeholder={t('orgNamePlaceholder')}
+            />
+          </FormField>
+
+          <FormField
+            id="register-org-slug"
+            label={t('orgSlug')}
+            description={t('orgSlugHint')}
+            error={errors.orgSlug?.message}
+            required
+          >
+            <Input
+              {...register('orgSlug')}
+              dir="ltr"
+              placeholder={t('orgSlugPlaceholder')}
+              className="font-mono text-xs text-start"
+            />
+          </FormField>
+        </section>
+
+        <Separator />
+
+        <section className="space-y-4">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            {t('adminSection')}
+          </h2>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <FormField
+              id="register-first-name"
+              label={t('firstName')}
+              error={errors.firstName?.message}
+              required
+            >
+              <Input
+                {...register('firstName')}
+                autoComplete="given-name"
+                placeholder={t('firstNamePlaceholder')}
               />
-              <div className="h-10 px-3 bg-white/[0.03] border-y border-r border-white/10 rounded-r-lg
-                              flex items-center text-white/30 text-sm whitespace-nowrap">
-                .recrm.io
-              </div>
+            </FormField>
+
+            <FormField
+              id="register-last-name"
+              label={t('lastName')}
+              error={errors.lastName?.message}
+              required
+            >
+              <Input
+                {...register('lastName')}
+                autoComplete="family-name"
+                placeholder={t('lastNamePlaceholder')}
+              />
+            </FormField>
+          </div>
+
+          <FormField
+            id="register-email"
+            label={t('email')}
+            error={errors.email?.message}
+            required
+          >
+            <Input
+              {...register('email')}
+              type="email"
+              autoComplete="email"
+              dir="ltr"
+              placeholder={t('emailPlaceholder')}
+              className="text-start"
+            />
+          </FormField>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="register-password" className="inline-flex items-center gap-1">
+              <span>{t('password')}</span>
+              <span className="text-destructive" aria-hidden="true">*</span>
+            </Label>
+            <div className="relative">
+              <Input
+                {...register('password')}
+                id="register-password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="new-password"
+                dir="ltr"
+                placeholder={t('passwordPlaceholder')}
+                aria-invalid={errors.password ? true : undefined}
+                aria-describedby={errors.password ? 'register-password-error' : 'register-password-desc'}
+                className="pe-10 text-start"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? t('hidePassword') : t('showPassword')}
+                aria-pressed={showPassword}
+                className="absolute inset-y-0 end-0 inline-flex w-9 items-center justify-center rounded-e-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Eye className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
             </div>
-            {errors.orgSlug && (
-              <p className="text-red-400 text-xs">{errors.orgSlug.message}</p>
+            {errors.password ? (
+              <p id="register-password-error" role="alert" className="text-xs font-medium leading-[1.4] text-destructive">
+                {errors.password.message}
+              </p>
+            ) : (
+              <p id="register-password-desc" className="text-xs leading-[1.4] text-muted-foreground">
+                {t('validation.passwordStrength')}
+              </p>
             )}
           </div>
-        </div>
-
-        {/* Admin user */}
-        <div className="space-y-4 pt-2">
-          <p className="text-xs text-white/40 uppercase tracking-wider font-medium">Admin account</p>
-          <div className="grid grid-cols-2 gap-3">
-            {field('firstName', 'First name', { placeholder: 'Ahmed' })}
-            {field('lastName',  'Last name',  { placeholder: 'Hassan' })}
-          </div>
-          {field('email',    'Email',    { type: 'email',    placeholder: 'ahmed@acme.com', autoComplete: 'email' })}
-          {field('password', 'Password', { type: 'password', placeholder: '••••••••',      autoComplete: 'new-password' })}
-        </div>
+        </section>
 
         {serverError && (
-          <div className="rounded-lg bg-red-500/10 border border-red-500/20 px-3 py-2">
-            <p className="text-red-400 text-sm">{serverError}</p>
-          </div>
+          <Alert tone="destructive" className="py-2.5">
+            <p className="text-xs font-medium text-destructive">{serverError}</p>
+          </Alert>
         )}
 
-        <button
+        <Button
           type="submit"
-          disabled={isSubmitting}
-          className="w-full h-10 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm
-                     font-medium transition-colors disabled:opacity-60 disabled:cursor-not-allowed mt-2"
+          size="lg"
+          loading={isSubmitting}
+          className="w-full"
         >
-          {isSubmitting ? 'Creating…' : 'Create organization'}
-        </button>
+          {isSubmitting ? t('creating') : t('register')}
+        </Button>
       </form>
 
-      <p className="text-center text-xs text-white/40 mt-6">
-        Already have an account?{' '}
-        <Link href="/login" className="text-indigo-400 hover:text-indigo-300 transition-colors">
-          Sign in
+      <p className="mt-6 text-center text-xs text-muted-foreground">
+        {t('hasAccount')}{' '}
+        <Link
+          href="/login"
+          className="font-medium text-foreground underline underline-offset-4 transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {t('login')}
         </Link>
       </p>
     </div>

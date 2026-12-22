@@ -2,188 +2,218 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import {
-  LayoutDashboard,
-  Users,
-  UserCheck,
-  GitBranch,
-  Building2,
-  DoorOpen,
-  Calendar,
-  FileText,
-  Handshake,
-  BookMarked,
-  CreditCard,
-  Receipt,
-  BadgeDollarSign,
-  CheckSquare,
-  CalendarDays,
-  MessageSquare,
-  BarChart3,
-  TrendingUp,
-  UsersRound,
-  Settings,
-  ChevronLeft,
-  ChevronRight,
-  Megaphone,
-  FileSignature,
-  Wand2,
-} from 'lucide-react'
-import { useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth.store'
+import type { AuthUser } from '@/lib/auth'
+import { getVisibleNavGroups, isNavRouteActive } from '@/lib/navigation'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui'
+import { BrandMark } from './brand-mark'
+import { useShell } from './shell-provider'
 
-interface NavItem {
-  label:  string
-  href:   string
-  icon:   React.ElementType
-  roles?: string[]
+interface AuthUserWithOrg extends AuthUser {
+  organization?: {
+    id:   string
+    name: string
+    slug: string
+    plan?: string
+  }
 }
 
-const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
-  {
-    label: 'Overview',
-    items: [
-      { label: 'Dashboard',    href: '/dashboard',    icon: LayoutDashboard },
-      { label: 'Analytics',    href: '/analytics',    icon: TrendingUp,      roles: ['COMPANY_ADMIN', 'SALES_MANAGER', 'SUPER_ADMIN', 'MARKETING_MANAGER', 'ACCOUNTANT'] },
-    ],
-  },
-  {
-    label: 'Sales',
-    items: [
-      { label: 'Leads',              href: '/leads',              icon: Users },
-      { label: 'Customers',          href: '/customers',          icon: UserCheck },
-      { label: 'Pipeline',           href: '/pipeline',           icon: GitBranch },
-      { label: 'Property Matching',  href: '/property-matching',  icon: Wand2 },
-      { label: 'Viewings',           href: '/viewings',           icon: DoorOpen },
-      { label: 'Offers',             href: '/offers',             icon: FileText },
-      { label: 'Reservations',       href: '/reservations',       icon: BookMarked },
-      { label: 'Deals',              href: '/deals',              icon: Handshake },
-      { label: 'Contracts',          href: '/contracts',          icon: FileSignature },
-    ],
-  },
-  {
-    label: 'Finance',
-    items: [
-      { label: 'Payments',     href: '/payments',     icon: CreditCard,      roles: ['COMPANY_ADMIN', 'SALES_MANAGER', 'ACCOUNTANT', 'SUPER_ADMIN'] },
-      { label: 'Installments', href: '/installments', icon: Receipt,         roles: ['COMPANY_ADMIN', 'SALES_MANAGER', 'ACCOUNTANT', 'SUPER_ADMIN'] },
-      { label: 'Commissions',  href: '/commissions',  icon: BadgeDollarSign, roles: ['COMPANY_ADMIN', 'SALES_MANAGER', 'ACCOUNTANT', 'SUPER_ADMIN'] },
-    ],
-  },
-  {
-    label: 'Property',
-    items: [
-      { label: 'Projects',     href: '/projects',     icon: Building2,       roles: ['COMPANY_ADMIN', 'PROPERTY_MANAGER', 'SUPER_ADMIN', 'SALES_MANAGER'] },
-      { label: 'Units',        href: '/units',        icon: DoorOpen,        roles: ['COMPANY_ADMIN', 'PROPERTY_MANAGER', 'SUPER_ADMIN', 'SALES_MANAGER'] },
-    ],
-  },
-  {
-    label: 'Work',
-    items: [
-      { label: 'Tasks',        href: '/tasks',        icon: CheckSquare },
-      { label: 'Calendar',     href: '/calendar',     icon: CalendarDays },
-      { label: 'Comms',        href: '/communication', icon: MessageSquare },
-    ],
-  },
-  {
-    label: 'Admin',
-    items: [
-      { label: 'Marketing',    href: '/marketing',    icon: Megaphone,  roles: ['COMPANY_ADMIN', 'SALES_MANAGER', 'SUPER_ADMIN', 'MARKETING_MANAGER'] },
-      { label: 'Reports',      href: '/reports',      icon: BarChart3,  roles: ['COMPANY_ADMIN', 'SALES_MANAGER', 'SUPER_ADMIN'] },
-      { label: 'Team',         href: '/team',         icon: UsersRound, roles: ['COMPANY_ADMIN', 'SALES_MANAGER', 'SUPER_ADMIN'] },
-      { label: 'Settings',     href: '/settings',     icon: Settings,   roles: ['COMPANY_ADMIN', 'SUPER_ADMIN'] },
-    ],
-  },
-]
+interface NavContentProps {
+  collapsed: boolean
+  onNavigate?: () => void
+}
 
-export function Sidebar() {
-  const pathname    = usePathname()
-  const user        = useAuthStore((s) => s.user)
-  const [collapsed, setCollapsed] = useState(false)
-  const role        = user?.role ?? ''
+function SidebarNav({ collapsed, onNavigate }: NavContentProps) {
+  const pathname = usePathname()
+  const locale = useLocale()
+  const tNav = useTranslations('nav')
+  const tShell = useTranslations('shell')
+  const user = useAuthStore((s) => s.user) as AuthUserWithOrg | null
 
-  function isVisible(item: NavItem) {
-    if (!item.roles) return true
-    return item.roles.includes(role)
-  }
-
-  function isActive(href: string) {
-    if (href === '/dashboard') return pathname === href
-    return pathname.startsWith(href)
-  }
+  const groups = getVisibleNavGroups(user?.role)
+  const tooltipSide = locale === 'ar' ? 'left' : 'right'
 
   return (
-    <aside
-      className={cn(
-        'flex flex-col bg-sidebar border-r border-sidebar-border shrink-0 transition-all duration-200',
-        collapsed ? 'w-[60px]' : 'w-[220px]',
-      )}
+    <nav
+      aria-label={tShell('mainNavigation')}
+      className="flex-1 overflow-y-auto px-2.5 py-4 space-y-5"
     >
-      {/* Logo */}
-      <div className={cn('flex items-center h-14 border-b border-sidebar-border px-4', collapsed && 'justify-center px-0')}>
-        <div className="w-7 h-7 rounded-md bg-indigo-500 flex items-center justify-center shrink-0">
-          <span className="text-white text-xs font-bold tracking-tight">RE</span>
-        </div>
-        {!collapsed && (
-          <span className="ml-2.5 text-sidebar-foreground font-semibold text-sm tracking-tight truncate">
-            RE CRM
-          </span>
+      {groups.map((group) => (
+        <section key={group.id} aria-labelledby={collapsed ? undefined : `nav-group-${group.id}`}>
+          {!collapsed && (
+            <h2
+              id={`nav-group-${group.id}`}
+              className="mb-1.5 px-2.5 text-[11px] font-medium text-sidebar-foreground/55"
+            >
+              {tNav(group.labelKey)}
+            </h2>
+          )}
+          <ul className="space-y-0.5">
+            {group.items.map((item) => {
+              const Icon = item.icon
+              const active = isNavRouteActive(pathname, item.href)
+              const label = tNav(item.labelKey)
+
+              const link = (
+                <Link
+                  href={item.href}
+                  onClick={onNavigate}
+                  aria-current={active ? 'page' : undefined}
+                  aria-label={collapsed ? label : undefined}
+                  className={cn(
+                    'sidebar-item relative',
+                    active && 'sidebar-item-active',
+                    collapsed && 'justify-center px-0 py-2.5',
+                  )}
+                >
+                  <Icon
+                    className={cn(
+                      'h-4 w-4 shrink-0',
+                      active ? 'text-brand-champagne' : 'text-sidebar-foreground/70',
+                    )}
+                    aria-hidden="true"
+                  />
+                  {!collapsed && <span className="truncate">{label}</span>}
+                </Link>
+              )
+
+              return (
+                <li key={item.href}>
+                  {collapsed ? (
+                    <Tooltip>
+                      <TooltipTrigger asChild>{link}</TooltipTrigger>
+                      <TooltipContent side={tooltipSide} sideOffset={10}>
+                        {label}
+                      </TooltipContent>
+                    </Tooltip>
+                  ) : (
+                    link
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      ))}
+    </nav>
+  )
+}
+
+function OrgBanner({ collapsed }: { collapsed: boolean }) {
+  const user = useAuthStore((s) => s.user) as AuthUserWithOrg | null
+  const orgName = user?.organization?.name
+  if (!orgName || collapsed) return null
+
+  return (
+    <div className="border-b border-sidebar-border px-4 py-2.5">
+      <p className="truncate text-xs font-medium text-sidebar-accent-foreground/90">
+        {orgName}
+      </p>
+      {user?.organization?.plan && (
+        <p className="mt-0.5 truncate text-[11px] uppercase tracking-wider text-sidebar-foreground/55">
+          {user.organization.plan}
+        </p>
+      )}
+    </div>
+  )
+}
+
+export function Sidebar() {
+  const tShell = useTranslations('shell')
+  const { collapsed, toggleCollapsed, mobileOpen, closeMobile } = useShell()
+
+  return (
+    <>
+      <aside
+        className={cn(
+          'hidden lg:flex shrink-0 flex-col border-e border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width] duration-200 ease-out',
+          collapsed ? 'w-[68px]' : 'w-[244px]',
         )}
-      </div>
-
-      {/* Nav */}
-      <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-4">
-        {NAV_GROUPS.map((group) => {
-          const visible = group.items.filter(isVisible)
-          if (!visible.length) return null
-          return (
-            <div key={group.label}>
-              {!collapsed && (
-                <p className="px-3 mb-1 text-[10px] font-semibold uppercase tracking-widest text-sidebar-foreground/30">
-                  {group.label}
-                </p>
-              )}
-              <ul className="space-y-0.5">
-                {visible.map((item) => {
-                  const Icon   = item.icon
-                  const active = isActive(item.href)
-                  return (
-                    <li key={item.href}>
-                      <Link
-                        href={item.href}
-                        title={collapsed ? item.label : undefined}
-                        className={cn(
-                          'sidebar-item',
-                          active && 'sidebar-item-active',
-                          collapsed && 'justify-center px-0 py-2',
-                        )}
-                      >
-                        <Icon size={15} className="shrink-0" />
-                        {!collapsed && <span>{item.label}</span>}
-                      </Link>
-                    </li>
-                  )
-                })}
-              </ul>
-            </div>
-          )
-        })}
-      </nav>
-
-      {/* Collapse toggle */}
-      <div className="p-2 border-t border-sidebar-border">
-        <button
-          onClick={() => setCollapsed((c) => !c)}
+      >
+        <div
           className={cn(
-            'sidebar-item w-full',
+            'flex h-16 shrink-0 items-center border-b border-sidebar-border px-4',
             collapsed && 'justify-center px-0',
           )}
         >
-          {collapsed
-            ? <ChevronRight size={15} />
-            : <><ChevronLeft size={15} /><span className="text-xs">Collapse</span></>}
-        </button>
-      </div>
-    </aside>
+          <Link
+            href="/dashboard"
+            className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar"
+            aria-label={tShell('brandName')}
+          >
+            <BrandMark tone="on-dark" collapsed={collapsed} showSubtitle />
+          </Link>
+        </div>
+
+        <OrgBanner collapsed={collapsed} />
+
+        <SidebarNav collapsed={collapsed} />
+
+        <div className="shrink-0 border-t border-sidebar-border p-2.5">
+          <button
+            type="button"
+            onClick={toggleCollapsed}
+            aria-expanded={!collapsed}
+            aria-label={collapsed ? tShell('expandSidebar') : tShell('collapseSidebar')}
+            className={cn(
+              'sidebar-item w-full',
+              collapsed && 'justify-center px-0 py-2.5',
+            )}
+          >
+            {collapsed ? (
+              <ChevronRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
+            ) : (
+              <>
+                <ChevronLeft className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
+                <span className="truncate text-xs">{tShell('collapseSidebar')}</span>
+              </>
+            )}
+          </button>
+        </div>
+      </aside>
+
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 z-50 lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label={tShell('mainNavigation')}
+        >
+          <button
+            type="button"
+            aria-label={tShell('closeMenu')}
+            onClick={closeMobile}
+            className="fixed inset-0 bg-brand-indigo/60 backdrop-blur-[2px]"
+          />
+
+          <aside className="fixed inset-y-0 start-0 flex w-[272px] max-w-[85vw] flex-col border-e border-sidebar-border bg-sidebar text-sidebar-foreground shadow-xl">
+            <div className="flex h-16 shrink-0 items-center justify-between border-b border-sidebar-border px-4">
+              <Link
+                href="/dashboard"
+                onClick={closeMobile}
+                className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <BrandMark tone="on-dark" showSubtitle />
+              </Link>
+              <button
+                type="button"
+                onClick={closeMobile}
+                aria-label={tShell('closeMenu')}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-md text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <OrgBanner collapsed={false} />
+
+            <SidebarNav collapsed={false} onNavigate={closeMobile} />
+          </aside>
+        </div>
+      )}
+    </>
   )
 }

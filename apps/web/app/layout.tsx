@@ -23,10 +23,10 @@ const tajawal = Tajawal({
 
 export const metadata: Metadata = {
   title: {
-    default:  'RE CRM — Real Estate Sales OS',
-    template: '%s | RE CRM',
+    default:  'ABLAJ — Real Estate Operating System',
+    template: '%s | ABLAJ',
   },
-  description: 'Enterprise real estate sales operating system',
+  description: 'Integrated real estate operating environment for brokerage and development teams across Egypt and the GCC.',
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

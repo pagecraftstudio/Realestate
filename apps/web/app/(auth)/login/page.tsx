@@ -1,27 +1,40 @@
 'use client'
 
-import { useState } from 'react'
+import { Suspense, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
+import { Eye, EyeOff } from 'lucide-react'
 import { login } from '@/lib/auth'
 import { useAuthStore } from '@/stores/auth.store'
 import { getErrorMessage } from '@/lib/api'
+import { Alert, Button, FormField, Input, Label } from '@/components/ui'
 
-const schema = z.object({
-  email:    z.string().email('Enter a valid email'),
-  password: z.string().min(1, 'Password is required'),
-})
+type FormData = {
+  email: string
+  password: string
+}
 
-type FormData = z.infer<typeof schema>
-
-export default function LoginPage() {
-  const router       = useRouter()
+function LoginForm() {
+  const router = useRouter()
   const searchParams = useSearchParams()
-  const setUser      = useAuthStore((s) => s.setUser)
+  const setUser = useAuthStore((s) => s.setUser)
+  const t = useTranslations('auth')
+
   const [serverError, setServerError] = useState<string | null>(null)
+  const [showPassword, setShowPassword] = useState(false)
+
+  const schema = useMemo(
+    () =>
+      z.object({
+        email: z.string().email(t('validation.invalidEmail')),
+        password: z.string().min(1, t('validation.passwordRequired')),
+      }),
+    [t],
+  )
 
   const {
     register,
@@ -48,88 +61,110 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="bg-white/[0.04] backdrop-blur-sm border border-white/10 rounded-xl p-8 shadow-2xl">
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-2xl font-semibold text-white tracking-tight">Welcome back</h1>
-        <p className="text-white/50 text-sm mt-1">Sign in to your organization</p>
-        <div className="mt-3 px-3 py-1.5 rounded-md bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-xs">
-          Demo credentials pre-filled. Click <strong>Sign in</strong> to access.
-        </div>
+    <div className="rounded-xl border border-border bg-surface p-6 shadow-sm sm:p-8">
+      <div className="mb-6 space-y-1.5">
+        <h1 className="text-balance text-[24px] font-semibold leading-tight tracking-tight text-foreground">
+          {t('welcomeBack')}
+        </h1>
+        <p className="typo-body-secondary">{t('signInSubtitle')}</p>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-        {/* Email */}
-        <div className="space-y-1.5">
-          <label className="text-xs font-medium text-white/60 uppercase tracking-wider">
-            Email address
-          </label>
-          <input
+      <Alert tone="info" className="mb-6 py-2.5">
+        <p className="text-xs leading-relaxed">{t('demoNotice')}</p>
+      </Alert>
+
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        <FormField
+          id="login-email"
+          label={t('email')}
+          error={errors.email?.message}
+          required
+        >
+          <Input
             {...register('email')}
             type="email"
             autoComplete="email"
-            placeholder="you@company.com"
-            className={`w-full h-10 px-3 rounded-lg bg-white/[0.06] border text-white text-sm
-                        placeholder:text-white/25 outline-none transition-colors
-                        focus:bg-white/[0.08] focus:border-indigo-500/60
-                        ${errors.email ? 'border-red-500/60' : 'border-white/10'}`}
+            dir="ltr"
+            placeholder={t('emailPlaceholder')}
+            className="text-start"
           />
-          {errors.email && (
-            <p className="text-red-400 text-xs">{errors.email.message}</p>
-          )}
-        </div>
+        </FormField>
 
-        {/* Password */}
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-medium text-white/60 uppercase tracking-wider">
-              Password
-            </label>
-            <a href="#" className="text-xs text-indigo-400 hover:text-indigo-300 transition-colors">
-              Forgot password?
-            </a>
+          <Label htmlFor="login-password" className="inline-flex items-center gap-1">
+            <span>{t('password')}</span>
+            <span className="text-destructive" aria-hidden="true">*</span>
+          </Label>
+          <div className="relative">
+            <Input
+              {...register('password')}
+              id="login-password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              dir="ltr"
+              placeholder={t('passwordPlaceholder')}
+              aria-invalid={errors.password ? true : undefined}
+              aria-describedby={errors.password ? 'login-password-error' : 'login-password-desc'}
+              className="pe-10 text-start"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? t('hidePassword') : t('showPassword')}
+              aria-pressed={showPassword}
+              className="absolute inset-y-0 end-0 inline-flex w-9 items-center justify-center rounded-e-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {showPassword ? (
+                <EyeOff className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Eye className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
           </div>
-          <input
-            {...register('password')}
-            type="password"
-            autoComplete="current-password"
-            placeholder="••••••••"
-            className={`w-full h-10 px-3 rounded-lg bg-white/[0.06] border text-white text-sm
-                        placeholder:text-white/25 outline-none transition-colors
-                        focus:bg-white/[0.08] focus:border-indigo-500/60
-                        ${errors.password ? 'border-red-500/60' : 'border-white/10'}`}
-          />
-          {errors.password && (
-            <p className="text-red-400 text-xs">{errors.password.message}</p>
+          {errors.password ? (
+            <p id="login-password-error" role="alert" className="text-xs font-medium leading-[1.4] text-destructive">
+              {errors.password.message}
+            </p>
+          ) : (
+            <p id="login-password-desc" className="text-xs leading-[1.4] text-muted-foreground">
+              {t('forgotPasswordNote')}
+            </p>
           )}
         </div>
 
-        {/* Server error */}
         {serverError && (
-          <div className="rounded-lg bg-red-500/10 border border-red-500/20 px-3 py-2">
-            <p className="text-red-400 text-sm">{serverError}</p>
-          </div>
+          <Alert tone="destructive" className="py-2.5">
+            <p className="text-xs font-medium text-destructive">{serverError}</p>
+          </Alert>
         )}
 
-        {/* Submit */}
-        <button
+        <Button
           type="submit"
-          disabled={isSubmitting}
-          className="w-full h-10 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm
-                     font-medium transition-colors disabled:opacity-60 disabled:cursor-not-allowed
-                     mt-2"
+          size="lg"
+          loading={isSubmitting}
+          className="mt-2 w-full"
         >
-          {isSubmitting ? 'Signing in…' : 'Sign in'}
-        </button>
+          {isSubmitting ? t('signingIn') : t('login')}
+        </Button>
       </form>
 
-      {/* Footer */}
-      <p className="text-center text-xs text-white/40 mt-6">
-        Don&apos;t have an organization?{' '}
-        <Link href="/register" className="text-indigo-400 hover:text-indigo-300 transition-colors">
-          Create one
+      <p className="mt-6 text-center text-xs text-muted-foreground">
+        {t('noAccount')}{' '}
+        <Link
+          href="/register"
+          className="font-medium text-foreground underline underline-offset-4 transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {t('createOne')}
         </Link>
       </p>
     </div>
+  )
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="h-[440px] rounded-xl border border-border bg-surface p-8" />}>
+      <LoginForm />
+    </Suspense>
   )
 }

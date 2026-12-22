@@ -7,7 +7,10 @@ export const defaultLocale: Locale = 'en'
 
 export default getRequestConfig(async () => {
   const cookieStore = cookies()
-  const locale = (cookieStore.get('locale')?.value as Locale) ?? defaultLocale
+  const rawLocale = cookieStore.get('locale')?.value
+  const locale: Locale = locales.includes(rawLocale as Locale)
+    ? (rawLocale as Locale)
+    : defaultLocale
 
   return {
     locale,
