@@ -208,6 +208,26 @@ try {
     }
   }
 
+  // Vercel invokes its language service separately for each source file in the function graph.
+  // Replay that per-file sequence using the same initially-empty root-file cache.
+  const perFilePrismaErrors = [];
+  for (const fileName of parsed.fileNames) {
+    if (!fileName.endsWith(".ts") || fileName.includes("/node_modules/")) continue;
+    const sourceText = ts.sys.readFile(fileName);
+    if (sourceText === undefined) continue;
+    vercelCache.set(fileName, sourceText);
+    const diagnostics = vercelService.getSemanticDiagnostics(fileName).concat(vercelService.getSyntacticDiagnostics(fileName));
+    for (const diagnostic of diagnostics) {
+      if (diagnostic.code === 2305 && diagnostic.file && diagnostic.file.fileName.includes("/apps/api/")) {
+        const position = diagnostic.file.getLineAndCharacterOfPosition(diagnostic.start || 0);
+        perFilePrismaErrors.push(`${path.relative(apiRoot, diagnostic.file.fileName)}:${position.line + 1} TS${diagnostic.code} ${ts.flattenDiagnosticMessageText(diagnostic.messageText, " ")}`);
+      }
+    }
+  }
+  report("vercel-language-service.per-file.root-count", parsed.fileNames.length);
+  report("vercel-language-service.per-file.prisma-export-errors", perFilePrismaErrors.length);
+  report("vercel-language-service.per-file.prisma-error-samples", JSON.stringify([...new Set(perFilePrismaErrors)].slice(0, 30)));
+
   // Compare the programmatic diagnostics above with the exact tsc executable on PATH.
   const tscPath = tscCandidates[0];
   if (tscPath) {
