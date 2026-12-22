@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const ts = require("typescript");
 const tsPackagePath = require.resolve("typescript");
-const tsPackage = require(path.join(path.dirname(tsPackagePath), "package.json"));
+const tsPackage = require(path.resolve(path.dirname(tsPackagePath), "../package.json"));
 const pathEntries = (process.env.PATH || "").split(path.delimiter);
 const tscCandidates = pathEntries.map((dir) => path.join(dir, "tsc")).filter((file) => fs.existsSync(file));
 console.log(`[prisma-resolution] diagnostic.typescript.version: ${ts.version}`);
