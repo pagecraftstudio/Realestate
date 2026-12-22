@@ -7,18 +7,47 @@ const apiRoot = process.cwd();
 const entry = path.join(apiRoot, "src/lib/prisma.ts");
 const report = (label, value) => console.log(`[prisma-resolution] ${label}: ${value}`);
 const exists = (p) => fs.existsSync(p);
+const read = (p) => exists(p) ? fs.readFileSync(p, "utf8") : null;
+const list = (p) => exists(p) && fs.statSync(p).isDirectory() ? fs.readdirSync(p).slice(0, 40).join(",") : "MISSING";
 
 try {
   const resolved = require.resolve("@prisma/client", { paths: [apiRoot] });
   const realResolved = fs.realpathSync(resolved);
   const packageRoot = path.dirname(resolved);
-  const generatedRoot = path.join(packageRoot, ".prisma/client");
+  const packageJsonPath = path.join(packageRoot, "package.json");
+  const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, "utf8"));
+  const candidates = [
+    path.join(packageRoot, ".prisma/client"),
+    path.resolve(packageRoot, "../.prisma/client"),
+    path.resolve(packageRoot, "../../.prisma/client"),
+    path.resolve(apiRoot, "node_modules/.prisma/client"),
+    path.resolve(apiRoot, "../../node_modules/.prisma/client"),
+  ];
+
   report("node.require.resolve", resolved);
   report("node.realpath", realResolved);
-  report("package.version", require("@prisma/client/package.json").version);
-  report("generated.client.dir", generatedRoot);
-  report("generated.index.d.ts.exists", exists(path.join(generatedRoot, "index.d.ts")));
-  report("generated.default.d.ts.exists", exists(path.join(generatedRoot, "default.d.ts")));
+  report("package.version", packageJson.version);
+  report("package.types", JSON.stringify(packageJson.types || null));
+  report("package.typings", JSON.stringify(packageJson.typings || null));
+  report("package.exports", JSON.stringify(packageJson.exports || null));
+  report("package.root", packageRoot);
+  report("package.default.d.ts", JSON.stringify(read(path.join(packageRoot, "default.d.ts"))));
+  report("package.index.d.ts", JSON.stringify(read(path.join(packageRoot, "index.d.ts"))));
+
+  for (let i = 0; i < candidates.length; i++) {
+    const dir = candidates[i];
+    report(`generated.candidate.${i}`, dir);
+    report(`generated.candidate.${i}.exists`, exists(dir));
+    report(`generated.candidate.${i}.files`, list(dir));
+    for (const name of ["index.d.ts", "default.d.ts"]) {
+      const file = path.join(dir, name);
+      if (exists(file)) {
+        const source = read(file);
+        report(`generated.candidate.${i}.${name}.bytes`, Buffer.byteLength(source));
+        report(`generated.candidate.${i}.${name}.head`, JSON.stringify(source.slice(0, 700)));
+      }
+    }
+  }
 
   const client = require("@prisma/client");
   for (const name of ["PrismaClient", "Prisma", "UserRole", "ViewingStatus", "CommunicationChannel", "PropertyType", "PurchasePurpose", "FinancingPreference"]) {
@@ -27,26 +56,12 @@ try {
 
   const configPath = path.join(apiRoot, "tsconfig.json");
   const configFile = ts.readConfigFile(configPath, ts.sys.readFile);
-  if (configFile.error) throw new Error(ts.flattenDiagnosticMessageText(configFile.error.messageText, "\n"));
+  if (configFile.error) throw new Error(ts.flattenDiagnosticMessageText(configFile.error.messageText, "\\n"));
   const parsed = ts.parseJsonConfigFileContent(configFile.config, ts.sys, apiRoot);
   const resolution = ts.resolveModuleName("@prisma/client", entry, parsed.options, ts.sys);
   report("typescript.entry", entry);
   report("typescript.resolved", resolution.resolvedModule?.resolvedFileName ?? "NOT_RESOLVED");
   report("typescript.extension", resolution.resolvedModule?.extension ?? "n/a");
-
-  const declarations = [
-    path.join(generatedRoot, "index.d.ts"),
-    path.join(generatedRoot, "default.d.ts"),
-    path.join(packageRoot, "index.d.ts"),
-  ];
-  for (const file of declarations) {
-    if (!exists(file)) continue;
-    const source = fs.readFileSync(file, "utf8");
-    report(`declaration.${path.relative(apiRoot, file)}.bytes`, Buffer.byteLength(source));
-    for (const name of ["UserRole", "ViewingStatus", "CommunicationChannel", "PropertyType", "PurchasePurpose", "FinancingPreference", "Prisma"]) {
-      report(`declaration.${path.relative(apiRoot, file)}.contains.${name}`, new RegExp(`\\b${name}\\b`).test(source));
-    }
-  }
 } catch (error) {
   console.error("[prisma-resolution] probe failed:", error && error.stack ? error.stack : error);
   process.exitCode = 1;
