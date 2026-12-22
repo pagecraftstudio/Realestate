@@ -2,6 +2,16 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const ts = require("typescript");
+const tsPackagePath = require.resolve("typescript");
+const tsPackage = require(path.join(path.dirname(tsPackagePath), "package.json"));
+const pathEntries = (process.env.PATH || "").split(path.delimiter);
+const tscCandidates = pathEntries.map((dir) => path.join(dir, "tsc")).filter((file) => fs.existsSync(file));
+console.log(`[prisma-resolution] diagnostic.typescript.version: ${ts.version}`);
+console.log(`[prisma-resolution] diagnostic.typescript.package-version: ${tsPackage.version}`);
+console.log(`[prisma-resolution] diagnostic.typescript.path: ${fs.realpathSync(tsPackagePath)}`);
+console.log(`[prisma-resolution] diagnostic.tsc.path-first: ${tscCandidates[0] ? fs.realpathSync(tscCandidates[0]) : "NOT_FOUND"}`);
+console.log(`[prisma-resolution] diagnostic.cwd: ${process.cwd()}`);
+console.log(`[prisma-resolution] diagnostic.npm_execpath: ${process.env.npm_execpath || "NOT_SET"}`);
 
 const apiRoot = process.cwd();
 const entry = path.join(apiRoot, "src/lib/prisma.ts");
@@ -81,6 +91,19 @@ try {
   // Inspect the same TypeScript Program used by the real project build.
   const program = ts.createProgram(parsed.fileNames, parsed.options);
   const checker = program.getTypeChecker();
+  const semanticDiagnostics = ts.getPreEmitDiagnostics(program);
+  const prismaExportDiagnostics = semanticDiagnostics.filter((diagnostic) =>
+    diagnostic.code === 2305 && diagnostic.file && diagnostic.file.fileName.includes("/apps/api/")
+  );
+  report("project-program.semantic-diagnostics.total", semanticDiagnostics.length);
+  report("project-program.semantic-diagnostics.prisma-export-errors", prismaExportDiagnostics.length);
+  for (const diagnostic of prismaExportDiagnostics.slice(0, 30)) {
+    const position = diagnostic.file.getLineAndCharacterOfPosition(diagnostic.start || 0);
+    report(
+      "project-program.semantic-diagnostic",
+      `${path.relative(apiRoot, diagnostic.file.fileName)}:${position.line + 1} TS${diagnostic.code} ${ts.flattenDiagnosticMessageText(diagnostic.messageText, " ")}`
+    );
+  }
   const prismaSource = program.getSourceFile(entry);
 
 
