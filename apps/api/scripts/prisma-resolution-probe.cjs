@@ -67,6 +67,12 @@ try {
   report("typescript.prisma-generated-types.from", packageTypes);
   report("typescript.prisma-generated-types.resolved", generatedTypes.resolvedModule?.resolvedFileName ?? "NOT_RESOLVED");
   report("typescript.prisma-generated-types.extension", generatedTypes.resolvedModule?.extension ?? "n/a");
+  const cronEntry = path.join(apiRoot, "api/cron/expire-reservations.ts");
+  const cronResolution = ts.resolveModuleName("@prisma/client", cronEntry, parsed.options, ts.sys);
+  report("typescript.cron-entry", cronEntry);
+  report("typescript.cron-resolved", cronResolution.resolvedModule?.resolvedFileName ?? "NOT_RESOLVED");
+  report("typescript.cron-extension", cronResolution.resolvedModule?.extension ?? "n/a");
+
   const generatedIndex = read(path.join(candidates[2], "index.d.ts")) || "";
   for (const name of ["PrismaClient", "Prisma", "UserRole", "ViewingStatus", "CommunicationChannel", "PropertyType", "PurchasePurpose", "FinancingPreference"]) {
     report(`generated.declaration.contains.${name}`, generatedIndex.includes(name));
@@ -76,6 +82,22 @@ try {
   const program = ts.createProgram(parsed.fileNames, parsed.options);
   const checker = program.getTypeChecker();
   const prismaSource = program.getSourceFile(entry);
+
+  const cronSource = program.getSourceFile(cronEntry);
+  if (cronSource) {
+    for (const statement of cronSource.statements) {
+      if (ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier) && statement.moduleSpecifier.text === "@prisma/client") {
+        const moduleSymbol = checker.getSymbolAtLocation(statement.moduleSpecifier);
+        const exportNames = moduleSymbol ? checker.getExportsOfModule(moduleSymbol).map((symbol) => symbol.getName()) : [];
+        report("project-program.cron.module-symbol", Boolean(moduleSymbol));
+        report("project-program.cron.module-exports.count", exportNames.length);
+        report("project-program.cron.module-exports.PrismaClient", exportNames.includes("PrismaClient"));
+        report("project-program.cron.module-exports.sample", exportNames.slice(0, 20).join(","));
+      }
+    }
+  } else {
+    report("project-program.cron-source", "NOT_IN_PROGRAM");
+  }
   if (prismaSource) {
     for (const statement of prismaSource.statements) {
       if (ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier) && statement.moduleSpecifier.text === "@prisma/client") {
