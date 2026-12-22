@@ -149,6 +149,65 @@ try {
     }
   }
 
+  // Reproduce Vercel's legacy @vercel/node TypeScript language-service setup.
+  // Its register() implementation clears tsconfig files/include when options.files is unset,
+  // then checks only each serverless entry as it is transpiled.
+  const vercelConfig = JSON.parse(JSON.stringify(configFile.config));
+  vercelConfig.files = [];
+  vercelConfig.include = [];
+  vercelConfig.compilerOptions = Object.assign({}, vercelConfig.compilerOptions, {
+    sourceMap: true,
+    inlineSourceMap: false,
+    inlineSources: true,
+    declaration: false,
+    noEmit: false,
+    outDir: "$ts-node$",
+  });
+  const vercelParsed = ts.parseJsonConfigFileContent(vercelConfig, ts.sys, apiRoot, undefined, configPath);
+  const vercelCache = new Map();
+  const vercelHost = {
+    getScriptFileNames: () => Array.from(vercelCache.keys()),
+    getScriptVersion: (fileName) => vercelCache.has(fileName) ? "1" : "",
+    getScriptSnapshot(fileName) {
+      let contents = vercelCache.get(fileName);
+      if (contents === undefined) {
+        contents = ts.sys.readFile(fileName);
+        if (contents === undefined) return;
+        vercelCache.set(fileName, contents);
+      }
+      return ts.ScriptSnapshot.fromString(contents);
+    },
+    readFile: ts.sys.readFile,
+    readDirectory: ts.sys.readDirectory,
+    getDirectories: ts.sys.getDirectories,
+    fileExists: ts.sys.fileExists,
+    directoryExists: ts.sys.directoryExists,
+    getNewLine: () => ts.sys.newLine,
+    useCaseSensitiveFileNames: () => ts.sys.useCaseSensitiveFileNames,
+    getCurrentDirectory: () => apiRoot,
+    getCompilationSettings: () => vercelParsed.options,
+    getDefaultLibFileName: () => ts.getDefaultLibFilePath(vercelParsed.options),
+    getCustomTransformers: () => undefined,
+  };
+  const vercelService = ts.createLanguageService(vercelHost, ts.createDocumentRegistry(ts.sys.useCaseSensitiveFileNames, apiRoot));
+  for (const relativeEntry of ["api/index.ts", "api/cron/expire-reservations.ts"]) {
+    const absoluteEntry = path.join(apiRoot, relativeEntry);
+    const sourceText = ts.sys.readFile(absoluteEntry);
+    if (sourceText === undefined) {
+      report(`vercel-language-service.${relativeEntry}.entry", "MISSING");
+      continue;
+    }
+    vercelCache.set(absoluteEntry, sourceText);
+    const diagnostics = vercelService.getSemanticDiagnostics(absoluteEntry).concat(vercelService.getSyntacticDiagnostics(absoluteEntry));
+    const prismaErrors = diagnostics.filter((diagnostic) => diagnostic.code === 2305 && diagnostic.file && diagnostic.file.fileName.includes("/apps/api/"));
+    report(`vercel-language-service.${relativeEntry}.diagnostics", diagnostics.length);
+    report(`vercel-language-service.${relativeEntry}.prisma-export-errors", prismaErrors.length);
+    for (const diagnostic of prismaErrors.slice(0, 20)) {
+      const position = diagnostic.file.getLineAndCharacterOfPosition(diagnostic.start || 0);
+      report(`vercel-language-service.${relativeEntry}.error`, `${path.relative(apiRoot, diagnostic.file.fileName)}:${position.line + 1} TS${diagnostic.code} ${ts.flattenDiagnosticMessageText(diagnostic.messageText, " ")}`);
+    }
+  }
+
   // Compare the programmatic diagnostics above with the exact tsc executable on PATH.
   const tscPath = tscCandidates[0];
   if (tscPath) {
