@@ -1,7 +1,7 @@
 {
   "version": 2,
   "name": "recrm-api",
-  "buildCommand": "pnpm vercel-build",
+  "buildCommand": "pnpm run vercel-build",
   "outputDirectory": "dist",
   "functions": {
     "api/index.ts": {
@@ -26,5 +26,5 @@
   "env": {
     "NODE_ENV": "production"
   },
-  "installCommand": "pnpm install --frozen-lockfile && pnpm --filter api exec prisma generate"
+  "installCommand": "cd ../.. && pnpm install --frozen-lockfile"
 }
