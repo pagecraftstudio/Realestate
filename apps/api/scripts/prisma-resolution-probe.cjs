@@ -67,6 +67,28 @@ try {
   report("typescript.prisma-generated-types.from", packageTypes);
   report("typescript.prisma-generated-types.resolved", generatedTypes.resolvedModule?.resolvedFileName ?? "NOT_RESOLVED");
   report("typescript.prisma-generated-types.extension", generatedTypes.resolvedModule?.extension ?? "n/a");
+  const generatedIndex = read(path.join(candidates[2], "index.d.ts")) || "";
+  for (const name of ["PrismaClient", "Prisma", "UserRole", "ViewingStatus", "CommunicationChannel", "PropertyType", "PurchasePurpose", "FinancingPreference"]) {
+    report(`generated.declaration.contains.${name}`, generatedIndex.includes(name));
+  }
+
+  // Inspect the same TypeScript Program used by the real project build.
+  const program = ts.createProgram(parsed.fileNames, parsed.options);
+  const checker = program.getTypeChecker();
+  const prismaSource = program.getSourceFile(entry);
+  if (prismaSource) {
+    for (const statement of prismaSource.statements) {
+      if (ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier) && statement.moduleSpecifier.text === "@prisma/client") {
+        const moduleSymbol = checker.getSymbolAtLocation(statement.moduleSpecifier);
+        const exportNames = moduleSymbol ? checker.getExportsOfModule(moduleSymbol).map((symbol) => symbol.getName()) : [];
+        report("project-program.module-symbol", Boolean(moduleSymbol));
+        report("project-program.module-exports.count", exportNames.length);
+        report("project-program.module-exports.required", ["PrismaClient", "Prisma", "UserRole", "ViewingStatus", "CommunicationChannel", "PropertyType", "PurchasePurpose", "FinancingPreference"].map((name) => `${name}=${exportNames.includes(name)}`).join(","));
+        report("project-program.module-exports.sample", exportNames.slice(0, 30).join(","));
+      }
+    }
+  }
+
 } catch (error) {
   console.error("[prisma-resolution] probe failed:", error && error.stack ? error.stack : error);
   process.exitCode = 1;
