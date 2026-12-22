@@ -59,9 +59,14 @@ try {
   if (configFile.error) throw new Error(ts.flattenDiagnosticMessageText(configFile.error.messageText, "\\n"));
   const parsed = ts.parseJsonConfigFileContent(configFile.config, ts.sys, apiRoot);
   const resolution = ts.resolveModuleName("@prisma/client", entry, parsed.options, ts.sys);
+  const packageTypes = path.join(packageRoot, "default.d.ts");
+  const generatedTypes = ts.resolveModuleName(".prisma/client/default", packageTypes, parsed.options, ts.sys);
   report("typescript.entry", entry);
   report("typescript.resolved", resolution.resolvedModule?.resolvedFileName ?? "NOT_RESOLVED");
   report("typescript.extension", resolution.resolvedModule?.extension ?? "n/a");
+  report("typescript.prisma-generated-types.from", packageTypes);
+  report("typescript.prisma-generated-types.resolved", generatedTypes.resolvedModule?.resolvedFileName ?? "NOT_RESOLVED");
+  report("typescript.prisma-generated-types.extension", generatedTypes.resolvedModule?.extension ?? "n/a");
 } catch (error) {
   console.error("[prisma-resolution] probe failed:", error && error.stack ? error.stack : error);
   process.exitCode = 1;
