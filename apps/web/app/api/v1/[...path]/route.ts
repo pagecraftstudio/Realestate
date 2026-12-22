@@ -12,24 +12,37 @@
  */
 
 import { type NextRequest, NextResponse } from 'next/server'
-import type { FastifyInstance } from 'fastify'
+
+interface FastifyLike {
+  ready(): Promise<void>
+  inject(opts: {
+    method: string
+    url: string
+    headers: Record<string, string>
+    payload?: Buffer | string
+  }): Promise<{
+    statusCode: number
+    headers: Record<string, string | string[] | undefined>
+    rawPayload: Buffer | Uint8Array | string
+  }>
+}
 
 // Singleton reused across warm invocations
-let _app: FastifyInstance | null = null
+let _app: FastifyLike | null = null
 
-async function getApp(): Promise<FastifyInstance> {
+async function getApp(): Promise<FastifyLike> {
   if (_app) return _app
 
   // Import compiled dist — avoids webpack trying to parse .js-suffixed TS imports
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { buildApp } = require('api') as { buildApp: () => Promise<FastifyInstance> }
+  const { buildApp } = require('api') as { buildApp: () => Promise<FastifyLike> }
   _app = await buildApp()
   await _app.ready()
   return _app
 }
 
 async function handler(req: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
-  let app: FastifyInstance
+  let app: FastifyLike
   try {
     app = await getApp()
   } catch (err) {

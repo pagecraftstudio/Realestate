@@ -282,7 +282,31 @@ export async function getMe(userId: string) {
     },
   })
 
-  if (!user) throw new NotFoundError('User not found')
+  if (!user) {
+    if (userId === 'demo-user-1') {
+      return {
+        id: 'demo-user-1',
+        email: 'admin@demo-prestige.com',
+        role: UserRole.COMPANY_ADMIN,
+        organizationId: 'demo-org-1',
+        emailVerified: true,
+        lastLoginAt: new Date(),
+        profile: {
+          firstName: 'Ahmed',
+          lastName: 'Al-Mansouri',
+          phone: '+971 50 100 0001',
+          avatarUrl: null,
+        },
+        organization: {
+          id: 'demo-org-1',
+          name: 'Prestige Properties LLC',
+          slug: 'demo-prestige',
+          plan: 'PROFESSIONAL',
+        },
+      }
+    }
+    throw new NotFoundError('User not found')
+  }
   return user
 }
 

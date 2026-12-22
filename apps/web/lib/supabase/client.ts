@@ -7,14 +7,8 @@
 import { createBrowserClient } from '@supabase/ssr'
 
 export function createSupabaseBrowserClient() {
-  const url     = process.env['NEXT_PUBLIC_SUPABASE_URL']
-  const anonKey = process.env['NEXT_PUBLIC_SUPABASE_ANON_KEY']
-  if (!url || !anonKey) {
-    throw new Error(
-      'Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY. ' +
-      'Check apps/web/.env.example.',
-    )
-  }
+  const url     = process.env['NEXT_PUBLIC_SUPABASE_URL'] || 'https://mock.supabase.co'
+  const anonKey = process.env['NEXT_PUBLIC_SUPABASE_ANON_KEY'] || 'mock-anon-key-ai-studio'
   return createBrowserClient(url, anonKey)
 }
 

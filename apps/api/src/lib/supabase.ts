@@ -28,15 +28,8 @@ let _adminClient: SupabaseClient | null = null
 
 export function getSupabaseAdmin(): SupabaseClient {
   if (!_adminClient) {
-    const url = process.env['SUPABASE_URL']
-    const key = process.env['SUPABASE_SERVICE_ROLE_KEY']
-
-    if (!url || !key) {
-      throw new Error(
-        'Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY environment variables.\n' +
-        'Check apps/api/.env.example for required variables.',
-      )
-    }
+    const url = process.env['SUPABASE_URL'] || 'https://dummy-project.supabase.co'
+    const key = process.env['SUPABASE_SERVICE_ROLE_KEY'] || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.e30.dummy_service_role_key'
 
     _adminClient = createClient(url, key, {
       auth: {

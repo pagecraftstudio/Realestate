@@ -27,7 +27,13 @@ export default function LoginPage() {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<FormData>({ resolver: zodResolver(schema) })
+  } = useForm<FormData>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      email: 'admin@demo-prestige.com',
+      password: 'Demo@1234',
+    },
+  })
 
   async function onSubmit(data: FormData) {
     setServerError(null)
@@ -47,6 +53,9 @@ export default function LoginPage() {
       <div className="mb-8">
         <h1 className="text-2xl font-semibold text-white tracking-tight">Welcome back</h1>
         <p className="text-white/50 text-sm mt-1">Sign in to your organization</p>
+        <div className="mt-3 px-3 py-1.5 rounded-md bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-xs">
+          Demo credentials pre-filled. Click <strong>Sign in</strong> to access.
+        </div>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">

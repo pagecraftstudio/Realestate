@@ -16,31 +16,46 @@ import { Ratelimit } from '@upstash/ratelimit'
 // ─── Upstash Redis singleton ──────────────────────────────────────────────────
 
 let _redis: Redis | null = null
+let _redisChecked = false
 
 export function getUpstashRedis(): Redis | null {
-  if (_redis) return _redis
-  const url   = process.env['UPSTASH_REDIS_REST_URL']
-  const token = process.env['UPSTASH_REDIS_REST_TOKEN']
-  if (!url || !token) return null
-  _redis = new Redis({ url, token })
-  return _redis
+  if (_redisChecked) return _redis
+  _redisChecked = true
+  const url   = process.env['UPSTASH_REDIS_REST_URL']?.trim()
+  const token = process.env['UPSTASH_REDIS_REST_TOKEN']?.trim()
+  if (!url || !token || url.includes('<') || url.includes('your-') || !url.startsWith('https://')) {
+    return null
+  }
+  try {
+    new URL(url)
+    _redis = new Redis({ url, token })
+    return _redis
+  } catch {
+    return null
+  }
 }
 
 // ─── Rate limiter ─────────────────────────────────────────────────────────────
 
 let _ratelimit: Ratelimit | null = null
+let _ratelimitChecked = false
 
 export function getRatelimiter(): Ratelimit | null {
-  if (_ratelimit) return _ratelimit
+  if (_ratelimitChecked) return _ratelimit
+  _ratelimitChecked = true
   const redis = getUpstashRedis()
   if (!redis) return null
-  _ratelimit = new Ratelimit({
-    redis,
-    limiter: Ratelimit.slidingWindow(200, '1 m'),
-    analytics: false,
-    prefix: 'recrm:rl',
-  })
-  return _ratelimit
+  try {
+    _ratelimit = new Ratelimit({
+      redis,
+      limiter: Ratelimit.slidingWindow(200, '1 m'),
+      analytics: false,
+      prefix: 'recrm:rl',
+    })
+    return _ratelimit
+  } catch {
+    return null
+  }
 }
 
 // ─── Refresh token store (Upstash KV) ────────────────────────────────────────

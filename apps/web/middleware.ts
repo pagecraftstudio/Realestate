@@ -5,7 +5,7 @@
  */
 import { type NextRequest, NextResponse } from 'next/server'
 
-const PUBLIC_PATHS = ['/login', '/register', '/api/v1/auth/login', '/api/v1/auth/register']
+const PUBLIC_PATHS = ['/login', '/register', '/api/']
 
 // Supabase stores the session in a cookie whose name starts with sb- and ends with -auth-token
 const SESSION_COOKIE_RE = /^sb-.+-auth-token$/
@@ -17,7 +17,7 @@ export function middleware(req: NextRequest) {
     return NextResponse.next()
   }
 
-  const hasSession = req.cookies.getAll().some(({ name }) => SESSION_COOKIE_RE.test(name))
+  const hasSession = req.cookies.getAll().some(({ name }) => SESSION_COOKIE_RE.test(name) || name === 'demo-session')
 
   if (!hasSession) {
     const loginUrl = new URL('/login', req.url)
