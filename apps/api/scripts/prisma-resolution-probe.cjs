@@ -164,8 +164,8 @@ try {
     report("cli.tsc.status", cli.status);
     report("cli.tsc.signal", cli.signal || "none");
     report("cli.tsc.error-count", cliLines.filter((line) => /error TS\d+:/.test(line)).length);
-    report("cli.tsc.prisma-export-error-count", cliLines.filter((line) => /error TS2305:.*@prisma\\/client/.test(line)).length);
-    report("cli.tsc.first-errors", JSON.stringify(cliLines.filter((line) => /error TS\\d+:/.test(line)).slice(0, 12)));
+    report("cli.tsc.prisma-export-error-count", cliLines.filter((line) => line.includes("error TS2305:") && line.includes("@prisma/client")).length);
+    report("cli.tsc.first-errors", JSON.stringify(cliLines.filter((line) => /error TS\d+:/.test(line)).slice(0, 12)));
     if (cli.error) report("cli.tsc.spawn-error", cli.error.message);
   } else {
     report("cli.tsc.status", "NOT_FOUND");
