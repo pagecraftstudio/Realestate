@@ -83,6 +83,20 @@ try {
   const checker = program.getTypeChecker();
   const prismaSource = program.getSourceFile(entry);
 
+
+  const prismaImportGroups = new Map();
+  for (const sourceFile of program.getSourceFiles()) {
+    if (sourceFile.fileName.includes("/node_modules/")) continue;
+    for (const statement of sourceFile.statements) {
+      if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier) || statement.moduleSpecifier.text !== "@prisma/client") continue;
+      const moduleSymbol = checker.getSymbolAtLocation(statement.moduleSpecifier);
+      const exports = moduleSymbol ? checker.getExportsOfModule(moduleSymbol).map((symbol) => symbol.getName()) : [];
+      const resolvedFromFile = ts.resolveModuleName("@prisma/client", sourceFile.fileName, parsed.options, ts.sys).resolvedModule?.resolvedFileName ?? "NOT_RESOLVED";
+      const key = `${resolvedFromFile} | exports=${exports.length} | PrismaClient=${exports.includes("PrismaClient")}`;
+      prismaImportGroups.set(key, (prismaImportGroups.get(key) || 0) + 1);
+    }
+  }
+  report("project-program.prisma-import-groups", JSON.stringify([...prismaImportGroups.entries()]));
   const cronSource = program.getSourceFile(cronEntry);
   if (cronSource) {
     for (const statement of cronSource.statements) {
