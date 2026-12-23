@@ -11,6 +11,7 @@ import {
 } from '@/lib/currency'
 import {
   formatArea,
+  formatChartPeriod,
   formatDate,
   formatDateTime,
   formatNumber,
@@ -43,6 +44,8 @@ export function useFormatters() {
         formatDateTime(date, { locale, ...options }),
       formatTime: (date: string | Date | null | undefined, options?: FormatTimeOptions) =>
         formatTime(date, { locale, ...options }),
+      formatChartPeriod: (period: string | null | undefined) =>
+        formatChartPeriod(period, locale),
       formatRelative: (date: string | Date | null | undefined, now?: Date | number) =>
         formatRelative(date, locale, now),
       formatNumber: (value: number | string | null | undefined, options?: FormatNumberOptions) =>

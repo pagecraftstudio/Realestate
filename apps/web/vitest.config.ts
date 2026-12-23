@@ -8,6 +8,8 @@ export default defineConfig({
     },
   },
   test: {
+    root:        __dirname,
+    include:     ['lib/**/*.test.{ts,tsx}', 'components/**/*.test.{ts,tsx}'],
     globals:     true,
     environment: 'node',
   },

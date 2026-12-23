@@ -326,6 +326,56 @@ export function formatArea(
   return `${formatted} ${unitLabel}`
 }
 
+const YEAR_MONTH_RE = /^(\d{4})-(\d{2})$/
+const YEAR_QUARTER_RE = /^(\d{4})-Q([1-4])$/
+
+/**
+ * Formats chart bucket labels (`YYYY-MM`, `YYYY-MM-DD`, `YYYY-Q#`) in the active locale
+ * without timezone drift.
+ */
+export function formatChartPeriod(
+  period: string | null | undefined,
+  locale: FormatLocale = 'en',
+): string {
+  if (!period) return '—'
+  const trimmed = period.trim()
+  if (!trimmed) return '—'
+
+  const monthMatch = YEAR_MONTH_RE.exec(trimmed)
+  if (monthMatch) {
+    const year = Number(monthMatch[1])
+    const month = Number(monthMatch[2])
+    if (month >= 1 && month <= 12) {
+      const utcDate = new Date(Date.UTC(year, month - 1, 1))
+      return new Intl.DateTimeFormat(resolveDateLocale(locale), {
+        month:    'short',
+        year:     'numeric',
+        timeZone: 'UTC',
+      }).format(utcDate)
+    }
+  }
+
+  if (DATE_ONLY_RE.test(trimmed)) {
+    return formatDate(trimmed, {
+      locale,
+      month:    'short',
+      day:      'numeric',
+      dateOnly: true,
+    })
+  }
+
+  const quarterMatch = YEAR_QUARTER_RE.exec(trimmed)
+  if (quarterMatch) {
+    const year = formatNumber(Number(quarterMatch[1]), locale).replace(/[٬,]/g, '')
+    const quarter = formatNumber(Number(quarterMatch[2]), locale)
+    return locale.toLowerCase().startsWith('ar')
+      ? `الربع ${quarter} ${year}`
+      : `Q${quarter} ${year}`
+  }
+
+  return trimmed
+}
+
 export function initials(firstName?: string | null, lastName?: string | null): string {
   const f = firstName?.[0]?.toUpperCase() ?? ''
   const l = lastName?.[0]?.toUpperCase() ?? ''

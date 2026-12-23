@@ -152,6 +152,8 @@ const requiredNamespaces = [
   'team',
   'communication',
   'settings',
+  'dashboard',
+  'analytics',
   'reports',
   'calendar',
 ]
