@@ -1,13 +1,11 @@
 /**
- * Vercel serverless entry point.
- * Wraps the Fastify app using @vercel/node so every request hits
- * the same router/middleware stack as the long-running server.
- *
- * Vercel routes:  vercel.json → { source: "/api/(.*)", dest: "/api/index.ts" }
+ * Compiled Vercel serverless handler.
+ * Kept under src/ so TypeScript emits it to dist/src/vercel/api-handler.js;
+ * api/index.js is the thin Vercel-discovered JavaScript wrapper.
  */
 
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { buildApp } from '../src/main.js'
+import { buildApp } from '../main.js'
 import type { FastifyInstance } from 'fastify'
 
 // Re-use the app across warm invocations (connection pooling)
@@ -64,8 +62,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   res.send(response.rawPayload)
 }
-
-// ─── Body helper ──────────────────────────────────────────────────────────────
 
 function getRawBody(req: VercelRequest): Promise<Buffer | undefined> {
   return new Promise((resolve, reject) => {
