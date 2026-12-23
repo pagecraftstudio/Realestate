@@ -1,14 +1,15 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { last30Days, last90Days, thisYear } from '@/lib/hooks/use-analytics'
 
 export type DateRange = ReturnType<typeof last30Days>
 
 const PRESETS = [
-  { label: '30d',  fn: last30Days },
-  { label: '90d',  fn: last90Days },
-  { label: 'YTD',  fn: thisYear  },
+  { key: 'last30d', fn: last30Days },
+  { key: 'last90d', fn: last90Days },
+  { key: 'ytd',     fn: thisYear },
 ] as const
 
 interface DateRangeTabsProps {
@@ -17,23 +18,32 @@ interface DateRangeTabsProps {
 }
 
 export function DateRangeTabs({ value, onChange }: DateRangeTabsProps) {
+  const tRanges = useTranslations('formatting.dateRanges')
+  const tA11y = useTranslations('accessibility')
+
   return (
-    <div className="flex items-center gap-0.5 bg-muted rounded-md p-0.5">
+    <div
+      role="group"
+      aria-label={tA11y('changeRange')}
+      className="flex items-center gap-0.5 rounded-md bg-muted p-0.5"
+    >
       {PRESETS.map((p) => {
-        const range   = p.fn()
-        const active  = value.from === range.from
+        const range = p.fn()
+        const active = value.from === range.from
         return (
           <button
-            key={p.label}
+            key={p.key}
+            type="button"
+            aria-pressed={active}
             onClick={() => onChange(range)}
             className={cn(
-              'px-3 py-1 rounded text-xs font-medium transition-colors',
+              'rounded px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               active
                 ? 'bg-background text-foreground shadow-sm'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
-            {p.label}
+            {tRanges(p.key)}
           </button>
         )
       })}

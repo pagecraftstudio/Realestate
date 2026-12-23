@@ -2,7 +2,9 @@
 
 import { forwardRef, type ComponentPropsWithoutRef, type ElementRef, type HTMLAttributes } from 'react'
 import * as RadixDialog from '@radix-ui/react-dialog'
+import { useLocale, useTranslations } from 'next-intl'
 import { X } from 'lucide-react'
+import { getLocaleDirection } from '@/i18n/config'
 import { cn } from '@/lib/utils'
 
 export const Dialog = RadixDialog.Root
@@ -30,14 +32,19 @@ export const DialogContent = forwardRef<
   ElementRef<typeof RadixDialog.Content>,
   ComponentPropsWithoutRef<typeof RadixDialog.Content> & { hideClose?: boolean }
 >(function AblajDialogContent({ className, children, hideClose = false, ...rest }, ref) {
+  const locale = useLocale()
+  const tA11y = useTranslations('accessibility')
+  const dir = getLocaleDirection(locale)
+
   return (
     <DialogPortal>
       <DialogOverlay />
       <RadixDialog.Content
         ref={ref}
+        dir={dir}
         className={cn(
           'fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2',
-          'rounded-xl border border-border bg-surface-elevated p-6 text-foreground shadow-lg',
+          'rounded-xl border border-border bg-surface-elevated p-6 text-start text-foreground shadow-lg',
           'max-h-[90vh] overflow-y-auto focus:outline-none',
           className,
         )}
@@ -46,7 +53,7 @@ export const DialogContent = forwardRef<
         {children}
         {!hideClose && (
           <RadixDialog.Close
-            aria-label="Close"
+            aria-label={tA11y('close')}
             className="absolute end-4 top-4 rounded-sm p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
           >
             <X className="h-4 w-4" aria-hidden="true" />

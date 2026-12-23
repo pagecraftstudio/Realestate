@@ -90,6 +90,8 @@
     "brandName": "ABLAJ",
     "brandArabic": "أبلج",
     "brandSubtitle": "نظام تشغيل العقارات",
+    "metaTitle": "أبلج — نظام تشغيل العقارات",
+    "metaDescription": "منصة متكاملة لإدارة عمليات الوساطة والتطوير العقاري في مصر ودول الخليج.",
     "skipToContent": "انتقل إلى المحتوى الرئيسي",
     "mainNavigation": "التنقل الرئيسي",
     "breadcrumbLabel": "مسار التنقل",
@@ -119,6 +121,138 @@
     "notFoundDescription": "الصفحة التي طلبتها غير متوفرة أو ربما تم نقلها.",
     "backToDashboard": "العودة إلى لوحة التحكم"
   },
+  "common": {
+    "loading": "جارٍ التحميل…",
+    "error": "حدث خطأ ما",
+    "retry": "حاول مجدداً",
+    "save": "حفظ",
+    "cancel": "إلغاء",
+    "delete": "حذف",
+    "edit": "تعديل",
+    "create": "إنشاء",
+    "search": "بحث",
+    "filter": "تصفية",
+    "export": "تصدير",
+    "noData": "لا توجد بيانات",
+    "actions": "الإجراءات",
+    "status": "الحالة",
+    "createdAt": "أُنشئ",
+    "updatedAt": "عُدِّل",
+    "close": "إغلاق",
+    "confirm": "تأكيد",
+    "back": "رجوع",
+    "next": "التالي",
+    "previous": "السابق",
+    "yes": "نعم",
+    "no": "لا",
+    "all": "الكل",
+    "none": "لا شيء",
+    "unassigned": "غير معيّن",
+    "unknown": "غير معروف",
+    "refresh": "تحديث",
+    "reset": "إعادة تعيين",
+    "clearFilters": "مسح عوامل التصفية",
+    "viewDetails": "عرض التفاصيل",
+    "required": "مطلوب",
+    "optional": "اختياري",
+    "noResults": "لا توجد نتائج مطابقة",
+    "loadingMore": "جارٍ تحميل المزيد…"
+  },
+  "validation": {
+    "required": "هذا الحقل مطلوب",
+    "invalidEmail": "أدخل بريداً إلكترونياً صالحاً",
+    "invalidPhone": "أدخل رقم هاتف صالحاً",
+    "invalidUrl": "أدخل رابطاً صالحاً",
+    "minLength": "يجب ألا يقل عن {min} أحرف",
+    "maxLength": "يجب ألا يتجاوز {max} حرفاً",
+    "minNumber": "يجب أن يكون {min} على الأقل",
+    "maxNumber": "يجب ألا يتجاوز {max}",
+    "positiveNumber": "يجب أن يكون أكبر من الصفر",
+    "nonNegativeNumber": "يجب أن يكون صفراً أو أكبر",
+    "invalidDate": "أدخل تاريخاً صالحاً",
+    "dateRangeInvalid": "يجب أن يكون تاريخ الانتهاء بعد تاريخ البدء",
+    "selectOption": "اختر خياراً"
+  },
+  "errors": {
+    "generic": "حدث خطأ غير متوقع. يرجى المحاولة مجدداً.",
+    "network": "تعذر الاتصال بالشبكة. تحقق من اتصالك وأعد المحاولة.",
+    "timeout": "انتهت مهلة الطلب. يرجى المحاولة مجدداً.",
+    "unauthorized": "انتهت صلاحية الجلسة. يرجى تسجيل الدخول مجدداً.",
+    "forbidden": "تم رفض الوصول",
+    "forbiddenDesc": "ليس لديك صلاحية لعرض هذه الصفحة أو تنفيذ هذا الإجراء.",
+    "notFound": "تعذر العثور على السجل المطلوب.",
+    "serverError": "حدث خطأ في الخادم. يرجى المحاولة بعد قليل.",
+    "conflict": "تتعارض هذه البيانات مع سجل موجود بالفعل.",
+    "validationFailed": "يرجى مراجعة الحقول المحددة والمحاولة مجدداً.",
+    "loadFailed": "تعذر تحميل البيانات.",
+    "saveFailed": "تعذر حفظ التغييرات.",
+    "deleteFailed": "تعذر حذف هذا العنصر."
+  },
+  "notifications": {
+    "saved": "تم حفظ التغييرات بنجاح",
+    "created": "تم الإنشاء بنجاح",
+    "updated": "تم التحديث بنجاح",
+    "deleted": "تم الحذف بنجاح",
+    "archived": "تمت الأرشفة بنجاح",
+    "copied": "تم النسخ إلى الحافظة",
+    "actionFailed": "تعذر إتمام الإجراء",
+    "exportReady": "ملف التصدير جاهز",
+    "unsavedChanges": "لديك تغييرات غير محفوظة",
+    "closeNotification": "إغلاق الإشعار"
+  },
+  "pagination": {
+    "range": "{from}–{to} من {total}",
+    "pageOf": "صفحة {page} من {pages}",
+    "previous": "الصفحة السابقة",
+    "next": "الصفحة التالية",
+    "firstPage": "الصفحة الأولى",
+    "lastPage": "الصفحة الأخيرة",
+    "goToPage": "الانتقال إلى الصفحة {page}",
+    "navigationLabel": "ترقيم الصفحات",
+    "perPage": "لكل صفحة"
+  },
+  "dialogs": {
+    "confirmTitle": "تأكيد الإجراء",
+    "confirmDefault": "تأكيد",
+    "cancelDefault": "إلغاء",
+    "deleteTitle": "حذف العنصر؟",
+    "deleteDescription": "لا يمكن التراجع عن هذا الإجراء.",
+    "destructiveWarning": "يرجى التأكيد قبل المتابعة.",
+    "closeDialog": "إغلاق النافذة",
+    "processing": "جارٍ التنفيذ…"
+  },
+  "formatting": {
+    "dateRanges": {
+      "last30d": "30 يوم",
+      "last90d": "90 يوم",
+      "ytd": "منذ بداية العام"
+    },
+    "areaUnits": {
+      "sqm": "م²",
+      "sqft": "قدم²"
+    },
+    "units": {
+      "percent": "%",
+      "days": "أيام",
+      "hours": "ساعات",
+      "minutes": "دقائق"
+    },
+    "currencyUnknown": "العملة غير محددة"
+  },
+  "accessibility": {
+    "close": "إغلاق",
+    "openMenu": "فتح القائمة",
+    "closeMenu": "إغلاق القائمة",
+    "loading": "جارٍ تحميل المحتوى",
+    "requiredField": "حقل مطلوب",
+    "sortAscending": "ترتيب تصاعدي",
+    "sortDescending": "ترتيب تنازلي",
+    "expand": "توسيع",
+    "collapse": "طي",
+    "moreOptions": "خيارات إضافية",
+    "badgeScore": "تقييم العميل المحتمل: {score}",
+    "changeRange": "اختيار النطاق الزمني"
+  },
   "leads": {
     "title": "العملاء المحتملون",
     "newLead": "عميل جديد",
@@ -141,7 +275,24 @@
     "score": "النقاط",
     "budget": "الميزانية",
     "followup": "المتابعة القادمة",
-    "lastContact": "آخر تواصل"
+    "lastContact": "آخر تواصل",
+    "temperatures": {
+      "HOT": "ساخن",
+      "WARM": "دافئ",
+      "COLD": "بارد"
+    },
+    "statuses": {
+      "NEW": "جديد",
+      "CONTACTED": "تم التواصل",
+      "QUALIFIED": "مؤهل",
+      "UNQUALIFIED": "غير مؤهل",
+      "VIEWING_SCHEDULED": "معاينة مجدولة",
+      "VIEWING_COMPLETED": "تمت المعاينة",
+      "NEGOTIATION": "تفاوض",
+      "RESERVED": "محجوز",
+      "WON": "مكسب",
+      "LOST": "خسارة"
+    }
   },
   "customers": {
     "title": "العملاء",
@@ -155,24 +306,6 @@
     "totalValue": "إجمالي القيمة",
     "activeDeals": "الصفقات النشطة",
     "dropHere": "أفلت هنا"
-  },
-  "common": {
-    "loading": "جارٍ التحميل…",
-    "error": "حدث خطأ ما",
-    "retry": "حاول مجدداً",
-    "save": "حفظ",
-    "cancel": "إلغاء",
-    "delete": "حذف",
-    "edit": "تعديل",
-    "create": "إنشاء",
-    "search": "بحث",
-    "filter": "تصفية",
-    "export": "تصدير",
-    "noData": "لا توجد بيانات",
-    "actions": "الإجراءات",
-    "status": "الحالة",
-    "createdAt": "أُنشئ",
-    "updatedAt": "عُدِّل"
   },
   "projects": {
     "title": "المشاريع",
@@ -200,13 +333,22 @@
     "bedrooms": "غرف",
     "bathrooms": "حمامات",
     "area": "المساحة (م²)",
-    "price": "السعر (AED)",
+    "price": "السعر",
     "status": "الحالة",
     "pricePerMeter": "السعر/م²",
     "finishing": "التشطيب",
     "view": "الإطلالة",
     "parking": "مواقف",
-    "deliveryDate": "التسليم"
+    "deliveryDate": "التسليم",
+    "statuses": {
+      "AVAILABLE": "متاحة",
+      "ON_HOLD": "قيد التعليق",
+      "RESERVED": "محجوزة",
+      "CONTRACTED": "متعاقد عليها",
+      "SOLD": "مباعة",
+      "RENTED": "مؤجرة",
+      "UNAVAILABLE": "غير متاحة"
+    }
   },
   "viewings": {
     "title": "المعاينات",
@@ -219,7 +361,13 @@
     "feedback": "التغذية الراجعة",
     "cancel": "إلغاء المعاينة",
     "cancelConfirm": "إلغاء هذه المعاينة؟",
-    "cancelDesc": "لن يتم إشعار العميل تلقائياً."
+    "cancelDesc": "لن يتم إشعار العميل تلقائياً.",
+    "statuses": {
+      "SCHEDULED": "مجدولة",
+      "COMPLETED": "مكتملة",
+      "CANCELLED": "ملغاة",
+      "NO_SHOW": "لم يحضر"
+    }
   },
   "offers": {
     "title": "العروض",
@@ -262,6 +410,10 @@
       "CLOSED_LOST": "مغلق - خاسر"
     },
     "statuses": {
+      "DRAFT": "مسودة",
+      "RESERVED": "محجوزة",
+      "CONTRACTED": "متعاقد عليها",
+      "PARTIALLY_PAID": "مدفوعة جزئياً",
       "ACTIVE": "نشطة",
       "COMPLETED": "مكتملة",
       "CANCELLED": "ملغاة",

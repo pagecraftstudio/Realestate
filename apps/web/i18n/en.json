@@ -90,6 +90,8 @@
     "brandName": "ABLAJ",
     "brandArabic": "أبلج",
     "brandSubtitle": "Real Estate OS",
+    "metaTitle": "ABLAJ — Real Estate Operating System",
+    "metaDescription": "Integrated real estate operating environment for brokerage and development teams across Egypt and the GCC.",
     "skipToContent": "Skip to main content",
     "mainNavigation": "Main navigation",
     "breadcrumbLabel": "Breadcrumb",
@@ -119,6 +121,138 @@
     "notFoundDescription": "The page you requested does not exist or may have been moved.",
     "backToDashboard": "Back to dashboard"
   },
+  "common": {
+    "loading": "Loading…",
+    "error": "Something went wrong",
+    "retry": "Try again",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "create": "Create",
+    "search": "Search",
+    "filter": "Filter",
+    "export": "Export",
+    "noData": "No data",
+    "actions": "Actions",
+    "status": "Status",
+    "createdAt": "Created",
+    "updatedAt": "Updated",
+    "close": "Close",
+    "confirm": "Confirm",
+    "back": "Back",
+    "next": "Next",
+    "previous": "Previous",
+    "yes": "Yes",
+    "no": "No",
+    "all": "All",
+    "none": "None",
+    "unassigned": "Unassigned",
+    "unknown": "Unknown",
+    "refresh": "Refresh",
+    "reset": "Reset",
+    "clearFilters": "Clear filters",
+    "viewDetails": "View details",
+    "required": "Required",
+    "optional": "Optional",
+    "noResults": "No matching results",
+    "loadingMore": "Loading more…"
+  },
+  "validation": {
+    "required": "This field is required",
+    "invalidEmail": "Enter a valid email address",
+    "invalidPhone": "Enter a valid phone number",
+    "invalidUrl": "Enter a valid URL",
+    "minLength": "Must be at least {min} characters",
+    "maxLength": "Must be at most {max} characters",
+    "minNumber": "Must be at least {min}",
+    "maxNumber": "Must be at most {max}",
+    "positiveNumber": "Must be greater than zero",
+    "nonNegativeNumber": "Must be zero or greater",
+    "invalidDate": "Enter a valid date",
+    "dateRangeInvalid": "End date must be after start date",
+    "selectOption": "Select an option"
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "network": "Network connection error. Check your internet connection and retry.",
+    "timeout": "The request timed out. Please try again.",
+    "unauthorized": "Your session has expired. Please sign in again.",
+    "forbidden": "Access denied",
+    "forbiddenDesc": "You do not have permission to view or perform this action.",
+    "notFound": "Requested record was not found.",
+    "serverError": "A server error occurred. Please try again shortly.",
+    "conflict": "This record conflicts with existing data.",
+    "validationFailed": "Please review the highlighted fields and try again.",
+    "loadFailed": "Unable to load data.",
+    "saveFailed": "Unable to save changes.",
+    "deleteFailed": "Unable to delete this item."
+  },
+  "notifications": {
+    "saved": "Changes saved successfully",
+    "created": "Created successfully",
+    "updated": "Updated successfully",
+    "deleted": "Deleted successfully",
+    "archived": "Archived successfully",
+    "copied": "Copied to clipboard",
+    "actionFailed": "Action could not be completed",
+    "exportReady": "Export is ready",
+    "unsavedChanges": "You have unsaved changes",
+    "closeNotification": "Dismiss notification"
+  },
+  "pagination": {
+    "range": "{from}–{to} of {total}",
+    "pageOf": "Page {page} of {pages}",
+    "previous": "Previous page",
+    "next": "Next page",
+    "firstPage": "First page",
+    "lastPage": "Last page",
+    "goToPage": "Go to page {page}",
+    "navigationLabel": "Pagination",
+    "perPage": "Per page"
+  },
+  "dialogs": {
+    "confirmTitle": "Confirm action",
+    "confirmDefault": "Confirm",
+    "cancelDefault": "Cancel",
+    "deleteTitle": "Delete item?",
+    "deleteDescription": "This action cannot be undone.",
+    "destructiveWarning": "Please confirm before proceeding.",
+    "closeDialog": "Close dialog",
+    "processing": "Processing…"
+  },
+  "formatting": {
+    "dateRanges": {
+      "last30d": "30d",
+      "last90d": "90d",
+      "ytd": "YTD"
+    },
+    "areaUnits": {
+      "sqm": "m²",
+      "sqft": "sq ft"
+    },
+    "units": {
+      "percent": "%",
+      "days": "days",
+      "hours": "hrs",
+      "minutes": "min"
+    },
+    "currencyUnknown": "Currency not specified"
+  },
+  "accessibility": {
+    "close": "Close",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "loading": "Loading content",
+    "requiredField": "Required field",
+    "sortAscending": "Sort ascending",
+    "sortDescending": "Sort descending",
+    "expand": "Expand",
+    "collapse": "Collapse",
+    "moreOptions": "More options",
+    "badgeScore": "Lead score: {score}",
+    "changeRange": "Select date range"
+  },
   "leads": {
     "title": "Leads",
     "newLead": "New Lead",
@@ -141,7 +275,24 @@
     "score": "Score",
     "budget": "Budget",
     "followup": "Next Follow-up",
-    "lastContact": "Last Contact"
+    "lastContact": "Last Contact",
+    "temperatures": {
+      "HOT": "Hot",
+      "WARM": "Warm",
+      "COLD": "Cold"
+    },
+    "statuses": {
+      "NEW": "New",
+      "CONTACTED": "Contacted",
+      "QUALIFIED": "Qualified",
+      "UNQUALIFIED": "Unqualified",
+      "VIEWING_SCHEDULED": "Viewing Scheduled",
+      "VIEWING_COMPLETED": "Viewing Done",
+      "NEGOTIATION": "Negotiation",
+      "RESERVED": "Reserved",
+      "WON": "Won",
+      "LOST": "Lost"
+    }
   },
   "customers": {
     "title": "Customers",
@@ -155,24 +306,6 @@
     "totalValue": "Total Value",
     "activeDeals": "Active Deals",
     "dropHere": "Drop here"
-  },
-  "common": {
-    "loading": "Loading…",
-    "error": "Something went wrong",
-    "retry": "Try again",
-    "save": "Save",
-    "cancel": "Cancel",
-    "delete": "Delete",
-    "edit": "Edit",
-    "create": "Create",
-    "search": "Search",
-    "filter": "Filter",
-    "export": "Export",
-    "noData": "No data",
-    "actions": "Actions",
-    "status": "Status",
-    "createdAt": "Created",
-    "updatedAt": "Updated"
   },
   "projects": {
     "title": "Projects",
@@ -200,13 +333,22 @@
     "bedrooms": "Beds",
     "bathrooms": "Baths",
     "area": "Area (m²)",
-    "price": "Price (AED)",
+    "price": "Price",
     "status": "Status",
     "pricePerMeter": "Price/m²",
     "finishing": "Finishing",
     "view": "View",
     "parking": "Parking",
-    "deliveryDate": "Delivery"
+    "deliveryDate": "Delivery",
+    "statuses": {
+      "AVAILABLE": "Available",
+      "ON_HOLD": "On Hold",
+      "RESERVED": "Reserved",
+      "CONTRACTED": "Contracted",
+      "SOLD": "Sold",
+      "RENTED": "Rented",
+      "UNAVAILABLE": "Unavailable"
+    }
   },
   "viewings": {
     "title": "Viewings",
@@ -219,7 +361,13 @@
     "feedback": "Feedback",
     "cancel": "Cancel Viewing",
     "cancelConfirm": "Cancel this viewing?",
-    "cancelDesc": "The lead will not be notified automatically."
+    "cancelDesc": "The lead will not be notified automatically.",
+    "statuses": {
+      "SCHEDULED": "Scheduled",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled",
+      "NO_SHOW": "No Show"
+    }
   },
   "offers": {
     "title": "Offers",
@@ -262,6 +410,10 @@
       "CLOSED_LOST": "Closed Lost"
     },
     "statuses": {
+      "DRAFT": "Draft",
+      "RESERVED": "Reserved",
+      "CONTRACTED": "Contracted",
+      "PARTIALLY_PAID": "Partially Paid",
       "ACTIVE": "Active",
       "COMPLETED": "Completed",
       "CANCELLED": "Cancelled",

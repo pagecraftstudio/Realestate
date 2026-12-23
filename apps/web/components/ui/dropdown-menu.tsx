@@ -2,9 +2,19 @@
 
 import { forwardRef, type ComponentPropsWithoutRef, type ElementRef } from 'react'
 import * as RadixMenu from '@radix-ui/react-dropdown-menu'
+import { useLocale } from 'next-intl'
+import { getLocaleDirection } from '@/i18n/config'
 import { cn } from '@/lib/utils'
 
-export const DropdownMenu = RadixMenu.Root
+export function DropdownMenu({
+  dir,
+  ...props
+}: ComponentPropsWithoutRef<typeof RadixMenu.Root>) {
+  const locale = useLocale()
+  const resolvedDir = dir ?? getLocaleDirection(locale)
+  return <RadixMenu.Root dir={resolvedDir} {...props} />
+}
+
 export const DropdownMenuTrigger = RadixMenu.Trigger
 export const DropdownMenuGroup = RadixMenu.Group
 export const DropdownMenuPortal = RadixMenu.Portal
@@ -19,7 +29,7 @@ export const DropdownMenuContent = forwardRef<
         ref={ref}
         sideOffset={sideOffset}
         className={cn(
-          'z-50 min-w-[11rem] overflow-hidden rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md',
+          'z-50 min-w-[11rem] overflow-hidden rounded-md border border-border bg-popover p-1 text-start text-popover-foreground shadow-md',
           className,
         )}
         {...rest}

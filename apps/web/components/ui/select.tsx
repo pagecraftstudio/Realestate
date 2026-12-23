@@ -2,10 +2,18 @@
 
 import { forwardRef, type ComponentPropsWithoutRef, type ElementRef } from 'react'
 import * as RadixSelect from '@radix-ui/react-select'
+import { useLocale } from 'next-intl'
 import { Check, ChevronDown } from 'lucide-react'
+import { getLocaleDirection } from '@/i18n/config'
 import { cn } from '@/lib/utils'
 
-export const Select = RadixSelect.Root
+export function Select({
+  dir,
+  ...props
+}: ComponentPropsWithoutRef<typeof RadixSelect.Root>) {
+  const locale = useLocale()
+  return <RadixSelect.Root dir={dir ?? getLocaleDirection(locale)} {...props} />
+}
 export const SelectGroup = RadixSelect.Group
 export const SelectValue = RadixSelect.Value
 
@@ -37,10 +45,14 @@ export const SelectContent = forwardRef<
   ElementRef<typeof RadixSelect.Content>,
   ComponentPropsWithoutRef<typeof RadixSelect.Content>
 >(function AblajSelectContent({ className, children, position = 'popper', ...rest }, ref) {
+  const locale = useLocale()
+  const dir = getLocaleDirection(locale)
+
   return (
     <RadixSelect.Portal>
       <RadixSelect.Content
         ref={ref}
+        dir={dir}
         position={position}
         className={cn(
           'relative z-50 max-h-72 min-w-[8rem] overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-md',

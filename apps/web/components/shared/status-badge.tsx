@@ -1,3 +1,6 @@
+'use client'
+
+import { useTranslations } from 'next-intl'
 import { badgeStyles } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 
@@ -12,6 +15,20 @@ const LEAD_STATUS_STYLES: Record<string, string> = {
   RESERVED:          'border-info/35 bg-info/15 text-info',
   WON:               'border-success/30 bg-success/10 text-success',
   LOST:              'border-destructive/30 bg-destructive/10 text-destructive',
+  // Shared viewing / deal / unit statuses passed through StatusBadge in detail views
+  SCHEDULED:         'border-info/30 bg-info/10 text-info',
+  COMPLETED:         'border-success/30 bg-success/10 text-success',
+  CANCELLED:         'border-destructive/30 bg-destructive/10 text-destructive',
+  NO_SHOW:           'border-border bg-muted text-muted-foreground',
+  AVAILABLE:         'border-success/30 bg-success/10 text-success',
+  ON_HOLD:           'border-warning/30 bg-warning/10 text-warning',
+  CONTRACTED:        'border-primary/25 bg-primary/10 text-primary',
+  SOLD:              'border-border bg-muted text-muted-foreground',
+  RENTED:            'border-info/30 bg-info/10 text-info',
+  UNAVAILABLE:       'border-destructive/30 bg-destructive/10 text-destructive',
+  DRAFT:             'border-border bg-muted text-muted-foreground',
+  PARTIALLY_PAID:    'border-warning/30 bg-warning/10 text-warning',
+  ACTIVE:            'border-success/30 bg-success/10 text-success',
 }
 
 const TEMPERATURE_STYLES: Record<string, string> = {
@@ -20,30 +37,53 @@ const TEMPERATURE_STYLES: Record<string, string> = {
   COLD: 'border-info/30 bg-info/10 text-info',
 }
 
-const TEMPERATURE_LABEL: Record<string, string> = {
-  HOT: 'Hot', WARM: 'Warm', COLD: 'Cold',
-}
+const TEMPERATURE_KEYS = new Set(['HOT', 'WARM', 'COLD'])
 
-const STATUS_LABEL: Record<string, string> = {
-  NEW: 'New', CONTACTED: 'Contacted', QUALIFIED: 'Qualified',
-  UNQUALIFIED: 'Unqualified', VIEWING_SCHEDULED: 'Viewing Scheduled',
-  VIEWING_COMPLETED: 'Viewing Done', NEGOTIATION: 'Negotiation',
-  RESERVED: 'Reserved', WON: 'Won', LOST: 'Lost',
+const STATUS_KEY_MAP: Record<string, string> = {
+  NEW:               'leads.statuses.NEW',
+  CONTACTED:         'leads.statuses.CONTACTED',
+  QUALIFIED:         'leads.statuses.QUALIFIED',
+  UNQUALIFIED:       'leads.statuses.UNQUALIFIED',
+  VIEWING_SCHEDULED: 'leads.statuses.VIEWING_SCHEDULED',
+  VIEWING_COMPLETED: 'leads.statuses.VIEWING_COMPLETED',
+  NEGOTIATION:       'leads.statuses.NEGOTIATION',
+  RESERVED:          'leads.statuses.RESERVED',
+  WON:               'leads.statuses.WON',
+  LOST:              'leads.statuses.LOST',
+  SCHEDULED:         'viewings.statuses.SCHEDULED',
+  COMPLETED:         'viewings.statuses.COMPLETED',
+  CANCELLED:         'viewings.statuses.CANCELLED',
+  NO_SHOW:           'viewings.statuses.NO_SHOW',
+  AVAILABLE:         'units.statuses.AVAILABLE',
+  ON_HOLD:           'units.statuses.ON_HOLD',
+  CONTRACTED:        'units.statuses.CONTRACTED',
+  SOLD:              'units.statuses.SOLD',
+  RENTED:            'units.statuses.RENTED',
+  UNAVAILABLE:       'units.statuses.UNAVAILABLE',
+  DRAFT:             'deals.statuses.DRAFT',
+  PARTIALLY_PAID:    'deals.statuses.PARTIALLY_PAID',
+  ACTIVE:            'deals.statuses.ACTIVE',
 }
 
 interface Props {
-  value: string
-  variant?: 'status' | 'temperature'
+  value:     string
+  variant?:  'status' | 'temperature'
   className?: string
 }
 
 export function StatusBadge({ value, variant = 'status', className }: Props) {
+  const t = useTranslations()
+
   const styles =
     variant === 'temperature' ? TEMPERATURE_STYLES[value] : LEAD_STATUS_STYLES[value]
-  const label =
-    variant === 'temperature'
-      ? (TEMPERATURE_LABEL[value] ?? value)
-      : (STATUS_LABEL[value] ?? value)
+
+  let label: string
+  if (variant === 'temperature') {
+    label = TEMPERATURE_KEYS.has(value) ? t(`leads.temperatures.${value}`) : value
+  } else {
+    const key = STATUS_KEY_MAP[value]
+    label = key ? t(key) : value.replace(/_/g, ' ')
+  }
 
   return (
     <span

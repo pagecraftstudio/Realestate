@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
 import { Inter, Tajawal } from 'next/font/google'
-import { NextIntlClientProvider } from 'next-intl'
-import { getMessages, getLocale } from 'next-intl/server'
+import { getLocale, getMessages, getTranslations } from 'next-intl/server'
 import { ThemeProvider } from 'next-themes'
+import { AblajIntlProvider } from '@/components/shared/intl-provider'
 import { QueryProvider } from '@/components/shared/query-provider'
 import { Toaster } from '@/components/ui/toaster'
+import { getLocaleDirection, resolveLocale } from '@/i18n/config'
 import './globals.css'
 
 const inter = Inter({
@@ -21,18 +22,34 @@ const tajawal = Tajawal({
   display:  'swap',
 })
 
-export const metadata: Metadata = {
-  title: {
-    default:  'ABLAJ — Real Estate Operating System',
-    template: '%s | ABLAJ',
-  },
-  description: 'Integrated real estate operating environment for brokerage and development teams across Egypt and the GCC.',
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = resolveLocale(await getLocale())
+  const tShell = await getTranslations('shell')
+
+  const title = tShell('metaTitle')
+  const description = tShell('metaDescription')
+  const brand = locale === 'ar' ? tShell('brandArabic') : tShell('brandName')
+
+  return {
+    title: {
+      default:  title,
+      template: `%s | ${brand}`,
+    },
+    description,
+    openGraph: {
+      title,
+      description,
+      siteName: brand,
+      locale:   locale === 'ar' ? 'ar_EG' : 'en_US',
+      type:     'website',
+    },
+  }
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const locale   = await getLocale()
+  const locale   = resolveLocale(await getLocale())
   const messages = await getMessages()
-  const dir      = locale === 'ar' ? 'rtl' : 'ltr'
+  const dir      = getLocaleDirection(locale)
 
   return (
     <html
@@ -43,12 +60,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     >
       <body className="font-sans">
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
-          <NextIntlClientProvider messages={messages}>
+          <AblajIntlProvider locale={locale} messages={messages}>
             <QueryProvider>
               {children}
               <Toaster />
             </QueryProvider>
-          </NextIntlClientProvider>
+          </AblajIntlProvider>
         </ThemeProvider>
       </body>
     </html>

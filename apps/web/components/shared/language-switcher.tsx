@@ -4,6 +4,7 @@ import { useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { Globe } from 'lucide-react'
+import { getLocaleDirection } from '@/i18n/config'
 import { cn } from '@/lib/utils'
 
 interface LanguageSwitcherProps {
@@ -29,7 +30,7 @@ export function LanguageSwitcher({ tone = 'default', className }: LanguageSwitch
   function handleSwitch() {
     document.cookie = `locale=${nextLocale}; path=/; max-age=${LOCALE_COOKIE_MAX_AGE}; SameSite=Lax`
     document.documentElement.lang = nextLocale
-    document.documentElement.dir = nextLocale === 'ar' ? 'rtl' : 'ltr'
+    document.documentElement.dir = getLocaleDirection(nextLocale)
     startTransition(() => {
       router.refresh()
     })

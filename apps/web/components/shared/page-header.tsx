@@ -1,5 +1,8 @@
+'use client'
+
 import type { ReactNode } from 'react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -19,13 +22,14 @@ interface BreadcrumbsProps {
  */
 export function Breadcrumbs({
   items,
-  ariaLabel = 'Breadcrumb',
+  ariaLabel,
   className,
 }: BreadcrumbsProps) {
+  const tShell = useTranslations('shell')
   if (!items.length) return null
 
   return (
-    <nav aria-label={ariaLabel} className={cn('min-w-0', className)}>
+    <nav aria-label={ariaLabel ?? tShell('breadcrumbLabel')} className={cn('min-w-0', className)}>
       <ol className="flex items-center gap-1.5 text-sm text-muted-foreground">
         {items.map((item, idx) => {
           const isLast = idx === items.length - 1

@@ -1,24 +1,26 @@
-import { cn } from '@/lib/utils'
+'use client'
+
+import { useTranslations } from 'next-intl'
+import { cn, initials as getInitials } from '@/lib/utils'
 import type { AgentRef } from '@/lib/types'
 
 interface Props {
-  agent: AgentRef | null | undefined
-  size?: 'sm' | 'md'
+  agent:     AgentRef | null | undefined
+  size?:     'sm' | 'md'
   showName?: boolean
   className?: string
 }
 
 export function AgentAvatar({ agent, size = 'sm', showName = false, className }: Props) {
-  const name = agent?.profile
+  const tCommon = useTranslations('common')
+  const fullName = agent?.profile
     ? `${agent.profile.firstName ?? ''} ${agent.profile.lastName ?? ''}`.trim()
-    : 'Unassigned'
+    : ''
+  const displayName = fullName || tCommon('unassigned')
 
-  const initials = name
-    .split(' ')
-    .map((w) => w[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2)
+  const initials = agent?.profile
+    ? getInitials(agent.profile.firstName, agent.profile.lastName)
+    : ''
 
   const sz = size === 'sm' ? 'h-6 w-6 text-xs' : 'h-8 w-8 text-sm'
 
@@ -28,21 +30,23 @@ export function AgentAvatar({ agent, size = 'sm', showName = false, className }:
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={agent.profile.avatarUrl}
-          alt={name}
+          alt={displayName}
           className={cn('rounded-full object-cover', sz)}
         />
       ) : (
         <span
+          aria-hidden={showName ? 'true' : undefined}
+          aria-label={showName ? undefined : displayName}
           className={cn(
-            'rounded-full bg-indigo-100 text-indigo-700 font-semibold flex items-center justify-center',
+            'flex items-center justify-center rounded-full bg-accent/15 font-semibold text-foreground',
             sz,
           )}
         >
-          {initials || '—'}
+          {initials && initials !== '?' ? initials : '—'}
         </span>
       )}
       {showName && (
-        <span className="text-sm text-foreground">{agent ? name : 'Unassigned'}</span>
+        <span className="text-sm text-foreground">{displayName}</span>
       )}
     </span>
   )

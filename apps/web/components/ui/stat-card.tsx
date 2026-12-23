@@ -1,4 +1,7 @@
-import { cn } from '@/lib/utils'
+'use client'
+
+import { useLocale } from 'next-intl'
+import { cn, formatNumber, formatPercent } from '@/lib/utils'
 import type { LucideIcon } from 'lucide-react'
 
 interface StatCardProps {
@@ -23,6 +26,9 @@ const ACCENTS = {
 export function StatCard({
   label, value, sub, icon: Icon, trend, trendLabel, accent = 'default', loading,
 }: StatCardProps) {
+  const locale = useLocale()
+  const displayValue = typeof value === 'number' ? formatNumber(value, locale) : value
+
   return (
     <div className="rounded-lg border border-border bg-card p-5 space-y-3">
       <div className="flex items-start justify-between gap-2">
@@ -31,7 +37,7 @@ export function StatCard({
         </p>
         {Icon && (
           <div className={cn('w-7 h-7 rounded-md flex items-center justify-center shrink-0', ACCENTS[accent])}>
-            <Icon size={14} />
+            <Icon size={14} aria-hidden="true" />
           </div>
         )}
       </div>
@@ -44,15 +50,19 @@ export function StatCard({
       ) : (
         <>
           <p className="text-2xl font-semibold text-foreground tracking-tight tabular-nums">
-            {value}
+            {displayValue}
           </p>
           <div className="flex items-center gap-2">
             {trend !== undefined && (
-              <span className={cn(
-                'text-xs font-medium tabular-nums',
-                trend >= 0 ? 'text-success' : 'text-destructive',
-              )}>
-                {trend >= 0 ? '↑' : '↓'} {Math.abs(trend)}%
+              <span
+                dir="ltr"
+                className={cn(
+                  'inline-flex items-center gap-0.5 text-xs font-medium tabular-nums',
+                  trend >= 0 ? 'text-success' : 'text-destructive',
+                )}
+              >
+                <span aria-hidden="true">{trend >= 0 ? '↑' : '↓'}</span>
+                <span>{formatPercent(Math.abs(trend), locale)}</span>
               </span>
             )}
             {(sub ?? trendLabel) && (
