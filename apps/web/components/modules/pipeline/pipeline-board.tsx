@@ -1,19 +1,23 @@
 'use client'
 import { useState, useRef } from 'react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { useMoveDeal } from '@/lib/hooks/use-pipeline'
+import { useFormatters } from '@/lib/hooks/use-formatters'
 import {
   PIPELINE_STAGES,
-  PIPELINE_STAGE_META,
+  getPipelineStageLabel,
   isPipelineStage,
   type PipelineStage,
 } from '@/lib/contracts/pipeline-stages'
-import { formatAmount } from '@/lib/currency'
 import type { Deal } from '@/lib/types'
 
 interface Props { deals: Deal[] }
 
 export function PipelineBoard({ deals }: Props) {
+  const t = useTranslations('pipeline')
+  const { locale, formatAmount, formatNumber } = useFormatters()
+
   const moveDeal = useMoveDeal()
   const [dragging, setDragging] = useState<string | null>(null)
   const [overStage, setOverStage] = useState<PipelineStage | null>(null)
@@ -46,12 +50,12 @@ export function PipelineBoard({ deals }: Props) {
     <div className="space-y-3">
       {unrecognized.length > 0 && (
         <div className="rounded-md border border-warning/35 bg-warning/10 px-3 py-2 text-xs text-foreground">
-          {unrecognized.length} deal{unrecognized.length !== 1 ? 's' : ''} returned an unrecognized pipeline stage and could not be mapped safely.
+          {t('unrecognizedWarning', { count: unrecognized.length })}
         </div>
       )}
       <div className="flex gap-3 overflow-x-auto pb-4 min-h-[60vh]">
         {PIPELINE_STAGES.map((stageKey) => {
-          const stage = PIPELINE_STAGE_META[stageKey]
+          const stageLabel = getPipelineStageLabel(stageKey, locale)
           const stageDeals = byStage.get(stageKey) ?? []
           const isOver = overStage === stageKey
           const total = stageTotals.get(stageKey) ?? 0
@@ -78,14 +82,14 @@ export function PipelineBoard({ deals }: Props) {
               {/* Column header */}
               <div className="flex items-center justify-between px-1">
                 <div>
-                  <p className="text-xs font-semibold text-foreground">{stage.label}</p>
+                  <p className="text-xs font-semibold text-foreground">{stageLabel}</p>
                   <p className="text-[11px] text-muted-foreground tabular-nums">
-                    {stageDeals.length} deal{stageDeals.length !== 1 ? 's' : ''}
+                    {t('dealsCount', { count: stageDeals.length })}
                     {total > 0 && ` · ${formatAmount(total)}`}
                   </p>
                 </div>
                 <span className="rounded-sm border border-border bg-surface px-2 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
-                  {stageDeals.length}
+                  {formatNumber(stageDeals.length)}
                 </span>
               </div>
 
@@ -101,13 +105,13 @@ export function PipelineBoard({ deals }: Props) {
                       dragging === deal.id ? 'opacity-40' : 'opacity-100'
                     }`}
                   >
-                    <Link href={`/deals/${deal.id}`} onClick={(e) => e.stopPropagation()}>
+                    <Link href={`/deals/${deal.id}`} onClick={(e: React.MouseEvent<HTMLAnchorElement>) => e.stopPropagation()}>
                       <p className="text-xs font-semibold text-foreground hover:text-accent transition-colors">
                         {deal.customer.fullName}
                       </p>
                     </Link>
                     <p className="text-[11px] text-muted-foreground mt-0.5">
-                      Unit {deal.unit.unitNumber} · {deal.unit.project.name}
+                      {t('unitLine', { unit: deal.unit.unitNumber, project: deal.unit.project.name })}
                     </p>
                     <div className="mt-2 flex items-center justify-between">
                       <span className="text-xs font-semibold text-foreground tabular-nums">
@@ -124,7 +128,7 @@ export function PipelineBoard({ deals }: Props) {
 
                 {stageDeals.length === 0 && (
                   <div className="flex-1 rounded-md border border-dashed border-border flex items-center justify-center min-h-[80px]">
-                    <p className="text-xs text-muted-foreground">Drop here</p>
+                    <p className="text-xs text-muted-foreground">{t('dropHere')}</p>
                   </div>
                 )}
               </div>

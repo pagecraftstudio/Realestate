@@ -1,13 +1,18 @@
 'use client'
 import Link from 'next/link'
-import { formatDistanceToNow } from 'date-fns'
+import { useTranslations } from 'next-intl'
 import { Phone, ChevronRight } from 'lucide-react'
 import { AgentAvatar } from '@/components/shared/agent-avatar'
+import { useFormatters } from '@/lib/hooks/use-formatters'
 import type { Customer } from '@/lib/types'
 
 interface Props { customers: Customer[] }
 
 export function CustomersTable({ customers }: Props) {
+  const t = useTranslations('customers')
+  const tCommon = useTranslations('common')
+  const { formatRelative } = useFormatters()
+
   if (customers.length === 0) return null
 
   return (
@@ -15,11 +20,11 @@ export function CustomersTable({ customers }: Props) {
       <table className="w-full text-sm">
         <thead className="bg-muted/50 text-muted-foreground">
           <tr>
-            <th className="px-4 py-3 text-left font-medium">Name</th>
-            <th className="px-4 py-3 text-left font-medium">Contact</th>
-            <th className="px-4 py-3 text-left font-medium">Location</th>
-            <th className="px-4 py-3 text-left font-medium">Agent</th>
-            <th className="px-4 py-3 text-left font-medium">Since</th>
+            <th className="px-4 py-3 text-start font-medium">{t('cols.name')}</th>
+            <th className="px-4 py-3 text-start font-medium">{t('cols.contact')}</th>
+            <th className="px-4 py-3 text-start font-medium">{t('cols.location')}</th>
+            <th className="px-4 py-3 text-start font-medium">{t('cols.agent')}</th>
+            <th className="px-4 py-3 text-start font-medium">{t('cols.since')}</th>
             <th className="px-4 py-3" />
           </tr>
         </thead>
@@ -34,10 +39,11 @@ export function CustomersTable({ customers }: Props) {
                 <div className="flex flex-col gap-0.5">
                   {c.phone && (
                     <a href={`tel:${c.phone}`} className="flex items-center gap-1 hover:text-foreground">
-                      <Phone className="h-3 w-3" /> {c.phone}
+                      <Phone className="h-3 w-3" />
+                      <span dir="ltr">{c.phone}</span>
                     </a>
                   )}
-                  {c.email && <span className="text-xs">{c.email}</span>}
+                  {c.email && <span dir="ltr" className="text-xs">{c.email}</span>}
                 </div>
               </td>
               <td className="px-4 py-3 text-muted-foreground">
@@ -47,11 +53,15 @@ export function CustomersTable({ customers }: Props) {
                 <AgentAvatar agent={c.assignedAgent} showName size="sm" />
               </td>
               <td className="px-4 py-3 text-muted-foreground text-xs">
-                {formatDistanceToNow(new Date(c.createdAt), { addSuffix: true })}
+                {formatRelative(c.createdAt)}
               </td>
               <td className="px-4 py-3">
-                <Link href={`/customers/${c.id}`} className="text-muted-foreground hover:text-foreground">
-                  <ChevronRight className="h-4 w-4" />
+                <Link
+                  href={`/customers/${c.id}`}
+                  aria-label={tCommon('viewDetails')}
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  <ChevronRight className="h-4 w-4 rtl:rotate-180" />
                 </Link>
               </td>
             </tr>

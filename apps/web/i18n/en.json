@@ -255,8 +255,14 @@
   },
   "leads": {
     "title": "Leads",
+    "detailTitle": "Lead Detail",
     "newLead": "New Lead",
     "editLead": "Edit Lead",
+    "createLead": "Create Lead",
+    "subtitleStats": "{total} total · {overdue} overdue follow-ups",
+    "notFound": "Lead not found",
+    "backToLeads": "Back to Leads",
+    "searchPlaceholder": "Search name, phone, email…",
     "allStatuses": "All Statuses",
     "allSources": "All Sources",
     "allTemps": "All Temperatures",
@@ -266,6 +272,7 @@
     "archive": "Archive",
     "archiveConfirm": "Archive lead?",
     "archiveDesc": "The lead will be hidden from default views.",
+    "archiveFullDesc": "The lead will be hidden from default views. You can restore it later.",
     "timeline": "Activity Timeline",
     "logActivity": "Log Activity",
     "savedUnits": "Saved Units",
@@ -276,6 +283,100 @@
     "budget": "Budget",
     "followup": "Next Follow-up",
     "lastContact": "Last Contact",
+    "whatsapp": "WhatsApp",
+    "whatsappShort": "WA",
+    "assignedTo": "Assigned To",
+    "teamLabel": "Team: {name}",
+    "sourceAndTiming": "Source & Timing",
+    "campaign": "Campaign",
+    "tags": "Tags",
+    "notes": "Notes",
+    "viewings": "Viewings",
+    "unitLine": "Unit {unit} — {project}",
+    "any": "Any",
+    "cols": {
+      "name": "Name",
+      "status": "Status",
+      "temp": "Temp",
+      "score": "Score",
+      "source": "Source",
+      "agent": "Agent",
+      "followup": "Follow-up",
+      "created": "Created"
+    },
+    "sections": {
+      "contactInfo": "Contact Info",
+      "leadInfo": "Lead Info",
+      "requirements": "Requirements"
+    },
+    "fields": {
+      "fullName": "Full Name",
+      "fullNamePlaceholder": "Ahmed Hassan",
+      "phone": "Phone",
+      "whatsapp": "WhatsApp",
+      "phonePlaceholder": "+20 10 0000 0000",
+      "email": "Email",
+      "emailPlaceholder": "name@company.com",
+      "country": "Country",
+      "city": "City",
+      "source": "Source",
+      "status": "Status",
+      "temperature": "Temperature",
+      "budgetMin": "Budget Min",
+      "budgetMax": "Budget Max",
+      "propertyType": "Property Type",
+      "bedrooms": "Bedrooms",
+      "preferredLocation": "Preferred Location",
+      "preferredLocationPlaceholder": "District, area…",
+      "purpose": "Purpose",
+      "financing": "Financing",
+      "notes": "Notes",
+      "nextFollowup": "Next Follow-up"
+    },
+    "propertyTypes": {
+      "RESIDENTIAL": "Residential",
+      "COMMERCIAL": "Commercial",
+      "ADMINISTRATIVE": "Administrative",
+      "RETAIL": "Retail",
+      "LAND": "Land",
+      "OTHER": "Other"
+    },
+    "purposes": {
+      "OWN_USE": "Own Use",
+      "INVESTMENT": "Investment",
+      "RENTAL": "Rental",
+      "RESALE": "Resale",
+      "UNDECIDED": "Undecided"
+    },
+    "financingOptions": {
+      "CASH": "Cash",
+      "MORTGAGE": "Mortgage",
+      "INSTALLMENT": "Installment",
+      "UNDECIDED": "Undecided"
+    },
+    "activities": {
+      "CALL_LOGGED": "Call logged",
+      "WHATSAPP_SENT": "WhatsApp sent",
+      "EMAIL_SENT": "Email sent",
+      "NOTE_ADDED": "Note added",
+      "ASSIGNED": "Assigned",
+      "VIEWING_SCHEDULED": "Viewing scheduled",
+      "STATUS_CHANGED": "Status changed",
+      "CREATED": "Lead created",
+      "MEETING_LOGGED": "Meeting logged",
+      "OFFER_CREATED": "Offer created",
+      "ARCHIVED": "Archived",
+      "UNIT_SAVED": "Unit saved",
+      "CUSTOM": "Activity",
+      "system": "System",
+      "notePlaceholder": "Add a note…",
+      "noActivities": "No activities yet",
+      "logCall": "Log Call",
+      "logWhatsapp": "WhatsApp Sent",
+      "logEmail": "Email Sent",
+      "logMeeting": "Log Meeting",
+      "addNote": "Add Note"
+    },
     "sources": {
       "WEBSITE": "Website",
       "FACEBOOK": "Facebook",
@@ -310,16 +411,40 @@
   },
   "customers": {
     "title": "Customers",
+    "detailTitle": "Customer",
+    "totalCount": "{total} total",
+    "searchPlaceholder": "Search customers…",
+    "notFound": "Customer not found",
+    "backToCustomers": "Back to Customers",
+    "details": "Details",
+    "nationality": "Nationality",
+    "idNumber": "ID/Passport",
+    "address": "Address",
+    "budget": "Budget",
+    "viewOriginalLead": "View original lead",
+    "noDealsYet": "No deals yet",
+    "unitLine": "Unit {unit} — {project}",
     "noCustomers": "No customers yet",
     "noCustomersDesc": "Customers appear here once a lead is converted.",
     "fromLead": "From Lead",
-    "deals": "Deals"
+    "deals": "Deals",
+    "cols": {
+      "name": "Name",
+      "contact": "Contact",
+      "location": "Location",
+      "agent": "Agent",
+      "since": "Since"
+    }
   },
   "pipeline": {
     "title": "Pipeline",
     "totalValue": "Total Value",
     "activeDeals": "Active Deals",
-    "dropHere": "Drop here"
+    "dropHere": "Drop here",
+    "summary": "{count, plural, one {# deal} other {# deals}} · {amount} total value",
+    "dealsCount": "{count, plural, one {# deal} other {# deals}}",
+    "unitLine": "Unit {unit} · {project}",
+    "unrecognizedWarning": "{count, plural, one {# deal returned an unrecognized pipeline stage and could not be mapped safely.} other {# deals returned an unrecognized pipeline stage and could not be mapped safely.}}"
   },
   "projects": {
     "title": "Projects",
@@ -367,8 +492,13 @@
   "viewings": {
     "title": "Viewings",
     "schedule": "Schedule Viewing",
+    "scheduleSubmit": "Schedule",
+    "scheduling": "Scheduling…",
     "noViewings": "No viewings",
     "noViewingsDesc": "Schedule a viewing to get started.",
+    "allStatuses": "All Statuses",
+    "upcoming": "Upcoming",
+    "unitLine": "Unit {unit} · {project}",
     "scheduledAt": "Date & Time",
     "location": "Location",
     "outcome": "Outcome",
@@ -376,11 +506,30 @@
     "cancel": "Cancel Viewing",
     "cancelConfirm": "Cancel this viewing?",
     "cancelDesc": "The lead will not be notified automatically.",
+    "cancelFullDesc": "This will mark the viewing as cancelled. The lead will not be notified automatically.",
+    "fromDateAria": "From date",
+    "toDateAria": "To date",
+    "errors": {
+      "scheduledAtRequired": "Scheduled date and time are required",
+      "scheduleFailed": "Failed to schedule viewing"
+    },
+    "fields": {
+      "leadId": "Lead ID",
+      "leadIdHint": "(or customer record)",
+      "leadIdPlaceholder": "lead_xxx",
+      "unitId": "Unit ID",
+      "unitIdPlaceholder": "unit_xxx",
+      "locationPlaceholder": "e.g. Tower A, Unit 201",
+      "notes": "Notes",
+      "notesPlaceholder": "Client preferences, access instructions…"
+    },
     "statuses": {
       "SCHEDULED": "Scheduled",
+      "CONFIRMED": "Confirmed",
       "COMPLETED": "Completed",
       "CANCELLED": "Cancelled",
-      "NO_SHOW": "No Show"
+      "NO_SHOW": "No Show",
+      "RESCHEDULED": "Rescheduled"
     }
   },
   "offers": {
@@ -483,6 +632,7 @@
   },
   "tasks": {
     "title": "Tasks",
+    "subtitle": "Track follow-ups, to-dos, and team assignments",
     "new": "New Task",
     "priority": "Priority",
     "status": "Status",
@@ -491,6 +641,10 @@
     "unassigned": "Unassigned",
     "markDone": "Mark done",
     "delete": "Delete",
+    "deleteConfirm": "Delete task?",
+    "deleteDesc": "This cannot be undone.",
+    "allStatuses": "All Statuses",
+    "allPriorities": "All Priorities",
     "priorities": {
       "LOW": "Low",
       "MEDIUM": "Medium",
@@ -498,6 +652,7 @@
       "URGENT": "Urgent"
     },
     "statuses": {
+      "TODO": "To Do",
       "OPEN": "Open",
       "IN_PROGRESS": "In Progress",
       "DONE": "Done",
@@ -506,8 +661,20 @@
     "empty": "No tasks",
     "emptyDesc": "Create a task to track follow-ups.",
     "createTitle": "New Task",
+    "createSubmit": "Create Task",
+    "creating": "Creating…",
     "titleLabel": "Title",
-    "descLabel": "Description"
+    "titlePlaceholder": "Task title…",
+    "descLabel": "Description",
+    "descPlaceholder": "Optional details…",
+    "cols": {
+      "complete": "Complete",
+      "title": "Title",
+      "priority": "Priority",
+      "status": "Status",
+      "due": "Due",
+      "assignee": "Assignee"
+    }
   },
   "team": {
     "title": "Team",
@@ -541,7 +708,9 @@
   },
   "communication": {
     "title": "Communications",
+    "subtitle": "WhatsApp, calls, and email logs across all leads and customers",
     "sendWhatsapp": "Send WhatsApp",
+    "allChannels": "All Channels",
     "channel": "Channel",
     "direction": "Direction",
     "content": "Message",
@@ -549,8 +718,11 @@
       "WHATSAPP": "WhatsApp",
       "EMAIL": "Email",
       "CALL": "Call",
+      "PHONE": "Phone",
+      "IN_PERSON": "In Person",
       "SMS": "SMS",
-      "NOTE": "Note"
+      "NOTE": "Note",
+      "OTHER": "Other"
     },
     "directions": {
       "INBOUND": "Inbound",
@@ -559,7 +731,10 @@
     "empty": "No communications",
     "emptyDesc": "Communication logs appear here.",
     "phone": "Phone number",
+    "phonePlaceholder": "+20 1XX XXX XXXX",
     "message": "Message",
+    "messagePlaceholder": "Type your message…",
+    "send": "Send",
     "sending": "Sending…"
   },
   "settings": {
@@ -710,6 +885,12 @@
     "today": "Today",
     "viewings": "Viewings",
     "tasks": "Tasks",
-    "moreEvents": "more"
+    "moreEvents": "more",
+    "weekOf": "Week of {date}",
+    "viewingEvent": "Viewing — {name}",
+    "moreEventsCount": "+{count} more",
+    "viewToggleAria": "Calendar view",
+    "previousPeriod": "Previous period",
+    "nextPeriod": "Next period"
   }
 }

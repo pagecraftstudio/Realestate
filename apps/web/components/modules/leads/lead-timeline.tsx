@@ -1,37 +1,49 @@
 'use client'
 import { useState } from 'react'
-import { formatDistanceToNow } from 'date-fns'
+import { useTranslations } from 'next-intl'
 import { Phone, MessageCircle, Mail, FileText, UserCheck, Calendar, Plus } from 'lucide-react'
 import { useLogActivity } from '@/lib/hooks/use-leads'
+import { useFormatters } from '@/lib/hooks/use-formatters'
 import type { LeadActivity } from '@/lib/types'
 
 const ACTIVITY_ICONS: Record<string, React.ReactNode> = {
-  CALL_LOGGED:        <Phone className="h-3.5 w-3.5" />,
-  WHATSAPP_SENT:      <MessageCircle className="h-3.5 w-3.5 text-green-500" />,
-  EMAIL_SENT:         <Mail className="h-3.5 w-3.5" />,
-  NOTE_ADDED:         <FileText className="h-3.5 w-3.5" />,
-  ASSIGNED:           <UserCheck className="h-3.5 w-3.5" />,
-  VIEWING_SCHEDULED:  <Calendar className="h-3.5 w-3.5" />,
-  STATUS_CHANGED:     <span className="text-xs">↔</span>,
-  CREATED:            <Plus className="h-3.5 w-3.5" />,
+  CALL_LOGGED:       <Phone className="h-3.5 w-3.5" />,
+  WHATSAPP_SENT:     <MessageCircle className="h-3.5 w-3.5 text-green-500" />,
+  EMAIL_SENT:        <Mail className="h-3.5 w-3.5" />,
+  NOTE_ADDED:        <FileText className="h-3.5 w-3.5" />,
+  ASSIGNED:          <UserCheck className="h-3.5 w-3.5" />,
+  VIEWING_SCHEDULED: <Calendar className="h-3.5 w-3.5" />,
+  STATUS_CHANGED:    <span className="text-xs">↔</span>,
+  CREATED:           <Plus className="h-3.5 w-3.5" />,
 }
 
-const ACTIVITY_LABEL: Record<string, string> = {
-  CALL_LOGGED: 'Call logged', WHATSAPP_SENT: 'WhatsApp sent',
-  EMAIL_SENT: 'Email sent', NOTE_ADDED: 'Note added',
-  ASSIGNED: 'Assigned', VIEWING_SCHEDULED: 'Viewing scheduled',
-  STATUS_CHANGED: 'Status changed', CREATED: 'Lead created',
-  MEETING_LOGGED: 'Meeting logged', OFFER_CREATED: 'Offer created',
-  ARCHIVED: 'Archived', UNIT_SAVED: 'Unit saved',
-  CUSTOM: 'Activity',
-}
+const KNOWN_ACTIVITY_TYPES = new Set([
+  'CALL_LOGGED',
+  'WHATSAPP_SENT',
+  'EMAIL_SENT',
+  'NOTE_ADDED',
+  'ASSIGNED',
+  'VIEWING_SCHEDULED',
+  'STATUS_CHANGED',
+  'CREATED',
+  'MEETING_LOGGED',
+  'OFFER_CREATED',
+  'ARCHIVED',
+  'UNIT_SAVED',
+  'CUSTOM',
+])
+
+const KNOWN_LEAD_STATUSES = new Set([
+  'NEW', 'CONTACTED', 'QUALIFIED', 'UNQUALIFIED', 'VIEWING_SCHEDULED',
+  'VIEWING_COMPLETED', 'NEGOTIATION', 'RESERVED', 'WON', 'LOST',
+])
 
 const LOG_TYPES = [
-  { value: 'CALL_LOGGED', label: 'Log Call' },
-  { value: 'WHATSAPP_SENT', label: 'WhatsApp Sent' },
-  { value: 'EMAIL_SENT', label: 'Email Sent' },
-  { value: 'MEETING_LOGGED', label: 'Log Meeting' },
-  { value: 'NOTE_ADDED', label: 'Add Note' },
+  { value: 'CALL_LOGGED', labelKey: 'activities.logCall' },
+  { value: 'WHATSAPP_SENT', labelKey: 'activities.logWhatsapp' },
+  { value: 'EMAIL_SENT', labelKey: 'activities.logEmail' },
+  { value: 'MEETING_LOGGED', labelKey: 'activities.logMeeting' },
+  { value: 'NOTE_ADDED', labelKey: 'activities.addNote' },
 ]
 
 interface Props {
@@ -40,6 +52,11 @@ interface Props {
 }
 
 export function LeadTimeline({ leadId, activities }: Props) {
+  const t = useTranslations('leads')
+  const tCommon = useTranslations('common')
+  const tSettings = useTranslations('settings')
+  const { formatRelative } = useFormatters()
+
   const [type, setType] = useState('NOTE_ADDED')
   const [note, setNote] = useState('')
   const log = useLogActivity(leadId)
@@ -50,40 +67,47 @@ export function LeadTimeline({ leadId, activities }: Props) {
     setNote('')
   }
 
+  const formatStatus = (status?: string) => {
+    if (!status) return '—'
+    return KNOWN_LEAD_STATUSES.has(status) ? t(`statuses.${status}`) : status.replace(/_/g, ' ')
+  }
+
   return (
     <div className="space-y-4">
       {/* Log activity */}
       <div className="rounded-lg border border-border bg-card p-4">
-        <p className="text-sm font-medium text-foreground mb-3">Log Activity</p>
+        <p className="text-sm font-medium text-foreground mb-3">{t('logActivity')}</p>
         <div className="flex gap-2 mb-2 flex-wrap">
-          {LOG_TYPES.map((t) => (
+          {LOG_TYPES.map((lt) => (
             <button
-              key={t.value}
-              onClick={() => setType(t.value)}
+              type="button"
+              key={lt.value}
+              onClick={() => setType(lt.value)}
               className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${
-                type === t.value
+                type === lt.value
                   ? 'bg-indigo-600 text-white'
                   : 'border border-border bg-background text-foreground hover:bg-muted'
               }`}
             >
-              {t.label}
+              {t(lt.labelKey)}
             </button>
           ))}
         </div>
         <textarea
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="Add a note…"
+          placeholder={t('activities.notePlaceholder')}
           rows={2}
-          className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-start focus:outline-none focus:ring-2 focus:ring-indigo-500"
         />
         <div className="mt-2 flex justify-end">
           <button
+            type="button"
             onClick={submit}
             disabled={log.isPending || !note.trim()}
             className="rounded-md bg-indigo-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50 transition-colors"
           >
-            {log.isPending ? 'Saving…' : 'Save'}
+            {log.isPending ? tSettings('saving') : tCommon('save')}
           </button>
         </div>
       </div>
@@ -93,8 +117,11 @@ export function LeadTimeline({ leadId, activities }: Props) {
         {activities.map((activity, i) => {
           const agentName = activity.actor?.profile
             ? `${activity.actor.profile.firstName ?? ''} ${activity.actor.profile.lastName ?? ''}`.trim()
-            : 'System'
+            : t('activities.system')
           const payload = activity.payload as Record<string, string>
+          const activityLabel = KNOWN_ACTIVITY_TYPES.has(activity.type)
+            ? t(`activities.${activity.type}`)
+            : activity.type.replace(/_/g, ' ')
 
           return (
             <div key={activity.id} className="flex gap-3">
@@ -107,12 +134,12 @@ export function LeadTimeline({ leadId, activities }: Props) {
                 )}
               </div>
               <div className="pb-4 flex-1">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <p className="text-sm font-medium text-foreground">
-                    {ACTIVITY_LABEL[activity.type] ?? activity.type}
+                    {activityLabel}
                   </p>
                   <span className="text-xs text-muted-foreground">
-                    {formatDistanceToNow(new Date(activity.createdAt), { addSuffix: true })}
+                    {formatRelative(activity.createdAt)}
                   </span>
                 </div>
                 {payload?.note && (
@@ -120,7 +147,9 @@ export function LeadTimeline({ leadId, activities }: Props) {
                 )}
                 {activity.type === 'STATUS_CHANGED' && (
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {payload.from} → {payload.to}
+                    {formatStatus(payload?.from)}{' '}
+                    <span className="inline-block rtl:rotate-180">→</span>{' '}
+                    {formatStatus(payload?.to)}
                   </p>
                 )}
                 <p className="text-xs text-muted-foreground mt-0.5">{agentName}</p>
@@ -129,7 +158,7 @@ export function LeadTimeline({ leadId, activities }: Props) {
           )
         })}
         {activities.length === 0 && (
-          <p className="text-sm text-muted-foreground py-4 text-center">No activities yet</p>
+          <p className="text-sm text-muted-foreground py-4 text-center">{t('activities.noActivities')}</p>
         )}
       </div>
     </div>

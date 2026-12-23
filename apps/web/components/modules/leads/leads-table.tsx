@@ -1,11 +1,17 @@
 'use client'
 import Link from 'next/link'
-import { formatDistanceToNow } from 'date-fns'
+import { useTranslations } from 'next-intl'
 import { Phone, MessageCircle, ChevronRight } from 'lucide-react'
 import { StatusBadge } from '@/components/shared/status-badge'
 import { AgentAvatar } from '@/components/shared/agent-avatar'
 import { ScoreBadge } from '@/components/shared/score-badge'
+import { useFormatters } from '@/lib/hooks/use-formatters'
 import type { Lead } from '@/lib/types'
+
+const KNOWN_SOURCES = new Set([
+  'WEBSITE', 'FACEBOOK', 'INSTAGRAM', 'WHATSAPP', 'GOOGLE_ADS',
+  'PROPERTY_PORTAL', 'REFERRAL', 'PHONE', 'WALK_IN', 'MANUAL', 'IMPORT', 'OTHER',
+])
 
 interface Props {
   leads: Lead[]
@@ -13,6 +19,10 @@ interface Props {
 }
 
 export function LeadsTable({ leads, loading }: Props) {
+  const t = useTranslations('leads')
+  const tCommon = useTranslations('common')
+  const { formatRelative } = useFormatters()
+
   if (loading) {
     return (
       <div className="space-y-2">
@@ -30,14 +40,14 @@ export function LeadsTable({ leads, loading }: Props) {
       <table className="w-full text-sm">
         <thead className="bg-muted/50 text-muted-foreground">
           <tr>
-            <th className="px-4 py-3 text-left font-medium">Name</th>
-            <th className="px-4 py-3 text-left font-medium">Status</th>
-            <th className="px-4 py-3 text-left font-medium">Temp</th>
-            <th className="px-4 py-3 text-left font-medium">Score</th>
-            <th className="px-4 py-3 text-left font-medium">Source</th>
-            <th className="px-4 py-3 text-left font-medium">Agent</th>
-            <th className="px-4 py-3 text-left font-medium">Follow-up</th>
-            <th className="px-4 py-3 text-left font-medium">Created</th>
+            <th className="px-4 py-3 text-start font-medium">{t('cols.name')}</th>
+            <th className="px-4 py-3 text-start font-medium">{t('cols.status')}</th>
+            <th className="px-4 py-3 text-start font-medium">{t('cols.temp')}</th>
+            <th className="px-4 py-3 text-start font-medium">{t('cols.score')}</th>
+            <th className="px-4 py-3 text-start font-medium">{t('cols.source')}</th>
+            <th className="px-4 py-3 text-start font-medium">{t('cols.agent')}</th>
+            <th className="px-4 py-3 text-start font-medium">{t('cols.followup')}</th>
+            <th className="px-4 py-3 text-start font-medium">{t('cols.created')}</th>
             <th className="px-4 py-3" />
           </tr>
         </thead>
@@ -45,6 +55,9 @@ export function LeadsTable({ leads, loading }: Props) {
           {leads.map((lead) => {
             const overdue =
               lead.nextFollowupAt && new Date(lead.nextFollowupAt) < new Date()
+            const sourceLabel = KNOWN_SOURCES.has(lead.source)
+              ? t(`sources.${lead.source}`)
+              : lead.source.replace(/_/g, ' ')
 
             return (
               <tr key={lead.id} className="hover:bg-muted/30 transition-colors">
@@ -58,7 +71,7 @@ export function LeadsTable({ leads, loading }: Props) {
                         className="flex items-center gap-0.5 hover:text-foreground"
                       >
                         <Phone className="h-3 w-3" />
-                        <span className="text-xs">{lead.phone}</span>
+                        <span dir="ltr" className="text-xs">{lead.phone}</span>
                       </a>
                     )}
                     {lead.whatsapp && (
@@ -70,7 +83,7 @@ export function LeadsTable({ leads, loading }: Props) {
                         className="flex items-center gap-0.5 text-green-600 hover:text-green-700"
                       >
                         <MessageCircle className="h-3 w-3" />
-                        <span className="text-xs">WA</span>
+                        <span className="text-xs">{t('whatsappShort')}</span>
                       </a>
                     )}
                   </div>
@@ -85,7 +98,7 @@ export function LeadsTable({ leads, loading }: Props) {
                   <ScoreBadge score={lead.leadScore} />
                 </td>
                 <td className="px-4 py-3 text-muted-foreground">
-                  {lead.source.replace(/_/g, ' ')}
+                  {sourceLabel}
                 </td>
                 <td className="px-4 py-3">
                   <AgentAvatar agent={lead.assignedAgent} showName size="sm" />
@@ -93,21 +106,22 @@ export function LeadsTable({ leads, loading }: Props) {
                 <td className="px-4 py-3">
                   {lead.nextFollowupAt ? (
                     <span className={overdue ? 'text-red-600 font-medium' : 'text-muted-foreground'}>
-                      {formatDistanceToNow(new Date(lead.nextFollowupAt), { addSuffix: true })}
+                      {formatRelative(lead.nextFollowupAt)}
                     </span>
                   ) : (
                     <span className="text-muted-foreground">—</span>
                   )}
                 </td>
                 <td className="px-4 py-3 text-muted-foreground text-xs">
-                  {formatDistanceToNow(new Date(lead.createdAt), { addSuffix: true })}
+                  {formatRelative(lead.createdAt)}
                 </td>
                 <td className="px-4 py-3">
                   <Link
                     href={`/leads/${lead.id}`}
+                    aria-label={tCommon('viewDetails')}
                     className="flex items-center text-muted-foreground hover:text-foreground"
                   >
-                    <ChevronRight className="h-4 w-4" />
+                    <ChevronRight className="h-4 w-4 rtl:rotate-180" />
                   </Link>
                 </td>
               </tr>
