@@ -4,6 +4,7 @@ import fastifyCookie from '@fastify/cookie'
 import fastifyCors from '@fastify/cors'
 import fastifyHelmet from '@fastify/helmet'
 import { getRatelimiter } from './lib/upstash.js'
+import { registerRateLimitHook } from './lib/rate-limit.js'
 import { authRoutes } from './modules/auth/auth.routes.js'
 import { usersRoutes } from './modules/users/users.routes.js'
 import { teamsRoutes } from './modules/teams/teams.routes.js'
@@ -79,33 +80,7 @@ export async function buildApp() {
   })
 
   // ─── Rate limiting ──────────────────────────────────────────────────────
-  // Production fails closed when the distributed limiter is unavailable.
-  // Keep health diagnostics reachable so an operator can identify the outage.
-  fastify.addHook('onRequest', async (request, reply) => {
-    if (request.url.split('?')[0] === '/health') return
-
-    const production = process.env['NODE_ENV'] === 'production'
-    const limiter = getRatelimiter()
-
-    if (!limiter) {
-      if (production) {
-        request.log.error('[ratelimit] limiter unavailable; rejecting request')
-        return reply.status(503).send({ error: 'Rate limiting service unavailable' })
-      }
-      request.log.warn('[ratelimit] limiter unavailable outside production; continuing without rate limiting')
-      return
-    }
-
-    try {
-      const { success } = await limiter.limit(request.ip ?? 'anonymous')
-      if (!success) return reply.status(429).send({ error: 'Too many requests' })
-    } catch (err) {
-      request.log.error({ err }, '[ratelimit] Redis request failed')
-      if (production) {
-        return reply.status(503).send({ error: 'Rate limiting service unavailable' })
-      }
-    }
-  })
+  registerRateLimitHook(fastify, getRatelimiter)
 
   // ─── Cookies ────────────────────────────────────────────────────────────
   await fastify.register(fastifyCookie, {
