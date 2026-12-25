@@ -56,6 +56,7 @@ export default function ProjectDetailClient({ id }: { id: string }) {
   const t = useTranslations('projects')
   const tUnits = useTranslations('units')
   const tViewings = useTranslations('viewings')
+  const tPub = useTranslations('publishing')
   const tCommon = useTranslations('common')
   const { formatDate, formatAmount, formatArea, formatNumber } = useFormatters()
   const { data: project, isLoading, isError, refetch } = useProject(id)
@@ -275,6 +276,22 @@ export default function ProjectDetailClient({ id }: { id: string }) {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Marketplace Publishing Summary */}
+      <div className="rounded-lg border border-border bg-card p-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="space-y-1 max-w-2xl">
+          <h2 className="text-sm font-semibold text-foreground">{tPub('listingsTitle')}</h2>
+          <p className="text-xs text-muted-foreground">{tPub('optInPolicyNote')}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild size="sm" variant="outline">
+            <Link href="/settings?tab=marketplace">{tPub('optInTitle')}</Link>
+          </Button>
+          <Button asChild size="sm">
+            <Link href="/marketplace-listings">{tPub('listingsTitle')}</Link>
+          </Button>
+        </div>
+      </div>
 
       <ViewingScheduleDialog
         open={viewingOpen}

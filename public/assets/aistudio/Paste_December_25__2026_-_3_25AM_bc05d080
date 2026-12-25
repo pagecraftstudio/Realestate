@@ -1,0 +1,929 @@
+# ABLAJ — Public Platform Frontend Completion
+## Full Frontend Implementation, UI/UX Polish & Quality Assurance
+
+**Repository:** `pagecraftstudio/Realestate`  
+**Target branch:** `main`  
+**Scope:** Frontend only — complete implementation  
+**Primary objective:** Finish the entire ABLAJ frontend and UI so that every intended user-facing experience is fully designed, implemented, responsive, localized, and ready for integration with the separately developed backend.
+
+---
+
+# 1. Your Role and Responsibilities
+
+You are the lead frontend engineer and UI/UX designer responsible for completing the ABLAJ frontend.
+
+The backend is being developed separately using Claude.
+
+Your responsibility is exclusively:
+
+- Next.js frontend implementation.
+- React components and frontend architecture.
+- UI/UX design.
+- Responsive design.
+- Public website.
+- Public property marketplace.
+- Customer-facing experience.
+- Organization marketplace publishing interfaces.
+- MALAKY Studio superadmin interfaces.
+- Arabic/English localization.
+- RTL/LTR behavior.
+- Frontend validation and state management.
+- SEO implementation on public pages.
+- Accessibility.
+- Frontend performance.
+- Frontend testing and visual quality assurance.
+
+## Strict Backend Boundary
+
+Do not modify:
+
+- Fastify backend application code.
+- Prisma schema.
+- Database migrations.
+- Supabase database configuration.
+- RLS policies.
+- Authentication implementation.
+- Authorization implementation.
+- Backend business logic.
+- API endpoint implementations.
+- Webhooks.
+- Subscription or billing backend logic.
+- Server-side tenant isolation.
+- Environment variables or production infrastructure.
+
+You may inspect existing API contracts and frontend API clients to understand integration requirements.
+
+If a required backend capability does not exist, build the appropriate frontend interface using a clearly isolated mock/development adapter or an explicit integration placeholder.
+
+Do not invent API endpoints and present them as real.
+
+Do not change existing API contracts.
+
+All frontend/backend integration requirements must be documented for Claude.
+
+---
+
+# 2. Repository and Workflow Rules
+
+- Work directly on `main`.
+- Do not create branches.
+- Do not create pull requests.
+- Do not reset, revert, or overwrite unrelated work.
+- Do not force-push.
+- Preserve all existing functionality.
+- Do not redesign the existing CRM unnecessarily.
+- Reuse existing components and design tokens whenever appropriate.
+- Do not install dependencies unless absolutely necessary and justified.
+- Avoid adding unnecessary UI libraries.
+- Do not deploy to production.
+- Do not change environment variables.
+- Do not claim a test passed unless it was actually executed.
+- Commit and push completed frontend work to `main` if the connected environment supports it safely.
+
+Before modifying anything, inspect the latest repository state. Do not rely on previous reports as a substitute for inspecting the actual source code.
+
+The existing audit document is:
+
+`ABLAJ_PUBLIC_PLATFORM_FRONTEND_AUDIT.md`
+
+Use it as a reference, but verify all relevant findings against the current implementation.
+
+Also review:
+
+- `ABLAJ_PHASE_3_2A_DASHBOARD_ANALYTICS_REPORT.md`
+- `ABLAJ_PHASE_3_2B_CRM_LOCALIZATION_REPORT.md`
+- `ABLAJ_PHASE_6_QA_REPORT.md`
+
+---
+
+# 3. Existing Product Architecture to Preserve
+
+ABLAJ must have four distinct frontend experiences:
+
+1. Public Marketing Website.
+2. Public Real Estate Marketplace.
+3. Private Tenant CRM.
+4. MALAKY Studio Superadmin.
+
+Do not merge these into one generic dashboard.
+
+Preserve the existing tenant CRM and its current workflows.
+
+Use separate layouts, navigation, and visual hierarchy where appropriate, while maintaining a coherent ABLAJ design system.
+
+---
+
+# 4. Design System and Visual Quality
+
+Before implementing new pages, inspect the current design system and reuse its foundation.
+
+Existing visual direction:
+
+- Premium modern SaaS.
+- Inter typography for English.
+- Tajawal typography for Arabic.
+- Deep Indigo-based ABLAJ identity.
+- Clean layouts inspired by modern professional SaaS products.
+- Consistent spacing and typography.
+- Clear visual hierarchy.
+- Professional data tables and dashboards.
+- Subtle borders and restrained shadows.
+- Consistent interaction patterns.
+
+Do not introduce a completely different visual language.
+
+Improve existing components where needed.
+
+Ensure consistent styling across:
+
+- Buttons.
+- Inputs.
+- Selects.
+- Dropdowns.
+- Dialogs.
+- Drawers.
+- Tables.
+- Cards.
+- Tabs.
+- Badges.
+- Tooltips.
+- Toasts.
+- Empty states.
+- Loading skeletons.
+- Error states.
+- Confirmation dialogs.
+- Pagination.
+- Search and filter controls.
+
+Every screen must feel production-designed, not like a wireframe or generic admin template.
+
+Avoid:
+
+- Placeholder-looking layouts.
+- Excessive gradients.
+- Unnecessary decorative elements.
+- Inconsistent spacing.
+- Arbitrary colors.
+- Fake charts that appear to represent live data.
+- Dead buttons.
+- Empty navigation destinations.
+- Incomplete forms.
+- Inconsistent modal behavior.
+
+---
+
+# 5. Workstream A — Complete the Public Marketing Website
+
+Inspect and complete the existing public website.
+
+Expected pages:
+
+- Homepage.
+- Features.
+- Solutions.
+- Pricing.
+- Contact / Request a Demo.
+
+Do not duplicate existing pages. Improve and complete them.
+
+## Homepage
+
+Ensure the homepage communicates ABLAJ as a comprehensive real-estate operating system.
+
+Include appropriate sections such as:
+
+- Hero section.
+- Clear product positioning.
+- Primary and secondary calls to action.
+- Product capabilities.
+- Real estate workflow coverage.
+- Dashboard/product preview.
+- Feature highlights.
+- Benefits for real estate organizations.
+- Marketplace positioning.
+- Trust and credibility section.
+- Pricing or conversion section.
+- FAQ.
+- Footer.
+
+Use actual product capabilities. Do not invent customer testimonials, statistics, partnerships, or performance claims.
+
+## Features and Solutions
+
+Provide complete, well-structured pages with:
+
+- Clear feature hierarchy.
+- Appropriate product screenshots or carefully designed UI previews.
+- Real use cases.
+- Clear calls to action.
+- Responsive layouts.
+
+## Pricing
+
+Build a professional pricing experience.
+
+Do not invent prices or commercial commitments.
+
+If pricing has not been approved, use clearly marked configurable pricing content or a contact-for-pricing approach.
+
+## Contact / Request a Demo
+
+The current demo form uses simulated submission behavior.
+
+Improve the frontend form so that:
+
+- It has complete validation.
+- Required fields are clearly indicated.
+- Errors are localized.
+- Loading, success, and failure states exist.
+- It does not falsely claim that a request was submitted to the backend.
+- The integration point is clearly isolated for Claude to connect later.
+
+Do not create a fake successful API response.
+
+## Marketing SEO
+
+Implement and verify:
+
+- Page-specific metadata.
+- Arabic and English metadata.
+- Canonical URLs.
+- Language alternates.
+- Open Graph metadata.
+- Appropriate JSON-LD.
+- Sitemap integration.
+- Robots configuration.
+- Semantic HTML.
+- Correct indexing rules.
+
+Do not index private application routes.
+
+---
+
+# 6. Workstream B — Build the Complete Public Marketplace
+
+This is a major missing product surface and must be implemented as a real frontend experience.
+
+Do not confuse the existing organization publishing interface with the public customer marketplace.
+
+The marketplace is where customers discover properties and projects.
+
+## Required Public Pages
+
+Implement the following pages using the existing routing and localization architecture:
+
+### Marketplace Homepage
+
+Include:
+
+- Marketplace hero.
+- Prominent property search.
+- Location search.
+- Property type filters.
+- Buy/rent or transaction type where supported.
+- Price range.
+- Featured properties.
+- Featured projects.
+- Recently added properties.
+- Popular locations where supported.
+- Clear navigation to search results.
+
+### Property Search Results
+
+Include:
+
+- Responsive property grid.
+- List/grid view where appropriate.
+- Search filters.
+- Sorting.
+- Pagination.
+- Active filter chips.
+- Clear all filters.
+- Result count.
+- Loading skeletons.
+- Empty results state.
+- Error and retry states.
+
+Mobile filters should use a proper drawer or bottom-sheet interaction.
+
+### Property Detail Page
+
+Include:
+
+- Property image gallery.
+- Main property information.
+- Price and currency.
+- Location.
+- Property type.
+- Area.
+- Bedrooms and bathrooms where applicable.
+- Features and amenities.
+- Description.
+- Project information if applicable.
+- Organization/developer information where public.
+- Similar properties.
+- Inquiry form.
+- Request a viewing action.
+- Share action.
+- Favorite action.
+
+Do not fabricate missing property information.
+
+### Project Detail Page
+
+Include:
+
+- Project overview.
+- Image gallery.
+- Location.
+- Developer information.
+- Project description.
+- Available property/unit listings where supported.
+- Inquiry action.
+
+### Public Organization Profile
+
+Include:
+
+- Organization identity.
+- Logo and cover image.
+- Public description.
+- Public contact channels where approved.
+- Published listings.
+- Relevant public project information.
+
+Never display internal CRM information.
+
+## Search Experience
+
+Build a polished search experience that supports the actual available data fields.
+
+Do not invent filters that have no corresponding data source without explicitly identifying them as future integration requirements.
+
+Use URL query parameters for shareable search state where appropriate.
+
+Ensure filter behavior works in both Arabic and English and in RTL/LTR.
+
+## Public Listing Visibility
+
+Only explicitly published marketplace listings may appear.
+
+The frontend must support the following conceptual visibility states:
+
+- Draft.
+- Pending Review.
+- Approved.
+- Published.
+- Rejected.
+- Suspended.
+- Archived.
+
+Public pages must never expose private, unpublished, or suspended listings.
+
+These are UI requirements. Actual publication enforcement belongs to the backend.
+
+---
+
+# 7. Workstream C — Complete the Customer Experience
+
+Inspect the existing Customer Portal and customer-related frontend hooks.
+
+Complete the customer experience as a separate customer-facing product, not merely another CRM module.
+
+## Required Customer Pages
+
+- Customer login interface.
+- Customer registration interface.
+- Account overview.
+- Customer profile.
+- My inquiries.
+- Viewing requests.
+- Favorites.
+- Saved searches.
+- Account settings.
+
+If the existing `/account` route is inside the protected CRM shell, do not simply reuse it as a public customer portal.
+
+Create an appropriate separate route structure based on the actual existing application architecture.
+
+## Customer Interactions
+
+Implement frontend interactions for:
+
+- Adding/removing favorites.
+- Saving searches.
+- Editing profile details.
+- Submitting property inquiries.
+- Requesting viewings.
+- Viewing inquiry statuses.
+- Managing account preferences.
+
+Use proper confirmation, success, loading, and failure states.
+
+If backend functionality is not yet available, isolate the integration behind an adapter and label development-only behavior clearly.
+
+Do not make localStorage the production source of truth for customer accounts, favorites, inquiries, or saved searches.
+
+---
+
+# 8. Workstream D — Complete Organization Marketplace Publishing UI
+
+Inspect the existing marketplace publishing module and its hooks.
+
+The confirmed publishing and moderation policies are:
+
+## Publishing Policy: OPT-IN
+
+- Marketplace participation is disabled by default.
+- Organizations must explicitly activate participation.
+- Organization opt-in does not automatically publish all properties.
+- Individual properties require explicit publication.
+- Organizations must understand their participation status.
+- Provide clear UI for enabling, pausing, and withdrawing participation.
+
+## Moderation Policy: HYBRID
+
+- Trusted organizations may publish eligible listings without individual pre-publication approval.
+- Non-trusted organizations submit listings for MALAKY Studio approval.
+- MALAKY Studio retains moderation control.
+- Trust status is an administrative decision, not a paid feature.
+
+## Required UI
+
+Complete:
+
+- Marketplace participation settings.
+- Opt-in activation confirmation.
+- Participation status.
+- Participation pause/withdrawal interface.
+- Individual property publication controls.
+- Public listing preview.
+- Publication status.
+- Pending review status.
+- Rejection reason display.
+- Resubmission interface.
+- Suspended listing state.
+- Archived listing state.
+- Listing history presentation where data is available.
+
+Design clear differences between trusted and non-trusted organization workflows.
+
+Never make a frontend assumption that a user is trusted or authorized.
+
+Do not implement trust decisions or moderation rules in frontend code.
+
+Ensure all actions have loading, success, error, and confirmation states.
+
+---
+
+# 9. Workstream E — Complete MALAKY Studio Superadmin UI
+
+Inspect the existing superadmin routes, components, navigation, and hooks.
+
+Preserve and improve the existing implementation rather than creating duplicate dashboards.
+
+The superadmin must be a distinct platform-level interface.
+
+## Required Areas
+
+### 1. Platform Overview
+
+- Total organizations.
+- Active organizations.
+- Marketplace participation.
+- Published listings.
+- Pending moderation.
+- Subscription overview.
+- Recent platform activity.
+- Operational overview.
+
+Clearly distinguish real data from development placeholders.
+
+### 2. Organization Management
+
+- Organization directory.
+- Search and filters.
+- Organization details.
+- Organization status.
+- Marketplace participation status.
+- Trust status.
+- Subscription summary.
+- Public profile preview.
+- Administrative activity.
+
+### 3. Marketplace Moderation
+
+- Moderation queue.
+- Listing review.
+- Listing details.
+- Public preview.
+- Organization context.
+- Review status.
+- Rejection reason interface.
+- Approve/reject UI states.
+- Suspension and removal confirmation.
+- Moderation history.
+
+### 4. Trusted Organizations
+
+- Trusted organization list.
+- Trust status presentation.
+- Trust activation confirmation.
+- Trust removal confirmation.
+- Relevant activity history.
+
+### 5. Listings Management
+
+- All public listings.
+- Search and filters.
+- Published status.
+- Organization ownership.
+- Featured status.
+- Listing details.
+- Visibility controls.
+
+### 6. Featured Listings
+
+- Featured listings overview.
+- Promotion status.
+- Placement presentation.
+- Duration and scheduling UI if supported by backend data.
+
+Do not invent commercial billing or promotion logic.
+
+### 7. Subscription Overview
+
+- Plans overview.
+- Organization subscriptions.
+- Subscription statuses.
+- Renewal and expiration information.
+- Subscription detail UI.
+
+Do not invent actual payment or billing behavior.
+
+### 8. Platform Analytics
+
+- Organization growth.
+- Marketplace activity.
+- Listing publication trends.
+- Moderation activity.
+- Subscription distribution.
+
+Do not present hardcoded demo numbers as actual platform metrics.
+
+### 9. Support and Announcements
+
+- Support overview.
+- Support requests.
+- Announcement list.
+- Announcement editor interface.
+
+If backend capabilities are missing, clearly isolate the integration requirements.
+
+### 10. Audit Logs
+
+- Administrative activity table.
+- Actor.
+- Action.
+- Target.
+- Timestamp.
+- Relevant filters.
+- Detail view.
+
+Do not fabricate audit events.
+
+### 11. Platform Settings
+
+- Platform configuration presentation.
+- Feature availability presentation.
+- Localization settings where applicable.
+- System status presentation.
+
+Actual configuration changes must be handled by authorized backend operations.
+
+## Superadmin UX Requirements
+
+- Professional navigation.
+- Clear page hierarchy.
+- High information density without clutter.
+- Searchable and filterable tables.
+- Consistent status badges.
+- Well-designed detail pages.
+- Safe confirmation dialogs.
+- Responsive mobile navigation.
+- Proper empty and error states.
+- No dead buttons or decorative controls that imply functionality.
+
+Never treat client-side route guards or hidden UI elements as security controls.
+
+---
+
+# 10. Workstream F — Arabic and English Completion
+
+Localization must cover every new and existing surface.
+
+Inspect the existing next-intl configuration and translation validation tools.
+
+Requirements:
+
+- Complete Arabic and English translations.
+- Exact dictionary parity.
+- No hardcoded user-facing strings.
+- No missing translation keys.
+- Correct RTL/LTR layouts.
+- Correct direction-aware icons.
+- Logical spacing and positioning.
+- Localized forms and validation.
+- Localized dates and numbers.
+- Currency-neutral formatting unless the record has an explicit currency.
+- Correct Arabic navigation.
+- Correct Arabic tables and filters.
+- Correct localized metadata.
+
+Use existing translation namespaces where appropriate.
+
+Add new namespaces only when justified.
+
+Run the existing translation validation script and relevant tests.
+
+Do not introduce regressions in the existing CRM translations.
+
+---
+
+# 11. Workstream G — Responsive Design and Accessibility
+
+Every public and private frontend experience must work on:
+
+- 1440px desktop.
+- 1280px laptop.
+- 1024px tablet landscape.
+- 768px tablet portrait.
+- 390px mobile.
+- 360px narrow mobile.
+
+Do not simply shrink desktop layouts.
+
+Implement appropriate mobile-specific behavior.
+
+Pay special attention to:
+
+- Marketplace property cards.
+- Property image galleries.
+- Search filters.
+- Customer forms.
+- Superadmin tables.
+- CRM navigation.
+- Dialogs and drawers.
+- RTL layouts.
+
+Accessibility requirements:
+
+- Semantic HTML.
+- Keyboard navigation.
+- Visible focus states.
+- Proper form labels.
+- Accessible error messages.
+- Dialog focus management.
+- Screen-reader support.
+- Appropriate contrast.
+- Reduced-motion support.
+
+---
+
+# 12. Backend Integration Boundary
+
+The backend is implemented separately by Claude.
+
+Inspect the existing frontend API client and actual available API contracts.
+
+For each feature:
+
+1. Reuse an existing API operation if it genuinely exists and is compatible.
+2. If it does not exist, do not invent a production endpoint.
+3. Create a typed frontend integration interface or adapter where appropriate.
+4. Clearly mark the feature as awaiting backend integration.
+5. Avoid fake production success states.
+6. Do not store server-owned production state in localStorage.
+7. Keep mock data strictly separated from production data access.
+
+Create or update:
+
+`ABLAJ_BACKEND_INTEGRATION_REQUIREMENTS.md`
+
+Document every required backend capability for Claude, organized into:
+
+- Public marketplace search and listing retrieval.
+- Property and project details.
+- Public organization profiles.
+- Customer authentication.
+- Customer profiles.
+- Favorites and saved searches.
+- Customer inquiries.
+- Viewing requests.
+- Organization marketplace opt-in.
+- Individual property publication.
+- Moderation submissions.
+- Trust status.
+- MALAKY Studio organization management.
+- MALAKY Studio moderation.
+- Featured listings.
+- Subscription data.
+- Platform analytics.
+- Support and announcements.
+- Administrative audit logs.
+
+For every requirement specify:
+
+- Purpose.
+- Frontend page/component.
+- Required input.
+- Expected output.
+- Authentication context.
+- Authorization context.
+- Error cases.
+- Whether an equivalent existing backend capability was verified.
+
+Do not modify the backend to satisfy these requirements.
+
+---
+
+# 13. Frontend Code Quality
+
+Follow existing repository conventions.
+
+Requirements:
+
+- Strong TypeScript typing.
+- Avoid `any` unless justified.
+- Reuse shared components.
+- Avoid duplicated business-independent UI logic.
+- Keep components maintainable.
+- Separate presentation from data access.
+- Use proper server/client component boundaries.
+- Avoid unnecessary client-side JavaScript.
+- Handle errors predictably.
+- Avoid hydration mismatches.
+- Avoid console errors and warnings.
+- Do not leave incomplete TODOs in completed user-facing flows.
+- Do not introduce broken imports or unused components.
+- Do not leave fake interactive elements.
+
+Use the existing test framework and patterns.
+
+Add or update tests for:
+
+- Marketplace UI.
+- Search/filter behavior.
+- Publication status presentation.
+- Customer interactions.
+- Superadmin UI states.
+- Arabic/English parity.
+- RTL/LTR behavior.
+- Form validation.
+- Responsive behavior where testable.
+- Navigation and route rendering.
+
+---
+
+# 14. Visual QA — Mandatory
+
+A successful TypeScript build is not sufficient to declare the frontend complete.
+
+Perform actual browser-based visual QA if the environment supports it.
+
+Inspect all major experiences in:
+
+- English LTR.
+- Arabic RTL.
+- Desktop.
+- Mobile.
+
+Verify:
+
+- No overflow.
+- No clipped content.
+- No broken grids.
+- No overlapping navigation.
+- No missing icons.
+- No incorrect RTL alignment.
+- No inaccessible dialogs.
+- No dead controls.
+- No broken page transitions.
+- No empty routes that should be implemented.
+- No inconsistent typography.
+- No placeholder-looking layouts.
+
+Capture screenshots or document specific visual verification evidence where possible.
+
+If browser tooling is unavailable, state that clearly. Do not claim visual QA passed.
+
+---
+
+# 15. Implementation Order
+
+Complete the work in this order unless a real technical dependency requires a different sequence:
+
+1. Inspect current `main` and existing frontend audit.
+2. Establish the frontend implementation baseline.
+3. Complete the Public Marketplace.
+4. Complete the Customer Experience.
+5. Complete Organization Marketplace Publishing UI.
+6. Complete MALAKY Studio Superadmin UI.
+7. Finish the Public Marketing Website.
+8. Complete Arabic/English and RTL/LTR coverage.
+9. Complete responsive design and accessibility.
+10. Complete SEO frontend implementation.
+11. Complete tests and visual QA.
+12. Produce final implementation and backend integration reports.
+
+Preserve existing CRM functionality throughout the work.
+
+Do not mark a workstream complete merely because its pages exist. Every major screen must have coherent UI states, functional frontend interactions, localization, and responsive behavior.
+
+---
+
+# 16. Required Deliverables
+
+Create and maintain:
+
+### A. `ABLAJ_PUBLIC_PLATFORM_FRONTEND_IMPLEMENTATION_REPORT.md`
+
+Include:
+
+- Completed workstreams.
+- Implemented routes.
+- Components created or updated.
+- Existing components reused.
+- Localization coverage.
+- Responsive work.
+- Accessibility work.
+- SEO implementation.
+- Tests executed and exact results.
+- Visual QA evidence.
+- Known limitations.
+- Remaining work.
+
+### B. `ABLAJ_BACKEND_INTEGRATION_REQUIREMENTS.md`
+
+A structured handoff document for Claude, listing all backend capabilities required to connect the finished frontend.
+
+### C. Actual frontend implementation
+
+All required frontend pages, components, interactions, layouts, styling, translations, and tests must be implemented in the existing repository.
+
+---
+
+# 17. Definition of Done
+
+The frontend is complete only when all of the following are true:
+
+- Public marketing website is complete.
+- Public marketplace is complete.
+- Property and project detail experiences are complete.
+- Customer-facing portal is complete.
+- Organization publishing experience is complete.
+- MALAKY Studio Superadmin UI is complete.
+- All major navigation destinations work.
+- All visible controls have meaningful behavior.
+- Forms have complete validation and state handling.
+- No production flow falsely reports success without backend confirmation.
+- Arabic and English are supported across all surfaces.
+- RTL and LTR are visually correct.
+- Desktop and mobile layouts are complete.
+- SEO metadata and public indexation behavior are implemented.
+- Existing CRM functionality remains intact.
+- Automated frontend checks pass.
+- Browser visual QA is completed, or its limitations are explicitly documented.
+- Backend integration requirements are documented for Claude.
+
+Do not claim that the entire frontend is complete if any of these criteria remain unmet.
+
+---
+
+# 18. Final Execution Report
+
+At the end, report:
+
+1. Exact `main` commit inspected.
+2. Exact files changed.
+3. New routes implemented.
+4. Existing routes improved.
+5. Components created and reused.
+6. Marketplace completion status.
+7. Customer experience completion status.
+8. Organization publishing completion status.
+9. Superadmin completion status.
+10. Marketing website completion status.
+11. Arabic/English and RTL/LTR verification.
+12. Responsive QA results.
+13. Accessibility checks.
+14. SEO checks.
+15. Automated test results.
+16. Browser visual QA evidence.
+17. Backend capabilities still required from Claude.
+18. Any remaining incomplete work.
+19. Commit hash and push status, if supported.
+
+Explicitly confirm that no backend code, Prisma schema, migrations, RLS, Fastify APIs, authentication implementation, authorization implementation, environment variables, or production deployments were modified.
+
+**Final objective: Deliver a complete, polished, responsive, bilingual ABLAJ frontend across all four product surfaces, with clean backend integration boundaries and no regressions to the existing CRM.**

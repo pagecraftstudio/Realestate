@@ -27,10 +27,11 @@ export function MarketingHeader({ locale }: MarketingHeaderProps) {
   const dir = getLocaleDirection(locale)
 
   const navLinks = [
+    { href: `/${locale}/marketplace`, label: t('nav.marketplace') },
     { href: `/${locale}/features`, label: t('nav.features') },
     { href: `/${locale}/solutions`, label: t('nav.solutions') },
     { href: `/${locale}/pricing`, label: t('nav.pricing') },
-    { href: `/${locale}/contact`, label: t('nav.contact') },
+    { href: `/${locale}/account`, label: t('nav.myAccount') },
     { href: '/login', label: t('nav.signIn') },
   ]
 

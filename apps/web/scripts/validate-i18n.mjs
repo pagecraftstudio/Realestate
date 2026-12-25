@@ -164,6 +164,7 @@ const requiredNamespaces = [
   'publishing',
   'customerPortal',
   'superadmin',
+  'marketplace',
 ]
 
 const missingNamespaces = requiredNamespaces.filter(
