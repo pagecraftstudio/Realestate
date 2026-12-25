@@ -1,6 +1,7 @@
 export interface SavedFavoriteProperty {
   id: string
   unitId?: string
+  slug?: string
   projectId?: string
   title: string
   projectName: string

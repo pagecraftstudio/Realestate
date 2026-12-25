@@ -94,6 +94,7 @@ export function MarketingFooter({ locale }: MarketingFooterProps) {
               <li>
                 <Link
                   href="/login"
+                  prefetch={false}
                   className="text-muted-foreground transition-colors hover:text-foreground"
                 >
                   {t('footer.signIn')}
@@ -102,6 +103,7 @@ export function MarketingFooter({ locale }: MarketingFooterProps) {
               <li>
                 <Link
                   href="/register"
+                  prefetch={false}
                   className="text-muted-foreground transition-colors hover:text-foreground"
                 >
                   {t('footer.register')}

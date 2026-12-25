@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Globe } from 'lucide-react'
@@ -17,7 +16,8 @@ const LOCALE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365
 
 /**
  * URL-prefix locale switcher for public SEO routes (/en/... <-> /ar/...).
- * Also syncs the `locale` cookie so stepping into /login or /dashboard preserves preference.
+ * Uses a full document navigation so RootLayout cleanly updates <html lang/dir>
+ * without stale RSC prefetches.
  */
 export function PublicLocaleSwitcher({ locale, className, subtle = false }: PublicLocaleSwitcherProps) {
   const pathname = usePathname()
@@ -33,7 +33,7 @@ export function PublicLocaleSwitcher({ locale, className, subtle = false }: Publ
   }
 
   return (
-    <Link
+    <a
       href={nextHref}
       onClick={syncCookie}
       hrefLang={nextLocale}
@@ -49,6 +49,6 @@ export function PublicLocaleSwitcher({ locale, className, subtle = false }: Publ
     >
       <Globe className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       <span>{nextLabel}</span>
-    </Link>
+    </a>
   )
 }

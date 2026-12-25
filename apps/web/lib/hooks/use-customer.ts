@@ -18,6 +18,7 @@ const INITIAL_FAVORITES: SavedFavoriteProperty[] = [
   {
     id: 'fav-101',
     unitId: 'unit-101',
+    slug: 'marina-2br-waterfront-residence-dubai',
     projectId: 'proj-1',
     title: 'Luxury 2BR Apartment with Marina View',
     projectName: 'Marina Bay Tower',
@@ -33,6 +34,7 @@ const INITIAL_FAVORITES: SavedFavoriteProperty[] = [
   {
     id: 'fav-201',
     unitId: 'unit-201',
+    slug: 'full-floor-sky-penthouse-dubai-marina',
     projectId: 'proj-2',
     title: 'Exclusive 4BR Penthouse Duplex',
     projectName: 'Palm Horizon Residences',

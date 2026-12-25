@@ -37,6 +37,7 @@ export function PropertyCard({
 
   const favoritePayload = {
     unitId: listing.id,
+    slug: listing.slug,
     projectId: listing.projectSlug ?? '',
     title,
     projectName: organizationName ?? district,

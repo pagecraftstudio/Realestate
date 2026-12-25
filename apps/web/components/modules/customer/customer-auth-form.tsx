@@ -57,7 +57,7 @@ export function CustomerAuthForm({ locale, mode }: CustomerAuthFormProps) {
           <div className="space-y-4 py-3 text-center">
             <CheckCircle2 className="mx-auto h-9 w-9 text-success" aria-hidden="true" />
             <Button asChild size="sm" className="w-full">
-              <Link href={`/${locale}/account`}>
+              <Link href={`/${locale}/account`} prefetch={false}>
                 <span>{t('goToPortal')}</span>
                 <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
               </Link>
@@ -131,6 +131,7 @@ export function CustomerAuthForm({ locale, mode }: CustomerAuthFormProps) {
             {isRegister ? t('haveAccount') : t('noAccount')}{' '}
             <Link
               href={isRegister ? `/${locale}/login` : `/${locale}/register`}
+              prefetch={false}
               className="font-semibold text-primary hover:underline"
             >
               {isRegister ? t('goLogin') : t('goRegister')}
@@ -138,7 +139,7 @@ export function CustomerAuthForm({ locale, mode }: CustomerAuthFormProps) {
           </p>
           <p>
             {t('staffNotice')}{' '}
-            <Link href="/login" className="font-medium text-foreground hover:text-primary underline underline-offset-4">
+            <Link href="/login" prefetch={false} className="font-medium text-foreground hover:text-primary underline underline-offset-4">
               {t('staffLoginLink')}
             </Link>
           </p>

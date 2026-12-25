@@ -65,6 +65,7 @@ export function MarketingHeader({ locale }: MarketingHeaderProps) {
               <Link
                 key={link.href}
                 href={link.href}
+                prefetch={false}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
                   'shrink-0 whitespace-nowrap text-sm font-medium underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm',
@@ -150,6 +151,7 @@ export function MarketingHeader({ locale }: MarketingHeaderProps) {
                   <Link
                     key={link.href}
                     href={link.href}
+                    prefetch={false}
                     onClick={() => setMobileOpen(false)}
                     aria-current={active ? 'page' : undefined}
                     className={cn(

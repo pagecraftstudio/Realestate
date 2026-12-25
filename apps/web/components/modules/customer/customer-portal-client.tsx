@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import {
   Heart,
   BookmarkCheck,
@@ -34,7 +34,13 @@ import { cn } from '@/lib/utils'
 
 type PortalTab = 'favorites' | 'searches' | 'inquiries' | 'profile'
 
+const PREVIEW_SLUG_BY_UNIT_ID: Record<string, string> = {
+  'unit-101': 'marina-2br-waterfront-residence-dubai',
+  'unit-201': 'full-floor-sky-penthouse-dubai-marina',
+}
+
 export function CustomerPortalClient() {
+  const locale = useLocale() === 'ar' ? 'ar' : 'en'
   const t = useTranslations('customerPortal')
   const tCommon = useTranslations('common')
   const tNotif = useTranslations('notifications')
@@ -116,7 +122,7 @@ export function CustomerPortalClient() {
                 {t('favorites.emptyDesc')}
               </p>
               <Button asChild size="sm" className="mt-2 text-xs">
-                <Link href="/en">{t('favorites.explore')}</Link>
+                <Link href={`/${locale}/marketplace`} prefetch={false}>{t('favorites.explore')}</Link>
               </Button>
             </div>
           ) : (
@@ -161,7 +167,14 @@ export function CustomerPortalClient() {
                         </p>
                       </div>
                       <Button asChild size="sm" variant="outline" className="h-8 text-xs gap-1">
-                        <Link href={`/units/${fav.unitId}`}>
+                        <Link
+                          href={
+                            (fav.slug ?? (fav.unitId ? PREVIEW_SLUG_BY_UNIT_ID[fav.unitId] : undefined))
+                              ? `/${locale}/marketplace/properties/${fav.slug ?? PREVIEW_SLUG_BY_UNIT_ID[fav.unitId!]}`
+                              : `/${locale}/marketplace/search`
+                          }
+                          prefetch={false}
+                        >
                           View <ExternalLink className="h-3 w-3" />
                         </Link>
                       </Button>

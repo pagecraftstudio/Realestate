@@ -113,6 +113,7 @@ export default async function PropertyDetailPage({ params }: PageProps) {
             variant="badge"
             property={{
               unitId: listing.id,
+              slug: listing.slug,
               projectId: listing.projectSlug ?? '',
               title,
               projectName: orgName || district,
