@@ -208,8 +208,8 @@ export async function login(input: LoginInput) {
   // Fetch app user details
   const appUser = await prisma.user.findFirst({
     where: {
-      email:  data.user.email?.toLowerCase() ?? '',
-      status: UserStatus.ACTIVE,
+      authUserId: data.user.id,
+      status:     UserStatus.ACTIVE,
     },
     select: {
       id:             true,

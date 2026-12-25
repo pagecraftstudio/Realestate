@@ -197,6 +197,10 @@ export async function updateUser(
   if (!target) throw new NotFoundError('User not found')
   assertSameOrg(actor, target.organizationId)
 
+  if (target.role === UserRole.SUPER_ADMIN && actor.role !== UserRole.SUPER_ADMIN) {
+    throw new ForbiddenError('Cannot modify a platform administrator')
+  }
+
   // Prevent downgrading another COMPANY_ADMIN unless you are one
   if (
     target.role === UserRole.COMPANY_ADMIN &&

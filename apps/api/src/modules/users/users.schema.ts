@@ -27,7 +27,11 @@ export type InviteUserInput = z.infer<typeof InviteUserSchema>
 // ─── Update User ──────────────────────────────────────────────────────────────
 
 export const UpdateUserSchema = z.object({
-  role: z.nativeEnum(UserRole).optional(),
+  // SUPER_ADMIN is a platform role: no tenant API may grant it.
+  role: z.nativeEnum(UserRole).refine(
+    (r) => r !== UserRole.SUPER_ADMIN,
+    'Cannot assign SUPER_ADMIN',
+  ).optional(),
   status: z.nativeEnum(UserStatus).optional(),
   firstName: z.string().min(1).max(60).optional(),
   lastName: z.string().min(1).max(60).optional(),
