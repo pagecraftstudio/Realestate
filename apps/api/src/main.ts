@@ -58,13 +58,13 @@ export async function buildApp() {
 
   // ─── CORS ───────────────────────────────────────────────────────────────
   await fastify.register(fastifyCors, {
-    origin: (origin: string | undefined, cb: (err: Error | null, allow?: boolean) => void) => {
+    origin: (origin, cb) => {
       // Allow requests with no origin (mobile apps, curl, server-to-server)
       if (!origin) return cb(null, true)
 
       const allowed = [
         /^https:\/\/[a-z0-9-]+-pagecraft-studio\.vercel\.app$/,
-        /^https:\/\/[a-z0-9-]+\.vercel\.app$/,
+        /^https:\/\/realestatecrm-sand\.vercel\.app$/,
         /^http:\/\/localhost:\d+$/,
       ]
 

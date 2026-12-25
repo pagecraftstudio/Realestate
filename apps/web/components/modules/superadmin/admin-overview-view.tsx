@@ -70,32 +70,32 @@ export function AdminOverviewView() {
         <StatCard
           label={t('overview.kpis.totalTenants')}
           value={formatNumber(organizations.length)}
-          icon={<Building2 className="h-4 w-4" aria-hidden="true" />}
+          icon={Building2}
         />
         <StatCard
           label={t('overview.kpis.activeMarketplace')}
           value={formatNumber(activeMarketplaceOrgs)}
-          icon={<Store className="h-4 w-4" aria-hidden="true" />}
+          icon={Store}
         />
         <StatCard
           label={t('overview.kpis.trustedOrgs')}
           value={formatNumber(trustedOrgs)}
-          icon={<ShieldCheck className="h-4 w-4" aria-hidden="true" />}
+          icon={ShieldCheck}
         />
         <StatCard
           label={t('overview.kpis.pendingReviews')}
           value={formatNumber(pendingReviewsCount)}
-          icon={<ClipboardCheck className="h-4 w-4" aria-hidden="true" />}
+          icon={ClipboardCheck}
         />
         <StatCard
           label={t('overview.kpis.publishedListings')}
           value={formatNumber(publishedListings)}
-          icon={<Layers className="h-4 w-4" aria-hidden="true" />}
+          icon={Layers}
         />
         <StatCard
           label={t('overview.kpis.inquiries30d')}
           value={formatNumber(totalInquiries)}
-          icon={<MessageSquare className="h-4 w-4" aria-hidden="true" />}
+          icon={MessageSquare}
         />
       </div>
 

@@ -61,22 +61,22 @@ export function AdminAnalyticsView() {
         <StatCard
           label={t('overview.kpis.activeMarketplace')}
           value={formatNumber(organizations.filter((o) => o.participationStatus === 'ACTIVE').length)}
-          icon={<Building2 className="h-4 w-4" aria-hidden="true" />}
+          icon={Building2}
         />
         <StatCard
           label={t('overview.kpis.publishedListings')}
           value={formatNumber(listings.filter((l) => l.status === 'PUBLISHED').length)}
-          icon={<Layers className="h-4 w-4" aria-hidden="true" />}
+          icon={Layers}
         />
         <StatCard
           label={t('overview.kpis.inquiries30d')}
           value={formatNumber(totalInquiries)}
-          icon={<MessageSquare className="h-4 w-4" aria-hidden="true" />}
+          icon={MessageSquare}
         />
         <StatCard
           label={t('overview.avgReviewSla')}
           value={t('overview.slaHours', { hours: formatNumber(16.4) })}
-          icon={<Clock className="h-4 w-4" aria-hidden="true" />}
+          icon={Clock}
         />
       </div>
 
