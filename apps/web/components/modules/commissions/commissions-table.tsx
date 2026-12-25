@@ -1,83 +1,109 @@
 'use client'
+
 import { useState } from 'react'
+import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { BadgeDollarSign, CheckCircle } from 'lucide-react'
 import {
-  useCommissions, useApproveCommission, useBulkApproveCommissions, useMarkCommissionPaid,
+  useCommissions,
+  useApproveCommission,
+  useBulkApproveCommissions,
+  useMarkCommissionPaid,
   type CommissionsFilter,
 } from '@/lib/hooks/use-commissions'
+import { useCan } from '@/lib/hooks/use-can'
 import { EmptyState } from '@/components/shared/empty-state'
 import { AgentAvatar } from '@/components/shared/agent-avatar'
 import { Pagination } from '@/components/shared/pagination'
+import { StatusBadge } from '@/components/shared/status-badge'
+import {
+  DataTableCard,
+  DataTableHead,
+  DataTableHeaderCell,
+  DataTableBody,
+  DataTableSkeleton,
+  LoadErrorBanner,
+} from '@/components/shared/data-table'
+import { Button } from '@/components/ui/button'
+import { useFormatters } from '@/lib/hooks/use-formatters'
 import type { CommissionStatus } from '@/lib/types-20c'
-import { formatAmount } from '@/lib/currency'
 
-const STATUS_STYLES: Record<CommissionStatus, string> = {
-  PENDING: 'bg-zinc-100 text-zinc-500',
-  APPROVED: 'bg-blue-100 text-blue-700',
-  PAID: 'bg-emerald-100 text-emerald-700',
-  CANCELLED: 'bg-red-100 text-red-500',
-}
+const STATUSES: CommissionStatus[] = ['PENDING', 'APPROVED', 'PAID', 'CANCELLED']
 
-function fmt(val: string | number) {
-  return formatAmount(val)
-}
-
-function fmtDate(d: string) {
-  return new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
-}
-
-function ActionCell({ id, status }: { id: string; status: CommissionStatus }) {
+function ActionCell({
+  id,
+  status,
+  canUpdate,
+}: {
+  id: string
+  status: CommissionStatus
+  canUpdate: boolean
+}) {
+  const t = useTranslations('commissions')
   const approve = useApproveCommission(id)
   const markPaid = useMarkCommissionPaid(id)
 
+  if (!canUpdate) return null
+
   if (status === 'PENDING') {
     return (
-      <button
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
         onClick={() => approve.mutate()}
-        disabled={approve.isPending}
-        className="rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 px-2.5 py-1 text-xs font-medium disabled:opacity-50"
+        loading={approve.isPending}
+        className="border-info/30 text-info hover:bg-info/10 hover:text-info"
       >
-        Approve
-      </button>
+        {t('approve')}
+      </Button>
     )
   }
   if (status === 'APPROVED') {
     return (
-      <button
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
         onClick={() => markPaid.mutate({})}
-        disabled={markPaid.isPending}
-        className="rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 px-2.5 py-1 text-xs font-medium disabled:opacity-50"
+        loading={markPaid.isPending}
+        className="border-success/30 text-success hover:bg-success/10 hover:text-success"
       >
-        Mark Paid
-      </button>
+        {t('markPaid')}
+      </Button>
     )
   }
   return null
 }
 
 export function CommissionsTable() {
+  const t = useTranslations('commissions')
+  const tCommon = useTranslations('common')
+  const { formatAmount, formatDate, formatNumber } = useFormatters()
+  const { can } = useCan()
+  const canUpdate = can('commissions', 'update')
   const [filter, setFilter] = useState<CommissionsFilter>({ page: 1, limit: 20 })
   const [selected, setSelected] = useState<Set<string>>(new Set())
-  const { data, isLoading } = useCommissions(filter)
+  const { data, isLoading, isError, refetch } = useCommissions(filter)
   const bulkApprove = useBulkApproveCommissions()
 
-  const STATUSES: CommissionStatus[] = ['PENDING', 'APPROVED', 'PAID', 'CANCELLED']
-  const pendingIds = (data?.data ?? []).filter(c => c.status === 'PENDING').map(c => c.id)
-  const allSelected = pendingIds.length > 0 && pendingIds.every(id => selected.has(id))
+  const pendingIds = (data?.data ?? []).filter((c) => c.status === 'PENDING').map((c) => c.id)
+  const allSelected = pendingIds.length > 0 && pendingIds.every((id) => selected.has(id))
 
   function toggleAll() {
-    setSelected(s => {
+    setSelected((s) => {
       const next = new Set(s)
-      if (allSelected) pendingIds.forEach(id => next.delete(id))
-      else pendingIds.forEach(id => next.add(id))
+      if (allSelected) pendingIds.forEach((id) => next.delete(id))
+      else pendingIds.forEach((id) => next.add(id))
       return next
     })
   }
 
   function toggle(id: string) {
-    setSelected(s => {
+    setSelected((s) => {
       const next = new Set(s)
-      next.has(id) ? next.delete(id) : next.add(id)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
       return next
     })
   }
@@ -91,88 +117,133 @@ export function CommissionsTable() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <select
-          className="h-9 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 text-sm"
-          onChange={e => setFilter(f => ({ ...f, status: e.target.value || undefined, page: 1 }))}
+          aria-label={t('allStatuses')}
+          value={filter.status ?? ''}
+          className="h-9 rounded-md border border-input bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          onChange={(e) => setFilter((f) => ({ ...f, status: e.target.value || undefined, page: 1 }))}
         >
-          <option value="">All Statuses</option>
-          {STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
+          <option value="">{t('allStatuses')}</option>
+          {STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {t(`statuses.${s}`)}
+            </option>
+          ))}
         </select>
 
-        {selected.size > 0 && (
-          <button
+        {canUpdate && selected.size > 0 && (
+          <Button
+            type="button"
             onClick={doBulkApprove}
-            disabled={bulkApprove.isPending}
-            className="flex items-center gap-1.5 rounded-lg bg-blue-600 text-white px-3 py-2 text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
+            loading={bulkApprove.isPending}
           >
-            <CheckCircle className="h-3.5 w-3.5" />
-            Approve {selected.size} selected
-          </button>
+            <CheckCircle className="h-4 w-4" aria-hidden="true" />
+            {t('bulkApproveCount', { count: formatNumber(selected.size) })}
+          </Button>
         )}
       </div>
 
       {isLoading ? (
-        <div className="h-48 flex items-center justify-center text-zinc-400 text-sm">Loading…</div>
+        <DataTableSkeleton rows={6} />
+      ) : isError ? (
+        <LoadErrorBanner onRetry={() => void refetch()} />
       ) : !data?.data.length ? (
-        <EmptyState icon={<BadgeDollarSign className="h-8 w-8" />} title="No commissions" description="Commission records appear here when deals are created." />
+        <EmptyState
+          icon={<BadgeDollarSign className="h-8 w-8" aria-hidden="true" />}
+          title={t('noCommissions')}
+          description={t('noCommissionsDesc')}
+        />
       ) : (
-        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
-          <table className="w-full text-sm">
-            <thead className="bg-zinc-50 dark:bg-zinc-800/60">
-              <tr>
-                <th className="w-8 px-4 py-3">
+        <DataTableCard>
+          <DataTableHead>
+            <tr>
+              {canUpdate && (
+                <DataTableHeaderCell className="w-8">
                   <input
                     type="checkbox"
-                    className="rounded"
+                    aria-label={t('selectAllAria')}
+                    className="h-4 w-4 rounded border-input accent-primary"
                     checked={allSelected}
                     onChange={toggleAll}
                   />
-                </th>
-                {['Deal', 'Customer', 'Agent', 'Agent Amt', 'Manager Amt', 'Total', 'Status', 'Date', ''].map(h => (
-                  <th key={h} className="px-4 py-3 text-left text-xs font-medium text-zinc-500 whitespace-nowrap">{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
-              {data.data.map(c => {
-                const status = c.status as CommissionStatus
-                const isPending = status === 'PENDING'
-                return (
-                  <tr key={c.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/40 transition-colors">
+                </DataTableHeaderCell>
+              )}
+              <DataTableHeaderCell>{t('deal')}</DataTableHeaderCell>
+              <DataTableHeaderCell>{t('customer')}</DataTableHeaderCell>
+              <DataTableHeaderCell>{t('agent')}</DataTableHeaderCell>
+              <DataTableHeaderCell align="end">{t('agentAmount')}</DataTableHeaderCell>
+              <DataTableHeaderCell align="end">{t('managerAmount')}</DataTableHeaderCell>
+              <DataTableHeaderCell align="end">{t('total')}</DataTableHeaderCell>
+              <DataTableHeaderCell>{tCommon('status')}</DataTableHeaderCell>
+              <DataTableHeaderCell>{t('date')}</DataTableHeaderCell>
+              {canUpdate && (
+                <DataTableHeaderCell align="end">
+                  <span className="sr-only">{tCommon('actions')}</span>
+                </DataTableHeaderCell>
+              )}
+            </tr>
+          </DataTableHead>
+          <DataTableBody>
+            {data.data.map((c) => {
+              const status = c.status as CommissionStatus
+              const isPending = status === 'PENDING'
+              return (
+                <tr key={c.id} className="transition-colors hover:bg-muted/40">
+                  {canUpdate && (
                     <td className="px-4 py-3">
                       {isPending && (
                         <input
                           type="checkbox"
-                          className="rounded"
+                          aria-label={t('selectRowAria', { name: c.deal.customer.fullName })}
+                          className="h-4 w-4 rounded border-input accent-primary"
                           checked={selected.has(c.id)}
                           onChange={() => toggle(c.id)}
                         />
                       )}
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs text-zinc-500">{c.deal.dealNumber}</td>
-                    <td className="px-4 py-3 font-medium text-zinc-900 dark:text-zinc-100">{c.deal.customer.fullName}</td>
-                    <td className="px-4 py-3">
-                      <AgentAvatar agent={c.agent} size="sm" />
+                  )}
+                  <td dir="ltr" className="px-4 py-3 font-mono text-xs text-muted-foreground whitespace-nowrap">
+                    <Link
+                      href={`/deals/${c.dealId}`}
+                      className="underline-offset-4 hover:text-foreground hover:underline"
+                    >
+                      {c.deal.dealNumber}
+                    </Link>
+                  </td>
+                  <td className="px-4 py-3 font-medium text-foreground whitespace-nowrap">
+                    {c.deal.customer.fullName}
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    <AgentAvatar agent={c.agent} size="sm" />
+                  </td>
+                  <td className="px-4 py-3 text-end font-medium text-foreground tabular-nums whitespace-nowrap">
+                    {formatAmount(c.agentAmount)}
+                  </td>
+                  <td className="px-4 py-3 text-end text-muted-foreground tabular-nums whitespace-nowrap">
+                    {c.managerAmount ? formatAmount(c.managerAmount) : '—'}
+                  </td>
+                  <td className="px-4 py-3 text-end font-semibold text-foreground tabular-nums whitespace-nowrap">
+                    {formatAmount(c.totalAmount)}
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    <StatusBadge value={status} />
+                  </td>
+                  <td className="px-4 py-3 text-xs text-muted-foreground tabular-nums whitespace-nowrap">
+                    {c.paidAt
+                      ? formatDate(c.paidAt)
+                      : c.approvedAt
+                        ? formatDate(c.approvedAt)
+                        : formatDate(c.createdAt)}
+                  </td>
+                  {canUpdate && (
+                    <td className="px-4 py-3 text-end whitespace-nowrap">
+                      <ActionCell id={c.id} status={status} canUpdate={canUpdate} />
                     </td>
-                    <td className="px-4 py-3 font-medium">{fmt(c.agentAmount)}</td>
-                    <td className="px-4 py-3 text-zinc-600">{c.managerAmount ? fmt(c.managerAmount) : '—'}</td>
-                    <td className="px-4 py-3 font-semibold text-zinc-900 dark:text-zinc-100">{fmt(c.totalAmount)}</td>
-                    <td className="px-4 py-3">
-                      <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLES[status]}`}>
-                        {status}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-xs text-zinc-500">
-                      {c.paidAt ? fmtDate(c.paidAt) : c.approvedAt ? fmtDate(c.approvedAt) : fmtDate(c.createdAt)}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <ActionCell id={c.id} status={status} />
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
+                  )}
+                </tr>
+              )
+            })}
+          </DataTableBody>
+        </DataTableCard>
       )}
 
       {data && (
@@ -180,7 +251,7 @@ export function CommissionsTable() {
           page={filter.page ?? 1}
           pages={data.meta.pages}
           total={data.meta.total}
-          onChange={p => setFilter(f => ({ ...f, page: p }))}
+          onChange={(p) => setFilter((f) => ({ ...f, page: p }))}
         />
       )}
     </div>

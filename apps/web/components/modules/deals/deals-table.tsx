@@ -1,5 +1,8 @@
 'use client'
+
+import { useState } from 'react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { TrendingUp } from 'lucide-react'
 import { EmptyState } from '@/components/shared/empty-state'
 import { Pagination } from '@/components/shared/pagination'
@@ -18,17 +21,21 @@ import {
   type DealStatus,
 } from '@/lib/contracts/deal-statuses'
 import { badgeStyles } from '@/components/ui/badge'
-import { formatAmount } from '@/lib/currency'
+import { useFormatters } from '@/lib/hooks/use-formatters'
 import { cn } from '@/lib/utils'
-import { useState } from 'react'
 
 interface DealsTableProps {
   initialFilter?: DealsFilter
 }
 
 export function DealsTable({ initialFilter = {} }: DealsTableProps) {
+  const t = useTranslations('deals')
+  const tUnits = useTranslations('units')
+  const tCommon = useTranslations('common')
+  const tErrors = useTranslations('errors')
+  const { locale, formatAmount } = useFormatters()
   const [filter, setFilter] = useState<DealsFilter>({ page: 1, limit: 20, ...initialFilter })
-  const { data, isLoading } = useDeals(filter)
+  const { data, isLoading, isError, refetch } = useDeals(filter)
 
   return (
     <div className="space-y-4">
@@ -44,9 +51,9 @@ export function DealsTable({ initialFilter = {} }: DealsTableProps) {
             }))
           }
         >
-          <option value="">All Stages</option>
+          <option value="">{t('allStages')}</option>
           {PIPELINE_STAGES.map(s => (
-            <option key={s} value={s}>{getPipelineStageLabel(s)}</option>
+            <option key={s} value={s}>{getPipelineStageLabel(s, locale)}</option>
           ))}
         </select>
         <select
@@ -59,44 +66,74 @@ export function DealsTable({ initialFilter = {} }: DealsTableProps) {
             }))
           }
         >
-          <option value="">All Statuses</option>
+          <option value="">{t('allStatuses')}</option>
           {DEAL_STATUSES.map(s => (
-            <option key={s} value={s}>{getDealStatusLabel(s)}</option>
+            <option key={s} value={s}>{getDealStatusLabel(s, locale)}</option>
           ))}
         </select>
         <input
           type="text"
-          placeholder="Search customer…"
+          placeholder={t('searchPlaceholder')}
           className="h-9 rounded-md border border-input bg-surface px-3 text-sm text-foreground w-48"
           onChange={e => setFilter(f => ({ ...f, search: e.target.value || undefined, page: 1 }))}
         />
       </div>
 
       {isLoading ? (
-        <div className="h-48 flex items-center justify-center text-muted-foreground text-sm">Loading…</div>
+        <div className="h-48 flex items-center justify-center text-muted-foreground text-sm">
+          {tCommon('loading')}
+        </div>
+      ) : isError ? (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+          <span>{tErrors('loadFailed')}</span>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="rounded-md border border-destructive/30 px-3 py-1 text-xs font-medium hover:bg-destructive/10"
+          >
+            {tCommon('retry')}
+          </button>
+        </div>
       ) : !data?.data.length ? (
-        <EmptyState icon={<TrendingUp className="h-8 w-8" />} title="No deals" description="Deals are created from customer reservations." />
+        <EmptyState
+          icon={<TrendingUp className="h-8 w-8" />}
+          title={t('noDeals')}
+          description={t('noDealsDesc')}
+        />
       ) : (
         <div className="overflow-x-auto rounded-lg border border-border bg-card">
           <table className="w-full text-sm">
             <thead className="bg-muted/50">
               <tr>
-                {['Deal #', 'Customer', 'Unit', 'Value', 'Stage', 'Status', 'Agent', ''].map(h => (
-                  <th key={h} className="px-4 py-3 text-start text-xs font-medium text-muted-foreground whitespace-nowrap">{h}</th>
+                {[
+                  t('dealNumber'),
+                  t('customer'),
+                  t('unit'),
+                  t('value'),
+                  t('stage'),
+                  t('status'),
+                  t('agent'),
+                ].map(h => (
+                  <th key={h} className="px-4 py-3 text-start text-xs font-medium text-muted-foreground whitespace-nowrap">
+                    {h}
+                  </th>
                 ))}
+                <th className="px-4 py-3 text-end text-xs font-medium text-muted-foreground whitespace-nowrap">
+                  <span className="sr-only">{tCommon('actions')}</span>
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {data.data.map(deal => (
                 <tr key={deal.id} className="hover:bg-muted/40 transition-colors">
-                  <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
+                  <td dir="ltr" className="px-4 py-3 font-mono text-xs text-muted-foreground">
                     {(deal as typeof deal & { dealNumber?: string }).dealNumber ?? deal.id.slice(0, 8)}
                   </td>
                   <td className="px-4 py-3 font-medium text-foreground">
                     {deal.customer.fullName}
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">
-                    Unit {deal.unit.unitNumber}
+                    {tUnits('unitTitle', { number: deal.unit.unitNumber })}
                     <span className="text-muted-foreground/80 text-xs ms-1">· {deal.unit.project.name}</span>
                   </td>
                   <td className="px-4 py-3 font-semibold text-foreground tabular-nums">
@@ -104,12 +141,12 @@ export function DealsTable({ initialFilter = {} }: DealsTableProps) {
                   </td>
                   <td className="px-4 py-3">
                     <span className={cn(badgeStyles({ tone: 'neutral' }), getPipelineStageBadgeClass(deal.pipelineStage))}>
-                      {getPipelineStageLabel(deal.pipelineStage)}
+                      {getPipelineStageLabel(deal.pipelineStage, locale)}
                     </span>
                   </td>
                   <td className="px-4 py-3">
                     <span className={cn(badgeStyles({ tone: 'neutral' }), getDealStatusBadgeClass(deal.status))}>
-                      {getDealStatusLabel(deal.status)}
+                      {getDealStatusLabel(deal.status, locale)}
                     </span>
                   </td>
                   <td className="px-4 py-3">
@@ -118,9 +155,9 @@ export function DealsTable({ initialFilter = {} }: DealsTableProps) {
                   <td className="px-4 py-3 text-end">
                     <Link
                       href={`/deals/${deal.id}`}
-                      className="text-xs text-accent hover:underline font-medium"
+                      className="inline-flex items-center gap-1 text-xs text-primary hover:underline font-medium"
                     >
-                      View →
+                      {t('view')} <span className="inline-block rtl:rotate-180">→</span>
                     </Link>
                   </td>
                 </tr>

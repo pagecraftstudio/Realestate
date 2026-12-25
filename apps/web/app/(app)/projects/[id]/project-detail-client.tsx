@@ -1,171 +1,280 @@
 'use client'
+
 import { useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, MapPin, Calendar, Building2, Maximize2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { MapPin, Calendar, Building2 } from 'lucide-react'
 import { useProject } from '@/lib/hooks/use-projects'
 import { UnitHeatmap } from '@/components/modules/projects/unit-heatmap'
 import { UnitsTable } from '@/components/modules/units/units-table'
 import { ViewingScheduleDialog } from '@/components/modules/viewings/viewing-schedule-dialog'
+import { PageHeader } from '@/components/shared/page-header'
+import { LoadErrorBanner } from '@/components/shared/data-table'
+import { StatusBadge } from '@/components/shared/status-badge'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
+import { badgeStyles } from '@/components/ui/badge'
+import { useFormatters } from '@/lib/hooks/use-formatters'
+import { cn } from '@/lib/utils'
 import type { Unit } from '@/lib/types-20b'
-import { formatAmount } from '@/lib/currency'
 
-const PROJECT_STATUS_LABELS: Record<string, string> = {
-  PLANNING: 'Planning', UNDER_CONSTRUCTION: 'Under Construction',
-  READY: 'Ready', COMPLETED: 'Completed', ON_HOLD: 'On Hold',
+const KNOWN_PROJECT_STATUSES = new Set([
+  'PLANNING',
+  'UNDER_CONSTRUCTION',
+  'READY',
+  'COMPLETED',
+  'ON_HOLD',
+])
+
+const PROJECT_STATUS_STYLES: Record<string, string> = {
+  PLANNING:           'border-border bg-muted text-muted-foreground',
+  UNDER_CONSTRUCTION: 'border-warning/30 bg-warning/10 text-warning',
+  READY:              'border-success/30 bg-success/10 text-success',
+  COMPLETED:          'border-info/30 bg-info/10 text-info',
+  ON_HOLD:            'border-destructive/30 bg-destructive/10 text-destructive',
 }
+
+const KNOWN_UNIT_TYPES = new Set([
+  'APARTMENT', 'VILLA', 'TOWNHOUSE', 'DUPLEX', 'PENTHOUSE',
+  'STUDIO', 'OFFICE', 'SHOP', 'WAREHOUSE', 'LAND_PLOT', 'OTHER',
+])
+
+const KNOWN_UNIT_FINISHINGS = new Set([
+  'UNFINISHED', 'SEMI_FINISHED', 'FULLY_FINISHED', 'FURNISHED', 'SUPER_LUX',
+])
 
 type Tab = 'heatmap' | 'units'
 
 export default function ProjectDetailClient({ id }: { id: string }) {
-  const { data: project, isLoading, isError } = useProject(id)
+  const t = useTranslations('projects')
+  const tUnits = useTranslations('units')
+  const tViewings = useTranslations('viewings')
+  const tCommon = useTranslations('common')
+  const { formatDate, formatAmount, formatArea, formatNumber } = useFormatters()
+  const { data: project, isLoading, isError, refetch } = useProject(id)
   const [tab, setTab] = useState<Tab>('heatmap')
   const [selectedUnit, setSelectedUnit] = useState<Unit | null>(null)
   const [viewingOpen, setViewingOpen] = useState(false)
 
-  if (isLoading) return (
-    <div className="p-6 max-w-7xl mx-auto space-y-4">
-      <div className="h-8 w-48 bg-zinc-100 dark:bg-zinc-800 rounded animate-pulse"/>
-      <div className="h-64 bg-zinc-100 dark:bg-zinc-800 rounded-xl animate-pulse"/>
-    </div>
-  )
+  if (isLoading) {
+    return (
+      <div className="space-y-4">
+        <div className="h-8 w-48 rounded bg-muted animate-pulse" />
+        <div className="h-64 rounded-lg border border-border bg-muted animate-pulse" />
+      </div>
+    )
+  }
 
-  if (isError || !project) return (
-    <div className="p-6 text-center text-red-400">Failed to load project</div>
-  )
+  if (isError || !project) {
+    return (
+      <div className="space-y-4">
+        <PageHeader
+          title={t('detailTitle')}
+          breadcrumbs={[
+            { label: t('title'), href: '/projects' },
+            { label: t('detailTitle') },
+          ]}
+        />
+        <LoadErrorBanner message={t('notFound')} onRetry={() => void refetch()} />
+      </div>
+    )
+  }
+
+  const statusLabel = KNOWN_PROJECT_STATUSES.has(project.status)
+    ? t(`statuses.${project.status}`)
+    : project.status.replace(/_/g, ' ')
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
-      {/* Back */}
-      <Link href="/projects" className="inline-flex items-center gap-1.5 text-sm text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors">
-        <ArrowLeft className="h-4 w-4"/>Projects
-      </Link>
-
-      {/* Header */}
-      <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">{project.name}</h1>
-            {project.developer && (
-              <p className="text-zinc-500 text-sm mt-0.5">by {project.developer}</p>
+    <div className="space-y-6">
+      <PageHeader
+        title={project.name}
+        description={project.developer ? t('byDeveloper', { name: project.developer }) : undefined}
+        breadcrumbs={[
+          { label: t('title'), href: '/projects' },
+          { label: project.name },
+        ]}
+        meta={
+          <span
+            className={cn(
+              badgeStyles({ tone: 'neutral' }),
+              PROJECT_STATUS_STYLES[project.status] ?? 'border-border bg-muted text-muted-foreground',
             )}
-            <div className="flex flex-wrap gap-4 mt-3 text-sm text-zinc-500">
-              {project.city && (
-                <span className="flex items-center gap-1.5">
-                  <MapPin className="h-4 w-4 text-zinc-400"/>
-                  {[project.district, project.city, project.country].filter(Boolean).join(', ')}
-                </span>
-              )}
-              {project.completionDate && (
-                <span className="flex items-center gap-1.5">
-                  <Calendar className="h-4 w-4 text-zinc-400"/>
-                  Expected {new Date(project.completionDate).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
-                </span>
-              )}
-              {project._count && (
-                <span className="flex items-center gap-1.5">
-                  <Building2 className="h-4 w-4 text-zinc-400"/>
-                  {project._count.buildings} buildings · {project._count.units} units
-                </span>
-              )}
-            </div>
-          </div>
-          <span className="shrink-0 text-sm font-medium px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300">
-            {PROJECT_STATUS_LABELS[project.status] ?? project.status}
+          >
+            {statusLabel}
           </span>
+        }
+      />
+
+      <div className="rounded-lg border border-border bg-card p-5 space-y-4">
+        <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
+          {project.city && (
+            <span className="flex items-center gap-1.5">
+              <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {[project.district, project.city, project.country].filter(Boolean).join(', ')}
+            </span>
+          )}
+          {project.completionDate && (
+            <span className="flex items-center gap-1.5">
+              <Calendar className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {t('expectedCompletion', {
+                date: formatDate(project.completionDate, { month: 'long', year: 'numeric', day: undefined }),
+              })}
+            </span>
+          )}
+          {project._count && (
+            <span className="flex items-center gap-1.5 tabular-nums">
+              <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {t('buildingsUnitsCount', {
+                buildings: formatNumber(project._count.buildings),
+                units: formatNumber(project._count.units),
+              })}
+            </span>
+          )}
         </div>
         {project.description && (
-          <p className="mt-4 text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">{project.description}</p>
+          <p className="text-sm text-muted-foreground leading-relaxed">{project.description}</p>
         )}
         {project.amenities.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 mt-4">
-            {project.amenities.map(a => (
-              <span key={a} className="text-xs bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 rounded-full px-2.5 py-0.5">{a}</span>
+          <div className="flex flex-wrap gap-1.5">
+            {project.amenities.map((a) => (
+              <span
+                key={a}
+                className="rounded-sm border border-border bg-muted px-2 py-0.5 text-xs text-muted-foreground"
+              >
+                {a}
+              </span>
             ))}
           </div>
         )}
       </div>
 
-      {/* Tabs */}
-      <div className="flex gap-1 border-b border-zinc-200 dark:border-zinc-800">
-        {([['heatmap','Availability Map'],['units','Units']] as const).map(([t, label]) => (
+      <div className="flex gap-1 border-b border-border" role="tablist">
+        {([
+          ['heatmap', t('availabilityMap')],
+          ['units', t('units')],
+        ] as const).map(([key, label]) => (
           <button
-            key={t}
-            onClick={() => setTab(t)}
-            className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
-              tab === t
-                ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
-                : 'border-transparent text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100'
-            }`}
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={tab === key}
+            onClick={() => setTab(key)}
+            className={cn(
+              'border-b-2 px-4 py-2.5 text-sm font-medium transition-colors',
+              tab === key
+                ? 'border-primary text-foreground'
+                : 'border-transparent text-muted-foreground hover:text-foreground',
+            )}
           >
             {label}
           </button>
         ))}
       </div>
 
-      {/* Tab content */}
       {tab === 'heatmap' ? (
-        <div className="space-y-6">
-          {project.buildings?.map(building => (
-            <div key={building.id} className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
-              <h3 className="font-semibold text-zinc-900 dark:text-zinc-100 mb-4 flex items-center gap-2">
-                <Building2 className="h-4 w-4 text-zinc-400"/>{building.name}
-                <span className="text-xs text-zinc-400 font-normal">· {building.floorsCount} floors</span>
-              </h3>
+        <div className="space-y-5">
+          {project.buildings?.map((building) => (
+            <div key={building.id} className="rounded-lg border border-border bg-card p-5">
+              <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
+                <Building2 className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                {building.name}
+                <span className="text-xs font-normal text-muted-foreground tabular-nums">
+                  · {t('floorsCount', { count: building.floorsCount })}
+                </span>
+              </h2>
               {building.floors?.length ? (
                 <UnitHeatmap
                   floors={building.floors}
-                  onUnitClick={unit => setSelectedUnit(unit)}
+                  onUnitClick={(unit) => setSelectedUnit(unit)}
                 />
               ) : (
-                <p className="text-sm text-zinc-400">No floor data available.</p>
+                <p className="text-sm text-muted-foreground">{t('noFloorData')}</p>
               )}
             </div>
           ))}
           {!project.buildings?.length && (
-            <div className="text-center text-zinc-400 py-12 text-sm">No buildings added yet.</div>
+            <div className="rounded-lg border border-dashed border-border py-12 text-center text-sm text-muted-foreground">
+              {t('noBuildingsYet')}
+            </div>
           )}
         </div>
       ) : (
         <UnitsTable projectId={id} />
       )}
 
-      {/* Unit quick-view */}
-      {selectedUnit && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4"
-          onClick={() => setSelectedUnit(null)}>
-          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-xl p-6"
-            onClick={e => e.stopPropagation()}>
-            <div className="flex justify-between items-start mb-4">
-              <div>
-                <h3 className="font-bold text-lg text-zinc-900 dark:text-zinc-100">Unit {selectedUnit.unitNumber}</h3>
-                <p className="text-sm text-zinc-500">{selectedUnit.unitType.replace('_',' ')}</p>
-              </div>
-              <button onClick={() => setSelectedUnit(null)} className="text-zinc-400 hover:text-zinc-600">✕</button>
-            </div>
-            <dl className="space-y-2 text-sm">
-              <div className="flex justify-between"><dt className="text-zinc-500">Status</dt><dd className="font-medium">{selectedUnit.status}</dd></div>
-              <div className="flex justify-between"><dt className="text-zinc-500">Price</dt><dd className="font-medium">{formatAmount(selectedUnit.price)}</dd></div>
-              {selectedUnit.area && <div className="flex justify-between"><dt className="text-zinc-500">Area</dt><dd className="font-medium">{selectedUnit.area} m²</dd></div>}
-              {selectedUnit.bedrooms != null && <div className="flex justify-between"><dt className="text-zinc-500">Bedrooms</dt><dd className="font-medium">{selectedUnit.bedrooms}</dd></div>}
-              {selectedUnit.view && <div className="flex justify-between"><dt className="text-zinc-500">View</dt><dd className="font-medium">{selectedUnit.view}</dd></div>}
-              <div className="flex justify-between"><dt className="text-zinc-500">Finishing</dt><dd className="font-medium">{selectedUnit.finishing.replace('_',' ')}</dd></div>
-            </dl>
-            <div className="flex gap-2 mt-5">
-              <Link href={`/units/${selectedUnit.id}`}
-                className="flex-1 text-center px-3 py-2 rounded-lg border border-zinc-200 dark:border-zinc-700 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors">
-                View Details
-              </Link>
-              {selectedUnit.status === 'AVAILABLE' && (
-                <button
-                  onClick={() => { setViewingOpen(true) }}
-                  className="flex-1 px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors">
-                  Schedule Viewing
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Radix Unit Quick Preview Dialog */}
+      <Dialog
+        open={!!selectedUnit && !viewingOpen}
+        onOpenChange={(open) => { if (!open) setSelectedUnit(null) }}
+      >
+        <DialogContent className="max-w-sm">
+          {selectedUnit && (
+            <>
+              <DialogHeader>
+                <DialogTitle>{tUnits('unitTitle', { number: selectedUnit.unitNumber })}</DialogTitle>
+                <DialogDescription>
+                  {KNOWN_UNIT_TYPES.has(selectedUnit.unitType)
+                    ? tUnits(`types.${selectedUnit.unitType}`)
+                    : selectedUnit.unitType.replace(/_/g, ' ')}
+                </DialogDescription>
+              </DialogHeader>
+              <dl className="mt-4 space-y-2.5 text-sm">
+                <div className="flex items-center justify-between">
+                  <dt className="text-muted-foreground">{tUnits('status')}</dt>
+                  <dd><StatusBadge value={selectedUnit.status} /></dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">{tUnits('price')}</dt>
+                  <dd className="font-medium text-foreground tabular-nums">{formatAmount(selectedUnit.price)}</dd>
+                </div>
+                {selectedUnit.area && (
+                  <div className="flex justify-between">
+                    <dt className="text-muted-foreground">{tUnits('areaLabel')}</dt>
+                    <dd className="font-medium text-foreground tabular-nums">{formatArea(selectedUnit.area)}</dd>
+                  </div>
+                )}
+                {selectedUnit.bedrooms != null && (
+                  <div className="flex justify-between">
+                    <dt className="text-muted-foreground">{tUnits('bedrooms')}</dt>
+                    <dd className="font-medium text-foreground tabular-nums">{formatNumber(selectedUnit.bedrooms)}</dd>
+                  </div>
+                )}
+                {selectedUnit.view && (
+                  <div className="flex justify-between">
+                    <dt className="text-muted-foreground">{tUnits('view')}</dt>
+                    <dd className="font-medium text-foreground">{selectedUnit.view}</dd>
+                  </div>
+                )}
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">{tUnits('finishing')}</dt>
+                  <dd className="font-medium text-foreground">
+                    {KNOWN_UNIT_FINISHINGS.has(selectedUnit.finishing)
+                      ? tUnits(`finishings.${selectedUnit.finishing}`)
+                      : selectedUnit.finishing.replace(/_/g, ' ')}
+                  </dd>
+                </div>
+              </dl>
+              <DialogFooter className="sm:justify-between">
+                <Button asChild variant="outline" className="flex-1">
+                  <Link href={`/units/${selectedUnit.id}`}>{tCommon('viewDetails')}</Link>
+                </Button>
+                {selectedUnit.status === 'AVAILABLE' && (
+                  <Button type="button" onClick={() => setViewingOpen(true)} className="flex-1">
+                    {tViewings('schedule')}
+                  </Button>
+                )}
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <ViewingScheduleDialog
         open={viewingOpen}

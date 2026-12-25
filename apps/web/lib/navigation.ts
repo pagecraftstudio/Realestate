@@ -23,6 +23,7 @@ import {
   BarChart3,
   UsersRound,
   Settings,
+  Share2,
 } from 'lucide-react'
 import { can, canAny, type PermissionRequirement } from './rbac'
 
@@ -51,6 +52,12 @@ export const NAV_GROUPS: NavGroupConfig[] = [
     labelKey: 'groups.overview',
     items: [
       { id: 'dashboard', labelKey: 'dashboard', href: '/dashboard', icon: LayoutDashboard },
+      {
+        id: 'account',
+        labelKey: 'account',
+        href: '/account',
+        icon: UserCheck,
+      },
       {
         id: 'analytics',
         labelKey: 'analytics',
@@ -146,6 +153,13 @@ export const NAV_GROUPS: NavGroupConfig[] = [
         href: '/property-matching',
         icon: Wand2,
         // apps/api/src/modules/property-matching/property-matching.routes.ts enforces units:read
+        permission: { resource: 'units', action: 'read' },
+      },
+      {
+        id: 'marketplace-listings',
+        labelKey: 'marketplaceListings',
+        href: '/marketplace-listings',
+        icon: Share2,
         permission: { resource: 'units', action: 'read' },
       },
     ],

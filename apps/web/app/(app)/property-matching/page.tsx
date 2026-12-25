@@ -1,7 +1,11 @@
 import type { Metadata } from 'next'
+import { getTranslations } from 'next-intl/server'
 import { PropertyMatchingClient } from './property-matching-client'
 
-export const metadata: Metadata = { title: 'Property Matching' }
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('nav')
+  return { title: t('propertyMatching') }
+}
 
 export default function PropertyMatchingPage() {
   return <PropertyMatchingClient />

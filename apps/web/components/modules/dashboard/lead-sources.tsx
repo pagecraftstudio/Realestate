@@ -7,13 +7,14 @@ import { useFormatters } from '@/lib/hooks/use-formatters'
 import { SectionHeader } from '@/components/ui/section-header'
 
 const COLORS = [
-  'hsl(231,54%,50%)',
-  'hsl(195,80%,48%)',
-  'hsl(160,60%,42%)',
-  'hsl(38,90%,52%)',
-  'hsl(340,72%,52%)',
-  'hsl(270,54%,54%)',
-  'hsl(20,80%,52%)',
+  '#24182F',
+  '#9275AA',
+  '#C4B1D3',
+  '#EADBCB',
+  '#A49AAA',
+  '#1F6E57',
+  '#3B5E8A',
+  '#A36B1F',
 ]
 
 const KNOWN_LEAD_SOURCES = new Set([

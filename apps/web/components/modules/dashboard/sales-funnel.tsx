@@ -71,11 +71,11 @@ export function SalesFunnelWidget({ range }: { range: DateRange }) {
                 </span>
                 <div className="flex-1 h-6 bg-muted rounded overflow-hidden">
                   <div
-                    className="h-full bg-indigo-600/80 rounded transition-all duration-500 flex items-center px-2"
+                    className="h-full bg-primary rounded transition-all duration-500 flex items-center px-2"
                     style={{ width: `${Math.max(pct, 2)}%` }}
                   >
                     {stage.count > 0 && (
-                      <span className="text-[11px] text-white font-medium tabular-nums">
+                      <span className="text-[11px] text-primary-foreground font-medium tabular-nums">
                         {formatNumber(stage.count)}
                       </span>
                     )}
@@ -85,8 +85,8 @@ export function SalesFunnelWidget({ range }: { range: DateRange }) {
                   <span className={cn(
                     'text-[11px] w-12 text-end shrink-0 tabular-nums',
                     stage.conversionFromPrev >= 50
-                      ? 'text-green-600 dark:text-green-400'
-                      : 'text-amber-600 dark:text-amber-400',
+                      ? 'text-success'
+                      : 'text-warning',
                   )}>
                     {formatPercent(stage.conversionFromPrev)}
                   </span>

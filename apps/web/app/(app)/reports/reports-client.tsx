@@ -1,20 +1,34 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { BarChart2, TrendingUp, Users2, Target } from 'lucide-react'
+import { BarChart2, TrendingUp, Users2, Target, Download, LineChart as LineChartIcon } from 'lucide-react'
 import {
   BarChart, Bar,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell,
 } from 'recharts'
 import {
   useRevenueChart, useLeadSources, useAgentPerformance, useSalesFunnel,
-  last30Days, last90Days, thisYear,
+  last30Days, type DateRange,
 } from '@/lib/hooks/use-analytics'
 import { useFormatters } from '@/lib/hooks/use-formatters'
-import { initials } from '@/lib/utils'
+import { downloadCsv } from '@/lib/csv'
+import { PageHeader } from '@/components/shared/page-header'
+import { AgentAvatar } from '@/components/shared/agent-avatar'
+import { DateRangeTabs } from '@/components/ui/date-range-tabs'
+import { Button } from '@/components/ui/button'
 
-const SOURCE_COLORS = ['#6366f1', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981', '#3b82f6', '#ef4444', '#14b8a6']
+const ABLAJ_PALETTE = [
+  '#24182F',
+  '#9275AA',
+  '#C4B1D3',
+  '#EADBCB',
+  '#A49AAA',
+  '#1F6E57',
+  '#3B5E8A',
+  '#A36B1F',
+] as const
 
 const KNOWN_LEAD_SOURCES = new Set([
   'WEBSITE',
@@ -44,6 +58,22 @@ const FUNNEL_STATUSES = new Set([
   'LOST',
 ])
 
+function ExportButton({ onClick, disabled, label }: { onClick: () => void; disabled: boolean; label: string }) {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      disabled={disabled}
+      onClick={onClick}
+      className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+    >
+      <Download className="h-3.5 w-3.5" aria-hidden="true" />
+      {label}
+    </Button>
+  )
+}
+
 // ─── Revenue chart ────────────────────────────────────────────────────────────
 
 function RevenueChart({ from, to }: { from: string; to: string }) {
@@ -52,19 +82,34 @@ function RevenueChart({ from, to }: { from: string; to: string }) {
   const tErrors = useTranslations('errors')
   const { dir, formatAmount, formatNumber, formatChartPeriod } = useFormatters()
   const { data, isLoading, isError, refetch } = useRevenueChart({ from, to })
+  const series = data?.series ?? []
+
+  function handleExport() {
+    downloadCsv(`revenue-report-${from.slice(0, 10)}-to-${to.slice(0, 10)}.csv`, series, [
+      { header: tReports('csvPeriod'), value: (row) => row.period },
+      { header: tReports('revenueSeriesLabel'), value: (row) => row.revenue },
+    ])
+  }
 
   return (
-    <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-card p-5">
-      <h3 className="text-sm font-semibold text-foreground mb-4 flex items-center gap-2">
-        <TrendingUp className="h-4 w-4 text-indigo-500" aria-hidden="true" />
-        {tReports('revenue')}
-      </h3>
+    <div className="rounded-lg border border-border bg-card p-5">
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+          <TrendingUp className="h-4 w-4 text-accent" aria-hidden="true" />
+          {tReports('revenue')}
+        </h3>
+        <ExportButton
+          label={tReports('exportCsv')}
+          disabled={!series.length}
+          onClick={handleExport}
+        />
+      </div>
       {isLoading ? (
-        <div className="h-48 flex items-center justify-center text-zinc-400 text-sm">
+        <div className="flex h-48 items-center justify-center text-sm text-muted-foreground">
           {tCommon('loading')}
         </div>
       ) : isError ? (
-        <div className="h-48 flex flex-col items-center justify-center gap-2 text-center">
+        <div className="flex h-48 flex-col items-center justify-center gap-2 text-center">
           <p className="text-sm text-destructive">{tErrors('loadFailed')}</p>
           <button
             type="button"
@@ -74,24 +119,25 @@ function RevenueChart({ from, to }: { from: string; to: string }) {
             {tCommon('retry')}
           </button>
         </div>
-      ) : !data?.series.length ? (
-        <div className="h-48 flex items-center justify-center text-zinc-400 text-sm">
+      ) : !series.length ? (
+        <div className="flex h-48 items-center justify-center text-sm text-muted-foreground">
           {tReports('noData')}
         </div>
       ) : (
         <div dir="ltr" role="img" aria-label={tReports('revenueChartAria')}>
           <ResponsiveContainer width="100%" height={220}>
-            <BarChart data={data.series}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(100,100,100,0.1)" />
+            <BarChart data={series}>
+              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
               <XAxis
                 dataKey="period"
                 tickFormatter={(v) => formatChartPeriod(v)}
-                tick={{ fontSize: 11 }}
+                tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }}
+                axisLine={false}
                 tickLine={false}
               />
               <YAxis
                 tickFormatter={(v) => formatNumber(v, { compact: true, maximumFractionDigits: 1 })}
-                tick={{ fontSize: 11 }}
+                tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }}
                 tickLine={false}
                 axisLine={false}
                 width={48}
@@ -102,9 +148,9 @@ function RevenueChart({ from, to }: { from: string; to: string }) {
                   return (
                     <div
                       dir={dir}
-                      className="rounded-lg bg-popover border border-border px-3 py-2 shadow-lg text-sm text-start"
+                      className="rounded-lg border border-border bg-popover px-3 py-2 text-start text-sm shadow-lg"
                     >
-                      <p className="text-muted-foreground text-xs mb-1">{formatChartPeriod(label)}</p>
+                      <p className="mb-1 text-xs text-muted-foreground">{formatChartPeriod(label)}</p>
                       <p className="font-semibold text-foreground tabular-nums">
                         {tReports('revenueSeriesLabel')}: {formatAmount(payload[0]?.value ?? 0)}
                       </p>
@@ -112,7 +158,7 @@ function RevenueChart({ from, to }: { from: string; to: string }) {
                   )
                 }}
               />
-              <Bar dataKey="revenue" fill="#6366f1" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="revenue" fill={ABLAJ_PALETTE[0]} radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -130,6 +176,7 @@ function LeadSourcesChart({ from, to }: { from: string; to: string }) {
   const tErrors = useTranslations('errors')
   const { dir, formatNumber, formatPercent } = useFormatters()
   const { data, isLoading, isError, refetch } = useLeadSources({ from, to })
+  const rows = data ?? []
 
   function getSourceLabel(source?: string | null) {
     if (!source) return tCommon('unknown')
@@ -138,18 +185,33 @@ function LeadSourcesChart({ from, to }: { from: string; to: string }) {
     return source.toLowerCase().replace(/_/g, ' ')
   }
 
+  function handleExport() {
+    downloadCsv(`lead-sources-report-${from.slice(0, 10)}-to-${to.slice(0, 10)}.csv`, rows, [
+      { header: tReports('sources'), value: (row) => getSourceLabel(row.source) },
+      { header: tReports('leadsLabel'), value: (row) => row.count },
+      { header: tReports('csvShare'), value: (row) => `${row.percentage}%` },
+    ])
+  }
+
   return (
-    <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-card p-5">
-      <h3 className="text-sm font-semibold text-foreground mb-4 flex items-center gap-2">
-        <Target className="h-4 w-4 text-indigo-500" aria-hidden="true" />
-        {tReports('sources')}
-      </h3>
+    <div className="rounded-lg border border-border bg-card p-5">
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+          <Target className="h-4 w-4 text-accent" aria-hidden="true" />
+          {tReports('sources')}
+        </h3>
+        <ExportButton
+          label={tReports('exportCsv')}
+          disabled={!rows.length}
+          onClick={handleExport}
+        />
+      </div>
       {isLoading ? (
-        <div className="h-48 flex items-center justify-center text-zinc-400 text-sm">
+        <div className="flex h-48 items-center justify-center text-sm text-muted-foreground">
           {tCommon('loading')}
         </div>
       ) : isError ? (
-        <div className="h-48 flex flex-col items-center justify-center gap-2 text-center">
+        <div className="flex h-48 flex-col items-center justify-center gap-2 text-center">
           <p className="text-sm text-destructive">{tErrors('loadFailed')}</p>
           <button
             type="button"
@@ -159,8 +221,8 @@ function LeadSourcesChart({ from, to }: { from: string; to: string }) {
             {tCommon('retry')}
           </button>
         </div>
-      ) : !data?.length ? (
-        <div className="h-48 flex items-center justify-center text-zinc-400 text-sm">
+      ) : !rows.length ? (
+        <div className="flex h-48 items-center justify-center text-sm text-muted-foreground">
           {tReports('noData')}
         </div>
       ) : (
@@ -169,19 +231,20 @@ function LeadSourcesChart({ from, to }: { from: string; to: string }) {
             <ResponsiveContainer width="100%" height={200}>
               <PieChart>
                 <Pie
-                  data={data}
+                  data={rows}
                   dataKey="count"
                   nameKey="source"
                   cx="50%"
                   cy="50%"
                   outerRadius={76}
+                  strokeWidth={0}
                   label={({ source, percentage }: { source: string; percentage: number }) =>
                     `${getSourceLabel(source)} ${formatPercent(percentage)}`
                   }
                   labelLine={false}
                 >
-                  {data.map((_, i) => (
-                    <Cell key={i} fill={SOURCE_COLORS[i % SOURCE_COLORS.length]!} />
+                  {rows.map((_, i) => (
+                    <Cell key={i} fill={ABLAJ_PALETTE[i % ABLAJ_PALETTE.length]!} />
                   ))}
                 </Pie>
                 <Tooltip
@@ -191,10 +254,10 @@ function LeadSourcesChart({ from, to }: { from: string; to: string }) {
                     return (
                       <div
                         dir={dir}
-                        className="rounded-lg bg-popover border border-border px-3 py-2 shadow-lg text-sm text-start"
+                        className="rounded-lg border border-border bg-popover px-3 py-2 text-start text-sm shadow-lg"
                       >
                         <p className="font-medium text-foreground">{getSourceLabel(d.name)}</p>
-                        <p className="text-muted-foreground text-xs tabular-nums">
+                        <p className="text-xs text-muted-foreground tabular-nums">
                           {tReports('leadsLabel')}: {formatNumber(d.value ?? 0)} ({formatPercent(d.payload?.percentage ?? 0)})
                         </p>
                       </div>
@@ -205,11 +268,11 @@ function LeadSourcesChart({ from, to }: { from: string; to: string }) {
             </ResponsiveContainer>
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs">
-            {data.map((s, i) => (
+            {rows.map((s, i) => (
               <div key={s.source} className="flex items-center gap-1.5">
                 <span
-                  className="h-2.5 w-2.5 rounded-full shrink-0"
-                  style={{ backgroundColor: SOURCE_COLORS[i % SOURCE_COLORS.length]! }}
+                  className="h-2.5 w-2.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: ABLAJ_PALETTE[i % ABLAJ_PALETTE.length]! }}
                 />
                 <span className="text-muted-foreground">{getSourceLabel(s.source)}</span>
                 <span className="font-medium text-foreground tabular-nums">
@@ -233,6 +296,7 @@ function ConversionFunnel({ from, to }: { from: string; to: string }) {
   const tErrors = useTranslations('errors')
   const { formatNumber, formatPercent } = useFormatters()
   const { data, isLoading, isError, refetch } = useSalesFunnel({ from, to })
+  const funnel = data?.funnel ?? []
 
   function getStageLabel(stage: string) {
     if (FUNNEL_STATUSES.has(stage)) return tStatuses(stage as never)
@@ -240,17 +304,17 @@ function ConversionFunnel({ from, to }: { from: string; to: string }) {
   }
 
   return (
-    <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-card p-5">
-      <h3 className="text-sm font-semibold text-foreground mb-4 flex items-center gap-2">
-        <BarChart2 className="h-4 w-4 text-indigo-500" aria-hidden="true" />
+    <div className="rounded-lg border border-border bg-card p-5">
+      <h3 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
+        <BarChart2 className="h-4 w-4 text-accent" aria-hidden="true" />
         {tReports('funnel')}
       </h3>
       {isLoading ? (
-        <div className="h-48 flex items-center justify-center text-zinc-400 text-sm">
+        <div className="flex h-48 items-center justify-center text-sm text-muted-foreground">
           {tCommon('loading')}
         </div>
       ) : isError ? (
-        <div className="h-48 flex flex-col items-center justify-center gap-2 text-center">
+        <div className="flex h-48 flex-col items-center justify-center gap-2 text-center">
           <p className="text-sm text-destructive">{tErrors('loadFailed')}</p>
           <button
             type="button"
@@ -260,30 +324,34 @@ function ConversionFunnel({ from, to }: { from: string; to: string }) {
             {tCommon('retry')}
           </button>
         </div>
-      ) : !data?.funnel.length ? (
-        <div className="h-48 flex items-center justify-center text-zinc-400 text-sm">
+      ) : !funnel.length ? (
+        <div className="flex h-48 items-center justify-center text-sm text-muted-foreground">
           {tReports('noData')}
         </div>
       ) : (
-        <div className="space-y-2">
-          {data.funnel.map((stage, i) => {
-            const maxCount = data.funnel[0]?.count ?? 1
+        <div className="space-y-2.5">
+          {funnel.map((stage, i) => {
+            const maxCount = funnel[0]?.count ?? 1
             const width = Math.max(10, maxCount > 0 ? (stage.count / maxCount) * 100 : 10)
+            const barColor = ABLAJ_PALETTE[i % ABLAJ_PALETTE.length]!
+            const isLightBar = barColor === '#C4B1D3' || barColor === '#EADBCB'
             return (
               <div key={stage.stage} className="flex items-center gap-3">
-                <span className="text-xs text-zinc-500 dark:text-zinc-400 w-36 shrink-0 text-end truncate">
+                <span className="w-36 shrink-0 truncate text-end text-xs text-muted-foreground">
                   {getStageLabel(stage.stage)}
                 </span>
-                <div className="flex-1 bg-zinc-100 dark:bg-zinc-800 rounded-full h-5 overflow-hidden">
+                <div className="h-5 flex-1 overflow-hidden rounded bg-muted">
                   <div
-                    className="h-full rounded-full flex items-center justify-end pe-2 text-[10px] font-medium text-white tabular-nums"
-                    style={{ width: `${width}%`, background: `hsl(${240 - i * 20}, 70%, 55%)` }}
+                    className={`flex h-full items-center justify-end rounded pe-2 text-[10px] font-medium tabular-nums ${
+                      isLightBar ? 'text-foreground' : 'text-primary-foreground'
+                    }`}
+                    style={{ width: `${width}%`, backgroundColor: barColor }}
                   >
                     {formatNumber(stage.count)}
                   </div>
                 </div>
                 {stage.conversionFromPrev !== null && (
-                  <span className="text-xs text-zinc-400 w-12 shrink-0 text-end tabular-nums">
+                  <span className="w-12 shrink-0 text-end text-xs text-muted-foreground tabular-nums">
                     {formatPercent(stage.conversionFromPrev)}
                   </span>
                 )}
@@ -305,19 +373,40 @@ function AgentTable({ from, to }: { from: string; to: string }) {
   const tErrors = useTranslations('errors')
   const { formatAmount, formatNumber, formatPercent } = useFormatters()
   const { data, isLoading, isError, refetch } = useAgentPerformance({ from, to })
+  const rows = data ?? []
+
+  function handleExport() {
+    downloadCsv(`agent-performance-${from.slice(0, 10)}-to-${to.slice(0, 10)}.csv`, rows, [
+      { header: tCols('agent'), value: (a) => a.name },
+      { header: tCols('leads'), value: (a) => a.leads },
+      { header: tCols('viewings'), value: (a) => a.viewings },
+      { header: tCols('offers'), value: (a) => a.offers },
+      { header: tCols('deals'), value: (a) => a.deals },
+      { header: tCols('revenue'), value: (a) => a.revenue },
+      { header: tCols('conv'), value: (a) => `${a.conversionRate}%` },
+      { header: tCols('commission'), value: (a) => a.commission },
+    ])
+  }
 
   return (
-    <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-card p-5">
-      <h3 className="text-sm font-semibold text-foreground mb-4 flex items-center gap-2">
-        <Users2 className="h-4 w-4 text-indigo-500" aria-hidden="true" />
-        {tReports('agents')}
-      </h3>
+    <div className="rounded-lg border border-border bg-card p-5">
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+          <Users2 className="h-4 w-4 text-accent" aria-hidden="true" />
+          {tReports('agents')}
+        </h3>
+        <ExportButton
+          label={tReports('exportCsv')}
+          disabled={!rows.length}
+          onClick={handleExport}
+        />
+      </div>
       {isLoading ? (
-        <div className="h-32 flex items-center justify-center text-zinc-400 text-sm">
+        <div className="flex h-32 items-center justify-center text-sm text-muted-foreground">
           {tCommon('loading')}
         </div>
       ) : isError ? (
-        <div className="h-32 flex flex-col items-center justify-center gap-2 text-center">
+        <div className="flex h-32 flex-col items-center justify-center gap-2 text-center">
           <p className="text-sm text-destructive">{tErrors('loadFailed')}</p>
           <button
             type="button"
@@ -327,83 +416,82 @@ function AgentTable({ from, to }: { from: string; to: string }) {
             {tCommon('retry')}
           </button>
         </div>
-      ) : !data?.length ? (
-        <div className="h-32 flex items-center justify-center text-zinc-400 text-sm">
+      ) : !rows.length ? (
+        <div className="flex h-32 items-center justify-center text-sm text-muted-foreground">
           {tReports('noData')}
         </div>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr>
-                <th className="px-3 py-2 text-start text-xs font-medium text-zinc-500 whitespace-nowrap">
+              <tr className="border-b border-border">
+                <th className="px-3 py-2 text-start text-xs font-medium text-muted-foreground whitespace-nowrap">
                   {tCols('agent')}
                 </th>
-                <th className="px-3 py-2 text-end text-xs font-medium text-zinc-500 whitespace-nowrap">
+                <th className="px-3 py-2 text-end text-xs font-medium text-muted-foreground whitespace-nowrap">
                   {tCols('leads')}
                 </th>
-                <th className="px-3 py-2 text-end text-xs font-medium text-zinc-500 whitespace-nowrap">
+                <th className="px-3 py-2 text-end text-xs font-medium text-muted-foreground whitespace-nowrap">
                   {tCols('viewings')}
                 </th>
-                <th className="px-3 py-2 text-end text-xs font-medium text-zinc-500 whitespace-nowrap">
+                <th className="px-3 py-2 text-end text-xs font-medium text-muted-foreground whitespace-nowrap">
                   {tCols('offers')}
                 </th>
-                <th className="px-3 py-2 text-end text-xs font-medium text-zinc-500 whitespace-nowrap">
+                <th className="px-3 py-2 text-end text-xs font-medium text-muted-foreground whitespace-nowrap">
                   {tCols('deals')}
                 </th>
-                <th className="px-3 py-2 text-end text-xs font-medium text-zinc-500 whitespace-nowrap">
+                <th className="px-3 py-2 text-end text-xs font-medium text-muted-foreground whitespace-nowrap">
                   {tCols('revenue')}
                 </th>
-                <th className="px-3 py-2 text-end text-xs font-medium text-zinc-500 whitespace-nowrap">
+                <th className="px-3 py-2 text-end text-xs font-medium text-muted-foreground whitespace-nowrap">
                   {tCols('conv')}
                 </th>
-                <th className="px-3 py-2 text-end text-xs font-medium text-zinc-500 whitespace-nowrap">
+                <th className="px-3 py-2 text-end text-xs font-medium text-muted-foreground whitespace-nowrap">
                   {tCols('commission')}
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
-              {data.map((a) => (
-                <tr key={a.agentId} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/40">
-                  <td className="px-3 py-2 text-start">
-                    <div className="flex items-center gap-2">
-                      <div className="h-7 w-7 rounded-full bg-indigo-100 dark:bg-indigo-900/30 flex items-center justify-center text-xs font-semibold text-indigo-700 dark:text-indigo-300 shrink-0">
-                        {initials(...(a.name.split(' ') as [string?, string?]))}
-                      </div>
-                      <span className="font-medium text-zinc-800 dark:text-zinc-200 text-xs whitespace-nowrap">
-                        {a.name}
-                      </span>
-                    </div>
+            <tbody className="divide-y divide-border">
+              {rows.map((a) => (
+                <tr key={a.agentId} className="transition-colors hover:bg-muted/40">
+                  <td className="px-3 py-2.5 text-start whitespace-nowrap">
+                    <AgentAvatar
+                      agent={{
+                        id: a.agentId,
+                        profile: { firstName: a.name, lastName: null, avatarUrl: null },
+                      }}
+                      size="sm"
+                    />
                   </td>
-                  <td className="px-3 py-2 text-end text-zinc-600 dark:text-zinc-300 tabular-nums">
+                  <td className="px-3 py-2.5 text-end text-muted-foreground tabular-nums">
                     {formatNumber(a.leads)}
                   </td>
-                  <td className="px-3 py-2 text-end text-zinc-600 dark:text-zinc-300 tabular-nums">
+                  <td className="px-3 py-2.5 text-end text-muted-foreground tabular-nums">
                     {formatNumber(a.viewings)}
                   </td>
-                  <td className="px-3 py-2 text-end text-zinc-600 dark:text-zinc-300 tabular-nums">
+                  <td className="px-3 py-2.5 text-end text-muted-foreground tabular-nums">
                     {formatNumber(a.offers)}
                   </td>
-                  <td className="px-3 py-2 text-end text-zinc-600 dark:text-zinc-300 tabular-nums">
+                  <td className="px-3 py-2.5 text-end text-muted-foreground tabular-nums">
                     {formatNumber(a.deals)}
                   </td>
-                  <td className="px-3 py-2 text-end font-medium text-zinc-800 dark:text-zinc-200 whitespace-nowrap tabular-nums">
+                  <td className="px-3 py-2.5 text-end font-medium text-foreground whitespace-nowrap tabular-nums">
                     {formatAmount(a.revenue)}
                   </td>
-                  <td className="px-3 py-2 text-end">
+                  <td className="px-3 py-2.5 text-end">
                     <span
                       className={`text-xs font-semibold tabular-nums ${
                         a.conversionRate >= 20
-                          ? 'text-emerald-600'
+                          ? 'text-success'
                           : a.conversionRate >= 10
-                            ? 'text-amber-600'
-                            : 'text-red-500'
+                            ? 'text-warning'
+                            : 'text-destructive'
                       }`}
                     >
                       {formatPercent(a.conversionRate, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
                     </span>
                   </td>
-                  <td className="px-3 py-2 text-end text-zinc-600 dark:text-zinc-300 whitespace-nowrap tabular-nums">
+                  <td className="px-3 py-2.5 text-end text-muted-foreground whitespace-nowrap tabular-nums">
                     {formatAmount(a.commission)}
                   </td>
                 </tr>
@@ -418,57 +506,34 @@ function AgentTable({ from, to }: { from: string; to: string }) {
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
-const DATE_RANGES = [
-  { key: 'last30', value: 'last30', range: last30Days },
-  { key: 'last90', value: 'last90', range: last90Days },
-  { key: 'thisYear', value: 'year', range: thisYear },
-] as const
-
 export function ReportsClient() {
   const tReports = useTranslations('reports')
-  const tA11y = useTranslations('accessibility')
-  const [rangeKey, setRangeKey] = useState<'last30' | 'last90' | 'year'>('last30')
-  const { from, to } = DATE_RANGES.find((r) => r.value === rangeKey)!.range()
+  const [range, setRange] = useState<DateRange>(last30Days())
 
   return (
     <div className="space-y-5">
-      <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-2xl font-semibold text-foreground tracking-tight flex items-center gap-2">
-            <BarChart2 className="h-6 w-6 text-indigo-500" aria-hidden="true" />
-            {tReports('title')}
-          </h1>
-          <p className="text-sm text-muted-foreground mt-0.5">{tReports('subtitle')}</p>
-        </div>
-        <div
-          role="group"
-          aria-label={tA11y('changeRange')}
-          className="flex rounded-lg border border-zinc-200 dark:border-zinc-700 overflow-hidden text-sm"
-        >
-          {DATE_RANGES.map((r) => (
-            <button
-              key={r.value}
-              type="button"
-              aria-pressed={rangeKey === r.value}
-              onClick={() => setRangeKey(r.value)}
-              className={`px-3 py-1.5 whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                rangeKey === r.value
-                  ? 'bg-indigo-600 text-white'
-                  : 'bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-700'
-              }`}
-            >
-              {tReports(r.key)}
-            </button>
-          ))}
-        </div>
-      </div>
+      <PageHeader
+        title={tReports('title')}
+        description={tReports('subtitle')}
+        className="mb-0"
+        actions={
+          <>
+            <DateRangeTabs value={range} onChange={setRange} />
+            <Button variant="outline" size="sm" asChild>
+              <Link href="/analytics">
+                <LineChartIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                {tReports('openAnalytics')}
+              </Link>
+            </Button>
+          </>
+        }
+      />
 
-      {/* Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <RevenueChart from={from} to={to} />
-        <LeadSourcesChart from={from} to={to} />
-        <ConversionFunnel from={from} to={to} />
-        <AgentTable from={from} to={to} />
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <RevenueChart from={range.from} to={range.to} />
+        <LeadSourcesChart from={range.from} to={range.to} />
+        <ConversionFunnel from={range.from} to={range.to} />
+        <AgentTable from={range.from} to={range.to} />
       </div>
     </div>
   )

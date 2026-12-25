@@ -7,7 +7,7 @@ import { SectionHeader } from '@/components/ui/section-header'
 import { cn, initials } from '@/lib/utils'
 import { Trophy } from 'lucide-react'
 
-const RANK_COLORS = ['text-amber-500', 'text-slate-400', 'text-amber-700']
+const RANK_COLORS = ['text-warning', 'text-muted-foreground', 'text-accent']
 
 export function AgentLeaderboard({ range }: { range: DateRange }) {
   const t = useTranslations('dashboard.leaderboard')
@@ -59,8 +59,8 @@ export function AgentLeaderboard({ range }: { range: DateRange }) {
               </div>
 
               {/* Avatar */}
-              <div className="w-7 h-7 rounded-full bg-indigo-600/20 flex items-center justify-center shrink-0">
-                <span className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">
+              <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                <span className="text-[11px] font-semibold text-primary">
                   {initials(...agent.name.split(' ') as [string?, string?])}
                 </span>
               </div>

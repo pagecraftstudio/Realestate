@@ -1,8 +1,8 @@
 'use client'
+
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import {
-  AlertCircle,
   MessageCircle,
   Phone,
   Mail,
@@ -10,22 +10,25 @@ import {
   UserCheck,
   ArrowUpRight,
   ArrowDownLeft,
+  Reply,
 } from 'lucide-react'
 import { useCommunications, type CommChannel } from '@/lib/hooks/use-comms'
 import { useFormatters } from '@/lib/hooks/use-formatters'
 import { EmptyState } from '@/components/shared/empty-state'
 import { Pagination } from '@/components/shared/pagination'
-import { cn } from '@/lib/utils'
+import { DataTableSkeleton, LoadErrorBanner } from '@/components/shared/data-table'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 
 const CHANNEL_ICON: Record<string, React.ReactNode> = {
-  WHATSAPP:  <MessageCircle className="h-3.5 w-3.5 text-emerald-500" />,
-  EMAIL:     <Mail className="h-3.5 w-3.5 text-blue-500" />,
-  CALL:      <Phone className="h-3.5 w-3.5 text-violet-500" />,
-  PHONE:     <Phone className="h-3.5 w-3.5 text-violet-500" />,
-  IN_PERSON: <UserCheck className="h-3.5 w-3.5 text-indigo-500" />,
-  SMS:       <MessageCircle className="h-3.5 w-3.5 text-zinc-400" />,
-  NOTE:      <FileText className="h-3.5 w-3.5 text-amber-500" />,
-  OTHER:     <FileText className="h-3.5 w-3.5 text-zinc-400" />,
+  WHATSAPP:  <MessageCircle className="h-3.5 w-3.5 text-success" aria-hidden="true" />,
+  EMAIL:     <Mail className="h-3.5 w-3.5 text-info" aria-hidden="true" />,
+  CALL:      <Phone className="h-3.5 w-3.5 text-accent" aria-hidden="true" />,
+  PHONE:     <Phone className="h-3.5 w-3.5 text-accent" aria-hidden="true" />,
+  IN_PERSON: <UserCheck className="h-3.5 w-3.5 text-primary" aria-hidden="true" />,
+  SMS:       <MessageCircle className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />,
+  NOTE:      <FileText className="h-3.5 w-3.5 text-warning" aria-hidden="true" />,
+  OTHER:     <FileText className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />,
 }
 
 const KNOWN_CHANNELS = new Set([
@@ -43,10 +46,8 @@ const KNOWN_DIRECTIONS = new Set(['INBOUND', 'OUTBOUND'])
 
 const CHANNELS: CommChannel[] = ['WHATSAPP', 'EMAIL', 'CALL', 'SMS', 'NOTE']
 
-export function CommsList() {
+export function CommsList({ onReply }: { onReply?: (phone: string) => void }) {
   const t = useTranslations('communication')
-  const tCommon = useTranslations('common')
-  const tErrors = useTranslations('errors')
   const { formatDateTime } = useFormatters()
 
   const [filter, setFilter] = useState({ page: 1, limit: 25, channel: '' as string })
@@ -61,7 +62,7 @@ export function CommsList() {
       <div className="flex flex-wrap gap-2">
         <select
           aria-label={t('allChannels')}
-          className="h-9 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 text-sm"
+          className="h-9 rounded-md border border-input bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           value={filter.channel}
           onChange={(e) => setFilter((f) => ({ ...f, channel: e.target.value, page: 1 }))}
         >
@@ -72,31 +73,18 @@ export function CommsList() {
         </select>
       </div>
 
-      {isError && (
-        <div
-          role="alert"
-          className="flex items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
-        >
-          <span className="flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            {tErrors('loadFailed')}
-          </span>
-          <button
-            type="button"
-            onClick={() => refetch()}
-            className="rounded-md border border-destructive/30 px-3 py-1 text-xs font-medium hover:bg-destructive/10 transition-colors"
-          >
-            {tCommon('retry')}
-          </button>
-        </div>
-      )}
+      {isError && <LoadErrorBanner onRetry={() => void refetch()} />}
 
       {isLoading ? (
-        <div className="h-48 flex items-center justify-center text-zinc-400 text-sm">{tCommon('loading')}</div>
+        <DataTableSkeleton rows={5} />
       ) : !isError && !data?.data.length ? (
-        <EmptyState icon={<MessageCircle className="h-8 w-8" />} title={t('empty')} description={t('emptyDesc')} />
+        <EmptyState
+          icon={<MessageCircle className="h-8 w-8" aria-hidden="true" />}
+          title={t('empty')}
+          description={t('emptyDesc')}
+        />
       ) : (
-        <div className="space-y-2">
+        <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
           {(data?.data ?? []).map((comm) => {
             const channelKey = String(comm.channel)
             const directionKey = String(comm.direction)
@@ -106,39 +94,59 @@ export function CommsList() {
             const directionLabel = KNOWN_DIRECTIONS.has(directionKey)
               ? t(`directions.${directionKey}`)
               : directionKey
+            const recipientName = comm.lead?.fullName ?? comm.customer?.fullName
 
             return (
-              <div key={comm.id} className="flex gap-3 rounded-xl border border-zinc-100 dark:border-zinc-800 bg-card p-4">
-                {/* Channel icon */}
-                <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800">
-                  {CHANNEL_ICON[channelKey] ?? <MessageCircle className="h-3.5 w-3.5 text-zinc-400" />}
+              <div
+                key={comm.id}
+                className="flex items-start gap-3 p-4 transition-colors hover:bg-muted/30"
+              >
+                <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-muted/50">
+                  {CHANNEL_ICON[channelKey] ?? (
+                    <MessageCircle className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                  )}
                 </div>
 
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">{channelLabel}</span>
-                    <span
-                      className={cn(
-                        'inline-flex items-center gap-0.5 text-[10px] font-medium rounded-full px-1.5 py-0.5',
-                        comm.direction === 'OUTBOUND'
-                          ? 'bg-blue-50 text-blue-600 dark:bg-blue-900/20 dark:text-blue-400'
-                          : 'bg-zinc-100 text-zinc-500',
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-semibold text-foreground">{channelLabel}</span>
+                      <Badge tone={comm.direction === 'OUTBOUND' ? 'info' : 'neutral'}>
+                        {comm.direction === 'OUTBOUND' ? (
+                          <ArrowUpRight className="h-3 w-3 rtl:-scale-x-100" aria-hidden="true" />
+                        ) : (
+                          <ArrowDownLeft className="h-3 w-3 rtl:-scale-x-100" aria-hidden="true" />
+                        )}
+                        {directionLabel}
+                      </Badge>
+                      {recipientName && (
+                        <span className="text-xs text-muted-foreground">
+                          <span className="inline-block rtl:rotate-180" aria-hidden="true">→</span>{' '}
+                          <span className="font-medium text-foreground">{recipientName}</span>
+                        </span>
                       )}
-                    >
-                      {comm.direction === 'OUTBOUND'
-                        ? <ArrowUpRight className="h-3 w-3 rtl:-scale-x-100" />
-                        : <ArrowDownLeft className="h-3 w-3 rtl:-scale-x-100" />}
-                      {directionLabel}
+                    </div>
+                    <span className="text-[11px] text-muted-foreground tabular-nums">
+                      {formatDateTime(comm.sentAt)}
                     </span>
-                    {(comm.lead || comm.customer) && (
-                      <span className="text-xs text-zinc-500">
-                        <span className="inline-block rtl:rotate-180">→</span>{' '}
-                        {comm.lead?.fullName ?? comm.customer?.fullName}
-                      </span>
-                    )}
                   </div>
-                  <p className="mt-1 text-sm text-foreground line-clamp-2">{comm.content}</p>
-                  <p className="mt-1 text-[10px] text-zinc-400 tabular-nums">{formatDateTime(comm.sentAt)}</p>
+
+                  <p className="mt-1.5 text-sm leading-relaxed text-foreground">{comm.content}</p>
+
+                  {onReply && channelKey === 'WHATSAPP' && (
+                    <div className="mt-2">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => onReply('')}
+                        className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+                      >
+                        <Reply className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden="true" />
+                        {t('sendWhatsapp')}
+                      </Button>
+                    </div>
+                  )}
                 </div>
               </div>
             )

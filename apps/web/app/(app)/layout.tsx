@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Sidebar } from '@/components/shared/sidebar'
@@ -5,6 +6,13 @@ import { Topbar } from '@/components/shared/topbar'
 import { AuthGuard } from '@/components/shared/auth-guard'
 import { ShellProvider } from '@/components/shared/shell-provider'
 import { PageContainer } from '@/components/shared/page-header'
+
+export const metadata: Metadata = {
+  robots: {
+    index:  false,
+    follow: false,
+  },
+}
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const t = await getTranslations('shell')

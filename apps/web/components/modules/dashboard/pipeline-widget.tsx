@@ -82,7 +82,7 @@ export function PipelineWidget() {
               />
               <Bar
                 dataKey="totalValue"
-                fill="hsl(var(--accent))"
+                fill="#9275AA"
                 radius={[4, 4, 0, 0]}
                 maxBarSize={40}
               />

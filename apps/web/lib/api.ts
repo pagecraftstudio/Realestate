@@ -7,6 +7,7 @@
  */
 import axios, { type AxiosError } from 'axios'
 import { getSupabaseBrowserClient } from './supabase/client'
+import { isDemoSessionEnabled } from './demo-mode'
 
 export const api = axios.create({
   baseURL: '',
@@ -27,7 +28,7 @@ api.interceptors.request.use(async (config) => {
 
   if (session?.access_token) {
     config.headers['Authorization'] = `Bearer ${session.access_token}`
-  } else if (document.cookie.split('; ').includes('demo-session=true')) {
+  } else if (isDemoSessionEnabled && document.cookie.split('; ').includes('demo-session=true')) {
     config.headers['Authorization'] = 'Bearer demo-token'
   }
 
@@ -44,7 +45,11 @@ api.interceptors.response.use(
     if (error.response?.status === 401 && !original?._retry) {
       original._retry = true
 
-      if (typeof document !== 'undefined' && document.cookie.split('; ').includes('demo-session=true')) {
+      if (
+        isDemoSessionEnabled &&
+        typeof document !== 'undefined' &&
+        document.cookie.split('; ').includes('demo-session=true')
+      ) {
         return Promise.reject(error)
       }
 

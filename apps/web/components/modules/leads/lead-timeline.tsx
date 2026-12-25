@@ -8,7 +8,7 @@ import type { LeadActivity } from '@/lib/types'
 
 const ACTIVITY_ICONS: Record<string, React.ReactNode> = {
   CALL_LOGGED:       <Phone className="h-3.5 w-3.5" />,
-  WHATSAPP_SENT:     <MessageCircle className="h-3.5 w-3.5 text-green-500" />,
+  WHATSAPP_SENT:     <MessageCircle className="h-3.5 w-3.5 text-success" />,
   EMAIL_SENT:        <Mail className="h-3.5 w-3.5" />,
   NOTE_ADDED:        <FileText className="h-3.5 w-3.5" />,
   ASSIGNED:          <UserCheck className="h-3.5 w-3.5" />,
@@ -85,7 +85,7 @@ export function LeadTimeline({ leadId, activities }: Props) {
               onClick={() => setType(lt.value)}
               className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${
                 type === lt.value
-                  ? 'bg-indigo-600 text-white'
+                  ? 'bg-primary text-primary-foreground'
                   : 'border border-border bg-background text-foreground hover:bg-muted'
               }`}
             >
@@ -98,14 +98,14 @@ export function LeadTimeline({ leadId, activities }: Props) {
           onChange={(e) => setNote(e.target.value)}
           placeholder={t('activities.notePlaceholder')}
           rows={2}
-          className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-start focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
         <div className="mt-2 flex justify-end">
           <button
             type="button"
             onClick={submit}
             disabled={log.isPending || !note.trim()}
-            className="rounded-md bg-indigo-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+            className="rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
           >
             {log.isPending ? tSettings('saving') : tCommon('save')}
           </button>

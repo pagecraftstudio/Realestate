@@ -1,54 +1,81 @@
 'use client'
+
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import {
-  Plus, Megaphone, TrendingUp, Users, BarChart3,
-  Edit2, Trash2, ToggleLeft, ToggleRight, ExternalLink,
+  Plus, Megaphone, Users, BarChart3,
+  Edit2, Trash2, ToggleLeft, ToggleRight,
 } from 'lucide-react'
 import {
   useCampaigns, useCreateCampaign, useUpdateCampaign,
   useDeleteCampaign, useCampaignStats, type CampaignsFilter,
 } from '@/lib/hooks/use-campaigns'
+import { useCan } from '@/lib/hooks/use-can'
+import { PageHeader } from '@/components/shared/page-header'
 import { EmptyState } from '@/components/shared/empty-state'
 import { Pagination } from '@/components/shared/pagination'
-import * as Dialog from '@radix-ui/react-dialog'
+import { ConfirmDialog } from '@/components/shared/confirm-dialog'
+import { StatusBadge } from '@/components/shared/status-badge'
+import {
+  DataTableCard,
+  DataTableHead,
+  DataTableHeaderCell,
+  DataTableBody,
+  DataTableSkeleton,
+  LoadErrorBanner,
+} from '@/components/shared/data-table'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { StatCard } from '@/components/ui/stat-card'
+import { useFormatters } from '@/lib/hooks/use-formatters'
 import { useForm } from 'react-hook-form'
-import { X } from 'lucide-react'
 import type { Campaign } from '@/lib/types'
-import { formatAmount } from '@/lib/currency'
 
 const SOURCES = [
-  'WEBSITE','FACEBOOK','INSTAGRAM','WHATSAPP','GOOGLE_ADS',
-  'PROPERTY_PORTAL','REFERRAL','PHONE','WALK_IN','MANUAL','IMPORT','OTHER',
-]
+  'WEBSITE', 'FACEBOOK', 'INSTAGRAM', 'WHATSAPP', 'GOOGLE_ADS',
+  'PROPERTY_PORTAL', 'REFERRAL', 'PHONE', 'WALK_IN', 'MANUAL', 'IMPORT', 'OTHER',
+] as const
 
-const SOURCE_COLORS: Record<string, string> = {
-  FACEBOOK: 'bg-blue-100 text-blue-700',
-  INSTAGRAM: 'bg-pink-100 text-pink-700',
-  GOOGLE_ADS: 'bg-yellow-100 text-yellow-700',
-  WHATSAPP: 'bg-green-100 text-green-700',
-  WEBSITE: 'bg-indigo-100 text-indigo-700',
-  PROPERTY_PORTAL: 'bg-violet-100 text-violet-700',
-  REFERRAL: 'bg-emerald-100 text-emerald-700',
-  PHONE: 'bg-sky-100 text-sky-700',
+const SOURCE_TONE: Record<string, 'neutral' | 'accent' | 'info' | 'success' | 'warning' | 'champagne'> = {
+  FACEBOOK:        'info',
+  INSTAGRAM:       'accent',
+  GOOGLE_ADS:      'warning',
+  WHATSAPP:        'success',
+  WEBSITE:         'champagne',
+  PROPERTY_PORTAL: 'accent',
+  REFERRAL:        'success',
+  PHONE:           'info',
 }
 
-function sourceBadge(src: string) {
-  const cls = SOURCE_COLORS[src] ?? 'bg-zinc-100 text-zinc-600'
-  return (
-    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${cls}`}>
-      {src.replace('_', ' ')}
-    </span>
-  )
+function SourceBadge({ src }: { src: string }) {
+  const tLeads = useTranslations('leads')
+  const tone = SOURCE_TONE[src] ?? 'neutral'
+  const label = SOURCES.includes(src as (typeof SOURCES)[number])
+    ? tLeads(`sources.${src}`)
+    : src.replace(/_/g, ' ')
+  return <Badge tone={tone}>{label}</Badge>
 }
 
 // ─── Stats chip ───────────────────────────────────────────────────────────────
 
 function CampaignStatsChip({ id }: { id: string }) {
+  const t = useTranslations('marketing')
+  const { formatNumber, formatPercent } = useFormatters()
   const { data } = useCampaignStats(id)
   if (!data) return null
   return (
-    <span className="text-xs text-muted-foreground">
-      {data.total} leads · {data.conversionRate}% converted
+    <span className="text-xs text-muted-foreground tabular-nums">
+      {t('performanceSummary', {
+        total: formatNumber(data.total),
+        rate: formatPercent(data.conversionRate, { maximumFractionDigits: 1 }),
+      })}
     </span>
   )
 }
@@ -56,18 +83,32 @@ function CampaignStatsChip({ id }: { id: string }) {
 // ─── Form dialog ──────────────────────────────────────────────────────────────
 
 type FormValues = {
-  name: string; source: string; description: string
-  budget: string; startDate: string; endDate: string; isActive: boolean
+  name: string
+  source: string
+  description: string
+  budget: string
+  startDate: string
+  endDate: string
+  isActive: boolean
 }
 
 function CampaignFormDialog({
-  open, onOpenChange, campaign,
+  open,
+  onOpenChange,
+  campaign,
 }: {
-  open: boolean; onOpenChange: (v: boolean) => void; campaign?: Campaign | null
+  open: boolean
+  onOpenChange: (v: boolean) => void
+  campaign?: Campaign | null
 }) {
+  const t = useTranslations('marketing')
+  const tLeads = useTranslations('leads')
+  const tCommon = useTranslations('common')
+  const tErrors = useTranslations('errors')
   const isEdit = !!campaign
   const create = useCreateCampaign()
   const update = useUpdateCampaign(campaign?.id ?? '')
+  const [submitError, setSubmitError] = useState('')
 
   const { register, handleSubmit, reset, formState: { isSubmitting } } = useForm<FormValues>({
     defaultValues: {
@@ -82,298 +123,354 @@ function CampaignFormDialog({
   })
 
   const onSubmit = async (v: FormValues) => {
+    setSubmitError('')
     const payload = {
-      name:        v.name,
-      source:      v.source,
+      name: v.name,
+      source: v.source,
       description: v.description || undefined,
-      budget:      v.budget ? Number(v.budget) : undefined,
-      startDate:   v.startDate ? new Date(v.startDate).toISOString() : undefined,
-      endDate:     v.endDate   ? new Date(v.endDate).toISOString()   : undefined,
-      isActive:    v.isActive,
+      budget: v.budget ? Number(v.budget) : undefined,
+      startDate: v.startDate ? new Date(v.startDate).toISOString() : undefined,
+      endDate: v.endDate ? new Date(v.endDate).toISOString() : undefined,
+      isActive: v.isActive,
     }
-    if (isEdit) { await update.mutateAsync(payload) }
-    else        { await create.mutateAsync(payload) }
-    onOpenChange(false)
-    reset()
+    try {
+      if (isEdit) {
+        await update.mutateAsync(payload)
+      } else {
+        await create.mutateAsync(payload)
+      }
+      onOpenChange(false)
+      reset()
+    } catch {
+      setSubmitError(tErrors('saveFailed'))
+    }
   }
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 bg-black/40 backdrop-blur-sm z-40" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-lg bg-card border border-border rounded-xl shadow-2xl p-6">
-          <div className="flex items-center justify-between mb-5">
-            <Dialog.Title className="text-lg font-semibold">
-              {isEdit ? 'Edit Campaign' : 'New Campaign'}
-            </Dialog.Title>
-            <Dialog.Close className="text-muted-foreground hover:text-foreground">
-              <X className="h-5 w-5" />
-            </Dialog.Close>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{isEdit ? t('editCampaign') : t('newCampaign')}</DialogTitle>
+        </DialogHeader>
+
+        {submitError && (
+          <div
+            role="alert"
+            className="mt-3 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+          >
+            {submitError}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit(onSubmit)} className="mt-4 space-y-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5 sm:col-span-2">
+              <label htmlFor="camp-name" className="text-xs font-medium text-muted-foreground">
+                {t('fields.name')} *
+              </label>
+              <input
+                id="camp-name"
+                {...register('name', { required: true })}
+                className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                placeholder={t('fields.namePlaceholder')}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label htmlFor="camp-source" className="text-xs font-medium text-muted-foreground">
+                {t('fields.source')} *
+              </label>
+              <select
+                id="camp-source"
+                {...register('source')}
+                className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {SOURCES.map((s) => (
+                  <option key={s} value={s}>{tLeads(`sources.${s}`)}</option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <label htmlFor="camp-budget" className="text-xs font-medium text-muted-foreground">
+                {t('fields.budget')}
+              </label>
+              <input
+                id="camp-budget"
+                {...register('budget')}
+                dir="ltr"
+                type="number"
+                className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                placeholder={t('fields.budgetPlaceholder')}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label htmlFor="camp-start" className="text-xs font-medium text-muted-foreground">
+                {t('fields.startDate')}
+              </label>
+              <input
+                id="camp-start"
+                {...register('startDate')}
+                dir="ltr"
+                type="date"
+                className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label htmlFor="camp-end" className="text-xs font-medium text-muted-foreground">
+                {t('fields.endDate')}
+              </label>
+              <input
+                id="camp-end"
+                {...register('endDate')}
+                dir="ltr"
+                type="date"
+                className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              />
+            </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <label htmlFor="camp-desc" className="text-xs font-medium text-muted-foreground">
+                {t('fields.description')}
+              </label>
+              <textarea
+                id="camp-desc"
+                {...register('description')}
+                rows={2}
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                placeholder={t('fields.descriptionPlaceholder')}
+              />
+            </div>
+            <div className="flex items-center gap-2 sm:col-span-2">
+              <input
+                {...register('isActive')}
+                type="checkbox"
+                id="isActive"
+                className="h-4 w-4 rounded border-input accent-primary"
+              />
+              <label htmlFor="isActive" className="text-sm text-foreground">
+                {t('fields.isActive')}
+              </label>
+            </div>
           </div>
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="col-span-2">
-                <label className="text-sm font-medium">Campaign Name *</label>
-                <input
-                  {...register('name', { required: true })}
-                  className="mt-1 w-full h-9 rounded-lg border border-border bg-background px-3 text-sm"
-                  placeholder="e.g. Facebook Summer 2025"
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium">Lead Source *</label>
-                <select
-                  {...register('source')}
-                  className="mt-1 w-full h-9 rounded-lg border border-border bg-background px-3 text-sm"
-                >
-                  {SOURCES.map(s => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}
-                </select>
-              </div>
-              <div>
-                <label className="text-sm font-medium">Budget</label>
-                <input
-                  {...register('budget')}
-                  type="number"
-                  className="mt-1 w-full h-9 rounded-lg border border-border bg-background px-3 text-sm"
-                  placeholder="e.g. 50000"
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium">Start Date</label>
-                <input
-                  {...register('startDate')}
-                  type="date"
-                  className="mt-1 w-full h-9 rounded-lg border border-border bg-background px-3 text-sm"
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium">End Date</label>
-                <input
-                  {...register('endDate')}
-                  type="date"
-                  className="mt-1 w-full h-9 rounded-lg border border-border bg-background px-3 text-sm"
-                />
-              </div>
-              <div className="col-span-2">
-                <label className="text-sm font-medium">Description</label>
-                <textarea
-                  {...register('description')}
-                  rows={2}
-                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
-                  placeholder="Campaign objectives, target audience…"
-                />
-              </div>
-              <div className="col-span-2 flex items-center gap-2">
-                <input {...register('isActive')} type="checkbox" id="isActive" className="h-4 w-4" />
-                <label htmlFor="isActive" className="text-sm">Active</label>
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-3 pt-2">
-              <button type="button" onClick={() => onOpenChange(false)}
-                className="h-9 px-4 rounded-lg border border-border text-sm hover:bg-muted">
-                Cancel
-              </button>
-              <button type="submit" disabled={isSubmitting}
-                className="h-9 px-4 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 disabled:opacity-50">
-                {isSubmitting ? 'Saving…' : isEdit ? 'Save Changes' : 'Create Campaign'}
-              </button>
-            </div>
-          </form>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              {tCommon('cancel')}
+            </Button>
+            <Button type="submit" loading={isSubmitting}>
+              {isSubmitting ? t('saving') : isEdit ? t('saveChanges') : t('createCampaign')}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   )
 }
 
-// ─── Row toggle button — needs its own component so hook is called at top level
+// ─── Row toggle button ────────────────────────────────────────────────────────
 
 function ToggleActiveButton({ campaign }: { campaign: Campaign }) {
+  const t = useTranslations('marketing')
   const update = useUpdateCampaign(campaign.id)
+  const label = campaign.isActive ? t('deactivate') : t('activate')
   return (
     <button
-      title={campaign.isActive ? 'Deactivate' : 'Activate'}
+      type="button"
+      title={label}
+      aria-label={label}
       onClick={() => update.mutate({ isActive: !campaign.isActive })}
-      className="p-1.5 rounded hover:bg-muted text-muted-foreground"
+      className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       {campaign.isActive
-        ? <ToggleRight className="h-4 w-4 text-green-500" />
-        : <ToggleLeft className="h-4 w-4" />}
+        ? <ToggleRight className="h-4 w-4 text-success" aria-hidden="true" />
+        : <ToggleLeft className="h-4 w-4" aria-hidden="true" />}
     </button>
   )
 }
 
-
-
 export function MarketingClient() {
+  const t = useTranslations('marketing')
+  const tLeads = useTranslations('leads')
+  const tCommon = useTranslations('common')
+  const { formatAmount, formatDate, formatNumber } = useFormatters()
+  const { can } = useCan()
+  const canCreate = can('campaigns', 'create')
+  const canUpdate = can('campaigns', 'update')
+  const canDelete = can('campaigns', 'delete')
+
   const [filter, setFilter] = useState<CampaignsFilter>({ page: 1, limit: 20 })
   const [showForm, setShowForm] = useState(false)
   const [editing, setEditing] = useState<Campaign | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<Campaign | null>(null)
 
-  const { data, isLoading } = useCampaigns(filter)
+  const { data, isLoading, isError, refetch } = useCampaigns(filter)
   const deleteCampaign = useDeleteCampaign()
 
   const campaigns = data?.data ?? []
-  const meta      = data?.meta
+  const meta = data?.meta
 
-  const totalLeads   = campaigns.reduce((s, c) => s + c._count.leads, 0)
-  const activeCamps  = campaigns.filter(c => c.isActive).length
+  const totalLeads = campaigns.reduce((s, c) => s + c._count.leads, 0)
+  const activeCamps = campaigns.filter((c) => c.isActive).length
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Marketing & Campaigns</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Track lead sources and campaign performance
-          </p>
-        </div>
-        <button
-          onClick={() => { setEditing(null); setShowForm(true) }}
-          className="flex items-center gap-2 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
-        >
-          <Plus className="h-4 w-4" />
-          New Campaign
-        </button>
-      </div>
+      <PageHeader
+        title={t('title')}
+        description={t('subtitle')}
+        className="mb-0"
+        actions={
+          canCreate ? (
+            <Button
+              onClick={() => {
+                setEditing(null)
+                setShowForm(true)
+              }}
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {t('newCampaign')}
+            </Button>
+          ) : undefined
+        }
+      />
 
-      {/* KPI chips */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {[
-          { label: 'Total Campaigns', value: meta?.total ?? 0,  icon: Megaphone, color: 'text-indigo-500' },
-          { label: 'Active',          value: activeCamps,        icon: ToggleRight, color: 'text-green-500' },
-          { label: 'Total Leads',     value: totalLeads,         icon: Users,    color: 'text-blue-500'   },
-          { label: 'This Page',       value: campaigns.length,   icon: BarChart3, color: 'text-violet-500' },
-        ].map((kpi) => (
-          <div key={kpi.label} className="rounded-xl border border-border bg-card p-4">
-            <div className="flex items-center gap-2 mb-1">
-              <kpi.icon className={`h-4 w-4 ${kpi.color}`} />
-              <span className="text-xs text-muted-foreground">{kpi.label}</span>
-            </div>
-            <p className="text-2xl font-bold">{kpi.value}</p>
-          </div>
-        ))}
+      {/* KPI cards */}
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <StatCard label={t('kpis.totalCampaigns')} value={meta?.total ?? 0} icon={Megaphone} accent="indigo" />
+        <StatCard label={t('kpis.active')} value={activeCamps} icon={ToggleRight} accent="green" />
+        <StatCard label={t('kpis.totalLeads')} value={totalLeads} icon={Users} accent="default" />
+        <StatCard label={t('kpis.thisPage')} value={campaigns.length} icon={BarChart3} accent="default" />
       </div>
 
       {/* Filters */}
       <div className="flex flex-wrap gap-2">
         <select
-          className="h-9 rounded-lg border border-border bg-card px-3 text-sm"
-          onChange={e => setFilter(f => ({ ...f, source: e.target.value || undefined, page: 1 }))}
+          aria-label={t('allSources')}
+          className="h-9 rounded-md border border-input bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          onChange={(e) => setFilter((f) => ({ ...f, source: e.target.value || undefined, page: 1 }))}
         >
-          <option value="">All Sources</option>
-          {SOURCES.map(s => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}
+          <option value="">{t('allSources')}</option>
+          {SOURCES.map((s) => (
+            <option key={s} value={s}>{tLeads(`sources.${s}`)}</option>
+          ))}
         </select>
         <select
-          className="h-9 rounded-lg border border-border bg-card px-3 text-sm"
-          onChange={e => setFilter(f => ({
+          aria-label={t('allStatuses')}
+          className="h-9 rounded-md border border-input bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          onChange={(e) => setFilter((f) => ({
             ...f,
             isActive: e.target.value === '' ? undefined : e.target.value === 'true',
             page: 1,
           }))}
         >
-          <option value="">All Status</option>
-          <option value="true">Active</option>
-          <option value="false">Inactive</option>
+          <option value="">{t('allStatuses')}</option>
+          <option value="true">{t('active')}</option>
+          <option value="false">{t('inactive')}</option>
         </select>
         <input
           type="text"
-          placeholder="Search campaigns…"
-          className="h-9 rounded-lg border border-border bg-card px-3 text-sm w-52"
-          onChange={e => setFilter(f => ({ ...f, search: e.target.value || undefined, page: 1 }))}
+          placeholder={t('searchPlaceholder')}
+          className="h-9 w-56 rounded-md border border-input bg-surface px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          onChange={(e) => setFilter((f) => ({ ...f, search: e.target.value || undefined, page: 1 }))}
         />
       </div>
 
       {/* Table */}
       {isLoading ? (
-        <div className="space-y-3">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="h-16 rounded-xl bg-muted animate-pulse" />
-          ))}
-        </div>
+        <DataTableSkeleton rows={5} />
+      ) : isError ? (
+        <LoadErrorBanner onRetry={() => void refetch()} />
       ) : campaigns.length === 0 ? (
         <EmptyState
           icon={Megaphone}
-          title="No campaigns yet"
-          description="Create your first campaign to start tracking lead sources."
+          title={t('noCampaigns')}
+          description={t('noCampaignsDesc')}
         />
       ) : (
-        <div className="rounded-xl border border-border overflow-hidden">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-muted-foreground">
-              <tr>
-                <th className="px-4 py-3 text-left font-medium">Campaign</th>
-                <th className="px-4 py-3 text-left font-medium">Source</th>
-                <th className="px-4 py-3 text-left font-medium">Budget</th>
-                <th className="px-4 py-3 text-left font-medium">Dates</th>
-                <th className="px-4 py-3 text-left font-medium">Performance</th>
-                <th className="px-4 py-3 text-left font-medium">Status</th>
-                <th className="px-4 py-3" />
+        <DataTableCard>
+          <DataTableHead>
+            <tr>
+              <DataTableHeaderCell>{t('cols.campaign')}</DataTableHeaderCell>
+              <DataTableHeaderCell>{t('cols.source')}</DataTableHeaderCell>
+              <DataTableHeaderCell align="end">{t('cols.budget')}</DataTableHeaderCell>
+              <DataTableHeaderCell>{t('cols.dates')}</DataTableHeaderCell>
+              <DataTableHeaderCell>{t('cols.performance')}</DataTableHeaderCell>
+              <DataTableHeaderCell>{t('cols.status')}</DataTableHeaderCell>
+              {(canUpdate || canDelete) && (
+                <DataTableHeaderCell align="end">
+                  <span className="sr-only">{tCommon('actions')}</span>
+                </DataTableHeaderCell>
+              )}
+            </tr>
+          </DataTableHead>
+          <DataTableBody>
+            {campaigns.map((c) => (
+              <tr key={c.id} className="transition-colors hover:bg-muted/40">
+                <td className="px-4 py-3">
+                  <p className="font-medium text-foreground">{c.name}</p>
+                  {c.description && (
+                    <p className="line-clamp-1 max-w-xs text-xs text-muted-foreground">{c.description}</p>
+                  )}
+                </td>
+                <td className="px-4 py-3 whitespace-nowrap">
+                  <SourceBadge src={c.source} />
+                </td>
+                <td className="px-4 py-3 text-end text-foreground tabular-nums whitespace-nowrap">
+                  {c.budget
+                    ? formatAmount(c.budget)
+                    : <span className="text-muted-foreground">—</span>}
+                </td>
+                <td className="px-4 py-3 text-xs text-muted-foreground tabular-nums whitespace-nowrap">
+                  {c.startDate ? formatDate(c.startDate) : '—'}
+                  {c.endDate && (
+                    <>
+                      {' '}
+                      <span className="inline-block rtl:rotate-180" aria-hidden="true">→</span>{' '}
+                      {formatDate(c.endDate)}
+                    </>
+                  )}
+                </td>
+                <td className="px-4 py-3">
+                  <div className="flex items-center gap-1.5 text-muted-foreground tabular-nums">
+                    <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="text-xs">{t('leadsCount', { count: formatNumber(c._count.leads) })}</span>
+                  </div>
+                  <CampaignStatsChip id={c.id} />
+                </td>
+                <td className="px-4 py-3 whitespace-nowrap">
+                  <StatusBadge value={c.isActive ? 'ACTIVE' : 'INACTIVE'} />
+                </td>
+                {(canUpdate || canDelete) && (
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    <div className="flex items-center justify-end gap-1">
+                      {canUpdate && <ToggleActiveButton campaign={c} />}
+                      {canUpdate && (
+                        <button
+                          type="button"
+                          aria-label={tCommon('edit')}
+                          onClick={() => {
+                            setEditing(c)
+                            setShowForm(true)
+                          }}
+                          className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          <Edit2 className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      )}
+                      {canDelete && (
+                        <button
+                          type="button"
+                          aria-label={tCommon('delete')}
+                          onClick={() => setDeleteTarget(c)}
+                          className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                )}
               </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {campaigns.map((c) => (
-                <tr key={c.id} className="hover:bg-muted/30 transition-colors">
-                  <td className="px-4 py-3">
-                    <p className="font-medium">{c.name}</p>
-                    {c.description && (
-                      <p className="text-xs text-muted-foreground line-clamp-1">{c.description}</p>
-                    )}
-                  </td>
-                  <td className="px-4 py-3">{sourceBadge(c.source)}</td>
-                  <td className="px-4 py-3">
-                    {c.budget
-                      ? formatAmount(c.budget)
-                      : <span className="text-muted-foreground">—</span>}
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground text-xs">
-                    {c.startDate ? new Date(c.startDate).toLocaleDateString() : '—'}
-                    {c.endDate ? ` → ${new Date(c.endDate).toLocaleDateString()}` : ''}
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-1.5 text-muted-foreground">
-                      <Users className="h-3.5 w-3.5" />
-                      <span className="text-xs">{c._count.leads} leads</span>
-                    </div>
-                    <CampaignStatsChip id={c.id} />
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                      c.isActive
-                        ? 'bg-green-100 text-green-700'
-                        : 'bg-zinc-100 text-zinc-500'
-                    }`}>
-                      {c.isActive ? 'Active' : 'Inactive'}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-1 justify-end">
-                      <ToggleActiveButton campaign={c} />
-                      <button
-                        onClick={() => { setEditing(c); setShowForm(true) }}
-                        className="p-1.5 rounded hover:bg-muted text-muted-foreground"
-                      >
-                        <Edit2 className="h-4 w-4" />
-                      </button>
-                      <button
-                        onClick={() => {
-                          if (confirm(`Delete campaign "${c.name}"?`)) {
-                            deleteCampaign.mutate(c.id)
-                          }
-                        }}
-                        className="p-1.5 rounded hover:bg-muted text-red-400"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </DataTableBody>
+        </DataTableCard>
       )}
 
       {meta && meta.pages > 1 && (
@@ -381,14 +478,36 @@ export function MarketingClient() {
           page={meta.page}
           pages={meta.pages}
           total={meta.total}
-          onChange={(p) => setFilter(f => ({ ...f, page: p }))}
+          onChange={(p) => setFilter((f) => ({ ...f, page: p }))}
         />
       )}
 
-      <CampaignFormDialog
-        open={showForm}
-        onOpenChange={setShowForm}
-        campaign={editing}
+      {(canCreate || canUpdate) && (
+        <CampaignFormDialog
+          key={editing?.id ?? (showForm ? 'new' : 'closed')}
+          open={showForm}
+          onOpenChange={setShowForm}
+          campaign={editing}
+        />
+      )}
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        title={deleteTarget ? t('deleteConfirm', { name: deleteTarget.name }) : ''}
+        description={t('deleteDesc')}
+        confirmLabel={tCommon('delete')}
+        variant="destructive"
+        loading={deleteCampaign.isPending}
+        onConfirm={async () => {
+          if (deleteTarget) {
+            await deleteCampaign.mutateAsync(deleteTarget.id)
+            setDeleteTarget(null)
+          }
+        }}
+        onCancel={() => setDeleteTarget(null)}
+        onOpenChange={(v) => {
+          if (!v) setDeleteTarget(null)
+        }}
       />
     </div>
   )

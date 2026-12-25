@@ -6,6 +6,7 @@ import { AblajIntlProvider } from '@/components/shared/intl-provider'
 import { QueryProvider } from '@/components/shared/query-provider'
 import { Toaster } from '@/components/ui/toaster'
 import { getLocaleDirection, resolveLocale } from '@/i18n/config'
+import { getSiteUrl } from '@/lib/seo'
 import './globals.css'
 
 const inter = Inter({
@@ -13,6 +14,7 @@ const inter = Inter({
   weight:   ['400', '500', '600', '700'],
   variable: '--font-inter',
   display:  'swap',
+  adjustFontFallback: false,
 })
 
 const tajawal = Tajawal({
@@ -20,6 +22,7 @@ const tajawal = Tajawal({
   weight:   ['400', '500', '700', '800'],
   variable: '--font-tajawal',
   display:  'swap',
+  adjustFontFallback: false,
 })
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -31,6 +34,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const brand = locale === 'ar' ? tShell('brandArabic') : tShell('brandName')
 
   return {
+    metadataBase: new URL(getSiteUrl()),
     title: {
       default:  title,
       template: `%s | ${brand}`,

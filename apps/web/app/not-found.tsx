@@ -24,7 +24,7 @@ export default async function NotFound() {
         </div>
 
         <Button asChild className="w-full sm:w-auto">
-          <Link href="/dashboard">{t('backToDashboard')}</Link>
+          <Link href="/">{t('brandName')}</Link>
         </Button>
       </div>
     </main>

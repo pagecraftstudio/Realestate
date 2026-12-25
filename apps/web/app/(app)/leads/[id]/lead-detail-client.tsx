@@ -140,7 +140,7 @@ export function LeadDetailClient({ id }: { id: string }) {
                   href={`https://wa.me/${lead.whatsapp.replace(/\D/g, '')}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center gap-1.5 text-sm text-green-600 hover:text-green-700"
+                  className="flex items-center gap-1.5 text-sm text-success hover:underline"
                 >
                   <MessageCircle className="h-4 w-4" /> {t('whatsapp')}
                 </a>
@@ -184,10 +184,10 @@ export function LeadDetailClient({ id }: { id: string }) {
               type="button"
               key={s}
               onClick={() => update.mutate({ status: s })}
-              className={`flex-1 min-w-max rounded py-1 px-2 text-xs font-medium transition-colors ${
+              className={`flex-1 min-w-max rounded-md py-1 px-2 text-xs font-medium transition-colors ${
                 lead.status === s
-                  ? 'bg-indigo-600 text-white'
-                  : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                  ? 'bg-primary text-primary-foreground'
+                  : 'bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground'
               }`}
             >
               {t(`statuses.${s}`)}
@@ -248,7 +248,7 @@ export function LeadDetailClient({ id }: { id: string }) {
               <p className="text-xs font-semibold text-muted-foreground uppercase mb-2">{t('tags')}</p>
               <div className="flex flex-wrap gap-1.5">
                 {(lead.tags ?? []).map((tag) => (
-                  <span key={tag} className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                  <span key={tag} className="rounded-sm border border-border bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                     {tag}
                   </span>
                 ))}

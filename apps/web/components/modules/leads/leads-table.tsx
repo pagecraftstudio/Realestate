@@ -80,7 +80,7 @@ export function LeadsTable({ leads, loading }: Props) {
                         target="_blank"
                         rel="noreferrer"
                         onClick={(e) => e.stopPropagation()}
-                        className="flex items-center gap-0.5 text-green-600 hover:text-green-700"
+                        className="flex items-center gap-0.5 text-success hover:underline"
                       >
                         <MessageCircle className="h-3 w-3" />
                         <span className="text-xs">{t('whatsappShort')}</span>
@@ -105,7 +105,7 @@ export function LeadsTable({ leads, loading }: Props) {
                 </td>
                 <td className="px-4 py-3">
                   {lead.nextFollowupAt ? (
-                    <span className={overdue ? 'text-red-600 font-medium' : 'text-muted-foreground'}>
+                    <span className={overdue ? 'text-destructive font-medium tabular-nums' : 'text-muted-foreground tabular-nums'}>
                       {formatRelative(lead.nextFollowupAt)}
                     </span>
                   ) : (

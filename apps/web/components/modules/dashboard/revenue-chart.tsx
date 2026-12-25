@@ -52,8 +52,8 @@ export function RevenueChart({ range }: { range: DateRange }) {
             <AreaChart data={series} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
               <defs>
                 <linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%"  stopColor="hsl(231,54%,50%)" stopOpacity={0.18} />
-                  <stop offset="95%" stopColor="hsl(231,54%,50%)" stopOpacity={0} />
+                  <stop offset="5%"  stopColor="#9275AA" stopOpacity={0.22} />
+                  <stop offset="95%" stopColor="#9275AA" stopOpacity={0} />
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
@@ -92,7 +92,7 @@ export function RevenueChart({ range }: { range: DateRange }) {
               <Area
                 type="monotone"
                 dataKey="revenue"
-                stroke="hsl(231,54%,50%)"
+                stroke="#9275AA"
                 strokeWidth={2}
                 fill="url(#revGrad)"
                 dot={false}

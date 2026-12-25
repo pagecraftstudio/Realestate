@@ -58,7 +58,7 @@ export async function buildApp() {
 
   // ─── CORS ───────────────────────────────────────────────────────────────
   await fastify.register(fastifyCors, {
-    origin: (origin, cb) => {
+    origin: (origin: string | undefined, cb: (err: Error | null, allow?: boolean) => void) => {
       // Allow requests with no origin (mobile apps, curl, server-to-server)
       if (!origin) return cb(null, true)
 
@@ -83,7 +83,7 @@ export async function buildApp() {
   registerRateLimitHook(fastify, getRatelimiter)
 
   // ─── Cookies ────────────────────────────────────────────────────────────
-  await fastify.register(fastifyCookie, {
+  await fastify.register(fastifyCookie as any, {
     secret: process.env['COOKIE_SECRET'] ?? 'dev-cookie-secret-change-in-prod',
   })
 

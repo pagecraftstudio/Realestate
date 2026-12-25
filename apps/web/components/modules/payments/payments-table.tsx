@@ -1,101 +1,138 @@
 'use client'
+
 import { useState } from 'react'
+import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { CreditCard, ExternalLink } from 'lucide-react'
 import { usePayments, type PaymentsFilter } from '@/lib/hooks/use-payments'
 import { EmptyState } from '@/components/shared/empty-state'
 import { Pagination } from '@/components/shared/pagination'
-import { formatAmount } from '@/lib/currency'
+import {
+  DataTableCard,
+  DataTableHead,
+  DataTableHeaderCell,
+  DataTableBody,
+  DataTableSkeleton,
+  LoadErrorBanner,
+} from '@/components/shared/data-table'
+import { Badge } from '@/components/ui/badge'
+import { useFormatters } from '@/lib/hooks/use-formatters'
 
-const METHODS = ['CASH', 'BANK_TRANSFER', 'CHEQUE', 'ONLINE', 'OTHER']
-
-function fmt(val: string | number) {
-  return formatAmount(val)
-}
-
-function fmtDate(d: string) {
-  return new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
-}
+const METHODS = ['CASH', 'BANK_TRANSFER', 'CHEQUE', 'ONLINE', 'OTHER'] as const
 
 export function PaymentsTable() {
+  const t = useTranslations('payments')
+  const { formatAmount, formatDate } = useFormatters()
   const [filter, setFilter] = useState<PaymentsFilter>({ page: 1, limit: 20 })
-  const { data, isLoading } = usePayments(filter)
+  const { data, isLoading, isError, refetch } = usePayments(filter)
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <select
-          className="h-9 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 text-sm"
-          onChange={e => setFilter(f => ({ ...f, method: e.target.value || undefined, page: 1 }))}
+          aria-label={t('allMethods')}
+          value={filter.method ?? ''}
+          className="h-9 rounded-md border border-input bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          onChange={(e) => setFilter((f) => ({ ...f, method: e.target.value || undefined, page: 1 }))}
         >
-          <option value="">All Methods</option>
-          {METHODS.map(m => <option key={m} value={m}>{m.replace('_', ' ')}</option>)}
+          <option value="">{t('allMethods')}</option>
+          {METHODS.map((m) => (
+            <option key={m} value={m}>
+              {t(`methods.${m}`)}
+            </option>
+          ))}
         </select>
         <input
           type="date"
-          className="h-9 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 text-sm"
-          onChange={e => setFilter(f => ({ ...f, from: e.target.value || undefined, page: 1 }))}
-          placeholder="From"
+          dir="ltr"
+          aria-label={t('fromDateAria')}
+          value={filter.from ?? ''}
+          className="h-9 rounded-md border border-input bg-surface px-3 text-sm text-foreground tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          onChange={(e) => setFilter((f) => ({ ...f, from: e.target.value || undefined, page: 1 }))}
         />
         <input
           type="date"
-          className="h-9 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 text-sm"
-          onChange={e => setFilter(f => ({ ...f, to: e.target.value || undefined, page: 1 }))}
-          placeholder="To"
+          dir="ltr"
+          aria-label={t('toDateAria')}
+          value={filter.to ?? ''}
+          className="h-9 rounded-md border border-input bg-surface px-3 text-sm text-foreground tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          onChange={(e) => setFilter((f) => ({ ...f, to: e.target.value || undefined, page: 1 }))}
         />
       </div>
 
       {isLoading ? (
-        <div className="h-48 flex items-center justify-center text-zinc-400 text-sm">Loading…</div>
+        <DataTableSkeleton rows={6} />
+      ) : isError ? (
+        <LoadErrorBanner onRetry={() => void refetch()} />
       ) : !data?.data.length ? (
-        <EmptyState icon={<CreditCard className="h-8 w-8" />} title="No payments" description="Payments recorded against deals appear here." />
+        <EmptyState
+          icon={<CreditCard className="h-8 w-8" aria-hidden="true" />}
+          title={t('noPayments')}
+          description={t('noPaymentsDesc')}
+        />
       ) : (
-        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
-          <table className="w-full text-sm">
-            <thead className="bg-zinc-50 dark:bg-zinc-800/60">
-              <tr>
-                {['Deal', 'Customer', 'Amount', 'Method', 'Reference', 'Date', 'Receipt'].map(h => (
-                  <th key={h} className="px-4 py-3 text-left text-xs font-medium text-zinc-500 whitespace-nowrap">{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
-              {data.data.map(p => (
-                <tr key={p.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/40 transition-colors">
-                  <td className="px-4 py-3 font-mono text-xs text-zinc-500">
-                    {p.deal?.dealNumber ?? p.dealId.slice(0, 8)}
+        <DataTableCard>
+          <DataTableHead>
+            <tr>
+              <DataTableHeaderCell>{t('deal')}</DataTableHeaderCell>
+              <DataTableHeaderCell>{t('customer')}</DataTableHeaderCell>
+              <DataTableHeaderCell align="end">{t('amount')}</DataTableHeaderCell>
+              <DataTableHeaderCell>{t('method')}</DataTableHeaderCell>
+              <DataTableHeaderCell>{t('reference')}</DataTableHeaderCell>
+              <DataTableHeaderCell>{t('date')}</DataTableHeaderCell>
+              <DataTableHeaderCell align="end">{t('receipt')}</DataTableHeaderCell>
+            </tr>
+          </DataTableHead>
+          <DataTableBody>
+            {data.data.map((p) => {
+              const methodLabel = METHODS.includes(p.method as (typeof METHODS)[number])
+                ? t(`methods.${p.method}`)
+                : p.method.replace(/_/g, ' ')
+              return (
+                <tr key={p.id} className="transition-colors hover:bg-muted/40">
+                  <td dir="ltr" className="px-4 py-3 font-mono text-xs text-muted-foreground whitespace-nowrap">
+                    <Link
+                      href={`/deals/${p.dealId}`}
+                      className="underline-offset-4 hover:text-foreground hover:underline"
+                    >
+                      {p.deal?.dealNumber ?? p.dealId.slice(0, 8)}
+                    </Link>
                   </td>
-                  <td className="px-4 py-3 font-medium text-zinc-900 dark:text-zinc-100">
+                  <td className="px-4 py-3 font-medium text-foreground whitespace-nowrap">
                     {p.deal?.customer.fullName ?? '—'}
                   </td>
-                  <td className="px-4 py-3 font-semibold text-emerald-700 dark:text-emerald-400">
-                    {fmt(p.amount)}
+                  <td className="px-4 py-3 text-end font-semibold text-success tabular-nums whitespace-nowrap">
+                    {formatAmount(p.amount)}
                   </td>
-                  <td className="px-4 py-3 text-zinc-600">
-                    <span className="rounded-full bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-xs">
-                      {p.method.replace('_', ' ')}
-                    </span>
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    <Badge tone="neutral">{methodLabel}</Badge>
                   </td>
-                  <td className="px-4 py-3 text-zinc-500 font-mono text-xs">
+                  <td dir="ltr" className="px-4 py-3 font-mono text-xs text-muted-foreground whitespace-nowrap">
                     {p.referenceNumber ?? '—'}
                   </td>
-                  <td className="px-4 py-3 text-zinc-600">{fmtDate(p.paidAt)}</td>
-                  <td className="px-4 py-3">
+                  <td className="px-4 py-3 text-muted-foreground tabular-nums whitespace-nowrap">
+                    {formatDate(p.paidAt)}
+                  </td>
+                  <td className="px-4 py-3 text-end whitespace-nowrap">
                     {p.receiptUrl ? (
                       <a
                         href={p.receiptUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-xs text-indigo-600 hover:text-indigo-800"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-primary underline-offset-4 hover:underline"
                       >
-                        <ExternalLink className="h-3 w-3" /> View
+                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                        {t('viewReceipt')}
                       </a>
-                    ) : '—'}
+                    ) : (
+                      <span className="text-muted-foreground">—</span>
+                    )}
                   </td>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              )
+            })}
+          </DataTableBody>
+        </DataTableCard>
       )}
 
       {data && (
@@ -103,7 +140,7 @@ export function PaymentsTable() {
           page={filter.page ?? 1}
           pages={data.meta.pages}
           total={data.meta.total}
-          onChange={p => setFilter(f => ({ ...f, page: p }))}
+          onChange={(p) => setFilter((f) => ({ ...f, page: p }))}
         />
       )}
     </div>

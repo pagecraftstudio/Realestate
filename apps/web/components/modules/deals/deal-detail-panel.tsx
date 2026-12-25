@@ -1,126 +1,162 @@
 'use client'
+
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { CheckCircle, Clock, AlertCircle, CreditCard, BadgeDollarSign } from 'lucide-react'
 import { useDeal, useUpdateDealStage } from '@/lib/hooks/use-deals'
 import { AgentAvatar } from '@/components/shared/agent-avatar'
+import { StatusBadge } from '@/components/shared/status-badge'
+import {
+  DataTableBody,
+  DataTableCard,
+  DataTableHead,
+  DataTableHeaderCell,
+  LoadErrorBanner,
+} from '@/components/shared/data-table'
 import { RecordPaymentDialog } from '@/components/modules/payments/record-payment-dialog'
-import type { InstallmentStatus, CommissionStatus } from '@/lib/types-20c'
+import type { InstallmentStatus } from '@/lib/types-20c'
 import {
   PIPELINE_STAGES,
   getPipelineStageLabel,
 } from '@/lib/contracts/pipeline-stages'
-import { formatAmount } from '@/lib/currency'
+import { useFormatters } from '@/lib/hooks/use-formatters'
 
 const INSTALLMENT_ICONS: Record<InstallmentStatus, React.ReactNode> = {
-  PENDING: <Clock className="h-3.5 w-3.5 text-zinc-400" />,
-  DUE: <AlertCircle className="h-3.5 w-3.5 text-amber-500" />,
-  OVERDUE: <AlertCircle className="h-3.5 w-3.5 text-red-500" />,
-  PAID: <CheckCircle className="h-3.5 w-3.5 text-emerald-500" />,
-  WAIVED: <CheckCircle className="h-3.5 w-3.5 text-zinc-400" />,
+  PENDING: <Clock className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />,
+  DUE:     <AlertCircle className="h-3.5 w-3.5 text-warning" aria-hidden="true" />,
+  OVERDUE: <AlertCircle className="h-3.5 w-3.5 text-destructive" aria-hidden="true" />,
+  PAID:    <CheckCircle className="h-3.5 w-3.5 text-success" aria-hidden="true" />,
+  WAIVED:  <CheckCircle className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />,
 }
 
 const INSTALLMENT_ROW: Record<InstallmentStatus, string> = {
   PENDING: '',
-  DUE: 'bg-amber-50 dark:bg-amber-900/10',
-  OVERDUE: 'bg-red-50 dark:bg-red-900/10',
-  PAID: 'opacity-60',
-  WAIVED: 'opacity-50',
+  DUE:     'bg-warning/5',
+  OVERDUE: 'bg-destructive/5',
+  PAID:    'opacity-65',
+  WAIVED:  'opacity-55',
 }
 
-const COMMISSION_COLORS: Record<CommissionStatus, string> = {
-  PENDING: 'bg-zinc-100 text-zinc-500',
-  APPROVED: 'bg-blue-100 text-blue-700',
-  PAID: 'bg-emerald-100 text-emerald-700',
-  CANCELLED: 'bg-red-100 text-red-600',
+const KNOWN_UNIT_TYPES = new Set([
+  'APARTMENT', 'VILLA', 'TOWNHOUSE', 'DUPLEX', 'PENTHOUSE',
+  'STUDIO', 'OFFICE', 'SHOP', 'WAREHOUSE', 'LAND_PLOT', 'OTHER',
+])
+const KNOWN_FREQUENCIES = new Set(['MONTHLY', 'QUARTERLY', 'SEMI_ANNUAL', 'ANNUAL', 'ONE_TIME', 'CUSTOM'])
+const KNOWN_INSTALLMENT_STATUSES = new Set(['PENDING', 'DUE', 'OVERDUE', 'PAID', 'WAIVED'])
+const KNOWN_PAYMENT_METHODS = new Set(['CASH', 'BANK_TRANSFER', 'CHEQUE', 'ONLINE', 'OTHER'])
+
+interface Props {
+  dealId: string
 }
-
-const fmt = (val: string | number) => formatAmount(val)
-
-function fmtDate(d: string) {
-  return new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
-}
-
-interface Props { dealId: string }
 
 export function DealDetailPanel({ dealId }: Props) {
-  const { data: deal, isLoading } = useDeal(dealId)
+  const t = useTranslations('deals')
+  const tUnits = useTranslations('units')
+  const tPayments = useTranslations('payments')
+  const tInstallments = useTranslations('installments')
+  const tCommon = useTranslations('common')
+  const { locale, formatAmount, formatDate, formatArea, formatNumber, formatPercent } = useFormatters()
+
+  const { data: deal, isLoading, isError, refetch } = useDeal(dealId)
   const updateStage = useUpdateDealStage(dealId)
   const [payInstallmentId, setPayInstallmentId] = useState<string | null>(null)
 
-  if (isLoading) return <div className="h-64 flex items-center justify-center text-zinc-400 text-sm">Loading…</div>
+  if (isLoading) {
+    return (
+      <div className="h-64 rounded-lg border border-border bg-muted animate-pulse" />
+    )
+  }
+
+  if (isError) {
+    return <LoadErrorBanner onRetry={() => void refetch()} />
+  }
+
   if (!deal) return null
 
   const totalPaid = deal.payments.reduce((s, p) => s + Number(p.amount), 0)
   const totalDue = Number(deal.dealValue)
   const paidPct = totalDue > 0 ? Math.min(100, Math.round((totalPaid / totalDue) * 100)) : 0
 
+  const unitTypeLabel = KNOWN_UNIT_TYPES.has(deal.unit.unitType)
+    ? tUnits(`types.${deal.unit.unitType}`)
+    : deal.unit.unitType.replace(/_/g, ' ')
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Summary card */}
-      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-4">
-        <div className="flex items-start justify-between gap-4">
+      <div className="space-y-5 rounded-lg border border-border bg-card p-5">
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-xs text-zinc-500 uppercase tracking-wider">Customer</p>
-            <p className="font-semibold text-zinc-900 dark:text-zinc-100 text-lg">{deal.customer.fullName}</p>
-            <p className="text-sm text-zinc-500">{deal.customer.phone}</p>
+            <p className="text-xs uppercase tracking-wider text-muted-foreground">{t('customer')}</p>
+            <p className="text-lg font-semibold text-foreground">{deal.customer.fullName}</p>
+            <p className="text-sm text-muted-foreground tabular-nums" dir="ltr">{deal.customer.phone}</p>
           </div>
-          <div className="text-right">
-            <p className="text-xs text-zinc-500 uppercase tracking-wider">Deal Value</p>
-            <p className="font-bold text-2xl text-zinc-900 dark:text-zinc-100">{fmt(deal.dealValue)}</p>
+          <div className="text-end tabular-nums">
+            <p className="text-xs uppercase tracking-wider text-muted-foreground">{t('value')}</p>
+            <p className="text-2xl font-semibold text-foreground">
+              {formatAmount(deal.dealValue)}
+            </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 text-sm">
+        <div className="grid grid-cols-1 gap-3 border-t border-border pt-4 text-sm sm:grid-cols-2">
           <div>
-            <p className="text-zinc-500">Unit</p>
-            <p className="font-medium">Unit {deal.unit.unitNumber} — {deal.unit.project.name}</p>
+            <p className="text-xs text-muted-foreground">{t('unit')}</p>
+            <p className="font-medium text-foreground">
+              {t('unitFullLine', { unit: deal.unit.unitNumber, project: deal.unit.project.name })}
+            </p>
           </div>
           <div>
-            <p className="text-zinc-500">Type / Area</p>
-            <p className="font-medium">{deal.unit.unitType} · {deal.unit.area ?? '—'} m²</p>
+            <p className="text-xs text-muted-foreground">{t('typeArea')}</p>
+            <p className="font-medium text-foreground tabular-nums">
+              {unitTypeLabel} · {deal.unit.area ? formatArea(deal.unit.area) : '—'}
+            </p>
           </div>
           {deal.agent && (
             <div>
-              <p className="text-zinc-500 mb-1">Agent</p>
+              <p className="mb-1 text-xs text-muted-foreground">{t('agent')}</p>
               <AgentAvatar agent={deal.agent} size="sm" />
             </div>
           )}
           <div>
-            <p className="text-zinc-500">Created</p>
-            <p className="font-medium">{fmtDate(deal.createdAt)}</p>
+            <p className="text-xs text-muted-foreground">{tCommon('createdAt')}</p>
+            <p className="font-medium text-foreground tabular-nums">{formatDate(deal.createdAt)}</p>
           </div>
         </div>
 
         {/* Pipeline stage selector */}
-        <div>
-          <p className="text-xs text-zinc-500 uppercase tracking-wider mb-2">Pipeline Stage</p>
+        <div className="border-t border-border pt-4">
+          <p className="mb-2 text-xs uppercase tracking-wider text-muted-foreground">{t('pipelineStage')}</p>
           <div className="flex flex-wrap gap-1.5">
-            {PIPELINE_STAGES.map(stage => (
+            {PIPELINE_STAGES.map((stage) => (
               <button
+                type="button"
                 key={stage}
                 disabled={updateStage.isPending}
                 onClick={() => updateStage.mutate(stage)}
-                className={`rounded-sm border px-2.5 py-1 text-xs font-medium transition-colors ${
+                className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
                   deal.pipelineStage === stage
                     ? 'border-primary bg-primary text-primary-foreground'
                     : 'border-border bg-muted text-muted-foreground hover:bg-secondary hover:text-secondary-foreground'
                 }`}
               >
-                {getPipelineStageLabel(stage)}
+                {getPipelineStageLabel(stage, locale)}
               </button>
             ))}
           </div>
         </div>
 
         {/* Payment progress bar */}
-        <div>
-          <div className="flex justify-between text-xs text-zinc-500 mb-1">
-            <span>Payment progress</span>
-            <span>{fmt(totalPaid)} / {fmt(totalDue)} ({paidPct}%)</span>
+        <div className="border-t border-border pt-4">
+          <div className="mb-1.5 flex justify-between text-xs text-muted-foreground tabular-nums">
+            <span>{t('paymentProgress')}</span>
+            <span className="font-medium text-foreground">
+              {formatAmount(totalPaid)} / {formatAmount(totalDue)} ({formatPercent(paidPct, { maximumFractionDigits: 0 })})
+            </span>
           </div>
-          <div className="h-2 rounded-full bg-zinc-100 dark:bg-zinc-700 overflow-hidden">
+          <div className="h-2 overflow-hidden rounded-full bg-muted">
             <div
-              className="h-full rounded-full bg-emerald-500 transition-all"
+              className="h-full rounded-full bg-success transition-all"
               style={{ width: `${paidPct}%` }}
             />
           </div>
@@ -129,101 +165,142 @@ export function DealDetailPanel({ dealId }: Props) {
 
       {/* Payment Plan */}
       {deal.paymentPlan && (
-        <Section title="Payment Plan" icon={<BadgeDollarSign className="h-4 w-4" />}>
-          <div className="grid grid-cols-3 gap-3 text-sm">
-            <Kv label="Total" value={fmt(deal.paymentPlan.totalAmount)} />
-            <Kv label="Down Payment" value={`${fmt(deal.paymentPlan.downPayment)} (${Number(deal.paymentPlan.downPaymentPct).toFixed(1)}%)`} />
-            <Kv label="Installments" value={`${deal.paymentPlan.installmentCount}x ${deal.paymentPlan.frequency}`} />
+        <Section title={t('paymentPlan')} icon={<BadgeDollarSign className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}>
+          <div className="grid grid-cols-1 gap-3 text-sm tabular-nums sm:grid-cols-3">
+            <Kv label={t('total')} value={formatAmount(deal.paymentPlan.totalAmount)} />
+            <Kv
+              label={t('downPayment')}
+              value={`${formatAmount(deal.paymentPlan.downPayment)} (${formatPercent(deal.paymentPlan.downPaymentPct, { maximumFractionDigits: 1 })})`}
+            />
+            <Kv
+              label={t('installmentsLabel')}
+              value={t('installmentsSummary', {
+                count: formatNumber(deal.paymentPlan.installmentCount),
+                frequency: KNOWN_FREQUENCIES.has(deal.paymentPlan.frequency)
+                  ? t(`frequencies.${deal.paymentPlan.frequency}`)
+                  : deal.paymentPlan.frequency,
+              })}
+            />
           </div>
         </Section>
       )}
 
       {/* Installments */}
       {deal.installments.length > 0 && (
-        <Section title="Installments" icon={<Clock className="h-4 w-4" />}>
-          <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 overflow-hidden">
-            <table className="w-full text-sm">
-              <thead className="bg-zinc-50 dark:bg-zinc-800/60">
-                <tr>
-                  {['#', 'Due Date', 'Amount', 'Status', ''].map(h => (
-                    <th key={h} className="px-3 py-2 text-left text-xs font-medium text-zinc-500">{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
-                {deal.installments.map(inst => (
+        <Section title={t('installmentsTitle')} icon={<Clock className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}>
+          <DataTableCard>
+            <DataTableHead>
+              <tr>
+                <DataTableHeaderCell>{t('installmentNumber')}</DataTableHeaderCell>
+                <DataTableHeaderCell>{t('dueDate')}</DataTableHeaderCell>
+                <DataTableHeaderCell align="end">{t('amount')}</DataTableHeaderCell>
+                <DataTableHeaderCell>{t('status')}</DataTableHeaderCell>
+                <DataTableHeaderCell align="end">
+                  <span className="sr-only">{tCommon('actions')}</span>
+                </DataTableHeaderCell>
+              </tr>
+            </DataTableHead>
+            <DataTableBody>
+              {deal.installments.map((inst) => {
+                const statusLabel = KNOWN_INSTALLMENT_STATUSES.has(inst.status)
+                  ? tInstallments(`statuses.${inst.status}`)
+                  : inst.status
+                return (
                   <tr key={inst.id} className={`${INSTALLMENT_ROW[inst.status]} transition-colors`}>
-                    <td className="px-3 py-2 text-zinc-500">{inst.installmentNumber}</td>
-                    <td className="px-3 py-2">
-                      {fmtDate(inst.dueDate)}
+                    <td className="px-4 py-2.5 text-muted-foreground tabular-nums">
+                      {formatNumber(inst.installmentNumber)}
                     </td>
-                    <td className="px-3 py-2 font-medium">{fmt(inst.amount)}</td>
-                    <td className="px-3 py-2">
-                      <span className="flex items-center gap-1">
+                    <td className="px-4 py-2.5 text-foreground tabular-nums">
+                      {formatDate(inst.dueDate)}
+                    </td>
+                    <td className="px-4 py-2.5 text-end font-medium text-foreground tabular-nums">
+                      {formatAmount(inst.amount)}
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <span className="inline-flex items-center gap-1.5 text-xs text-foreground">
                         {INSTALLMENT_ICONS[inst.status]}
-                        <span className="text-xs">{inst.status}</span>
+                        {statusLabel}
                       </span>
                     </td>
-                    <td className="px-3 py-2 text-right">
+                    <td className="px-4 py-2.5 text-end">
                       {inst.status !== 'PAID' && inst.status !== 'WAIVED' && (
                         <button
+                          type="button"
                           onClick={() => setPayInstallmentId(inst.id)}
-                          className="text-xs text-indigo-600 hover:text-indigo-800 font-medium"
+                          className="text-xs font-medium text-primary hover:underline"
                         >
-                          Pay
+                          {t('pay')}
                         </button>
                       )}
                     </td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                )
+              })}
+            </DataTableBody>
+          </DataTableCard>
         </Section>
       )}
 
       {/* Payment history */}
       {deal.payments.length > 0 && (
-        <Section title="Payment History" icon={<CreditCard className="h-4 w-4" />}>
+        <Section title={t('paymentHistory')} icon={<CreditCard className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}>
           <div className="space-y-2">
-            {deal.payments.map(p => (
-              <div key={p.id} className="flex items-center justify-between rounded-lg border border-zinc-200 dark:border-zinc-800 px-4 py-3 text-sm">
-                <div>
-                  <p className="font-medium text-zinc-900 dark:text-zinc-100">{fmt(p.amount)}</p>
-                  <p className="text-xs text-zinc-500">{p.method} · {fmtDate(p.paidAt)}</p>
+            {deal.payments.map((p) => {
+              const methodLabel = KNOWN_PAYMENT_METHODS.has(p.method)
+                ? tPayments(`methods.${p.method}`)
+                : p.method
+              return (
+                <div
+                  key={p.id}
+                  className="flex items-center justify-between rounded-md border border-border px-4 py-3 text-sm"
+                >
+                  <div>
+                    <p className="font-medium text-foreground tabular-nums">
+                      {formatAmount(p.amount)}
+                    </p>
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                      {methodLabel} · {formatDate(p.paidAt)}
+                    </p>
+                  </div>
+                  {p.receiptUrl && (
+                    <a
+                      href={p.receiptUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-xs font-medium text-primary hover:underline"
+                    >
+                      {t('receipt')}
+                    </a>
+                  )}
                 </div>
-                {p.receiptUrl && (
-                  <a href={p.receiptUrl} target="_blank" rel="noreferrer" className="text-xs text-indigo-600 hover:underline">
-                    Receipt
-                  </a>
-                )}
-              </div>
-            ))}
+              )
+            })}
           </div>
         </Section>
       )}
 
       {/* Commission */}
       {deal.commission && (
-        <Section title="Commission" icon={<BadgeDollarSign className="h-4 w-4" />}>
-          <div className="flex items-center justify-between">
-            <div className="space-y-1 text-sm">
-              <div className="flex gap-8">
-                <Kv label="Agent" value={`${fmt(deal.commission.agentAmount)} (${Number(deal.commission.agentRate).toFixed(1)}%)`} />
-                {deal.commission.managerAmount && (
-                  <Kv label="Manager" value={`${fmt(deal.commission.managerAmount)} (${Number(deal.commission.managerRate).toFixed(1)}%)`} />
-                )}
-                <Kv label="Total" value={fmt(deal.commission.totalAmount)} />
-              </div>
+        <Section title={t('commissionTitle')} icon={<BadgeDollarSign className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}>
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap gap-8 text-sm tabular-nums">
+              <Kv
+                label={t('agent')}
+                value={`${formatAmount(deal.commission.agentAmount)} (${formatPercent(deal.commission.agentRate, { maximumFractionDigits: 1 })})`}
+              />
+              {deal.commission.managerAmount && (
+                <Kv
+                  label={t('manager')}
+                  value={`${formatAmount(deal.commission.managerAmount)} (${formatPercent(deal.commission.managerRate, { maximumFractionDigits: 1 })})`}
+                />
+              )}
+              <Kv label={t('total')} value={formatAmount(deal.commission.totalAmount)} />
             </div>
-            <span className={`rounded-full px-3 py-1 text-xs font-medium ${COMMISSION_COLORS[deal.commission.status]}`}>
-              {deal.commission.status}
-            </span>
+            <StatusBadge value={deal.commission.status} />
           </div>
         </Section>
       )}
 
-      {/* Record payment dialog */}
       {payInstallmentId && (
         <RecordPaymentDialog
           dealId={dealId}
@@ -237,9 +314,10 @@ export function DealDetailPanel({ dealId }: Props) {
 
 function Section({ title, icon, children }: { title: string; icon: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-3">
-      <h3 className="flex items-center gap-2 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-        {icon}{title}
+    <div className="space-y-3 rounded-lg border border-border bg-card p-5">
+      <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+        {icon}
+        {title}
       </h3>
       {children}
     </div>
@@ -249,8 +327,8 @@ function Section({ title, icon, children }: { title: string; icon: React.ReactNo
 function Kv({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-zinc-500 text-xs">{label}</p>
-      <p className="font-medium text-zinc-900 dark:text-zinc-100">{value}</p>
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="font-medium text-foreground">{value}</p>
     </div>
   )
 }

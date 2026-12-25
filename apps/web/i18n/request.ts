@@ -1,9 +1,10 @@
 import { getRequestConfig } from 'next-intl/server'
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import {
   defaultLocale,
   getIntlMessageFallback,
   handleIntlError,
+  isSupportedLocale,
   locales,
   resolveLocale,
   type Locale,
@@ -12,8 +13,10 @@ import {
 export { defaultLocale, locales, type Locale }
 
 export default getRequestConfig(async () => {
-  const cookieStore = cookies()
-  const rawLocale = cookieStore.get('locale')?.value
+  const headerLocale = headers().get('x-ablaj-locale')
+  const rawLocale = isSupportedLocale(headerLocale)
+    ? headerLocale
+    : cookies().get('locale')?.value
   const locale = resolveLocale(rawLocale)
 
   return {

@@ -1,9 +1,18 @@
 'use client'
-import { useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { X, Calendar } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useCreateViewing } from '@/lib/hooks/use-viewings'
-import { getLocaleDirection } from '@/i18n/config'
+import { useLeads } from '@/lib/hooks/use-leads'
+import { useUnits } from '@/lib/hooks/use-units'
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
+import { SearchableSelect } from '@/components/shared/searchable-select'
 
 interface Props {
   open: boolean
@@ -13,24 +22,64 @@ interface Props {
   prefillUnitId?: string
 }
 
-export function ViewingScheduleDialog({ open, onClose, prefillLeadId, prefillCustomerId, prefillUnitId }: Props) {
+const inputCls =
+  'h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+const labelCls = 'mb-1 block text-xs font-medium text-muted-foreground'
+
+export function ViewingScheduleDialog({
+  open,
+  onClose,
+  prefillLeadId,
+  prefillCustomerId,
+  prefillUnitId,
+}: Props) {
   const t = useTranslations('viewings')
   const tCommon = useTranslations('common')
-  const tDialogs = useTranslations('dialogs')
-  const locale = useLocale()
-  const dir = getLocaleDirection(locale)
-
   const create = useCreateViewing()
+  const { data: leadsData, isLoading: leadsLoading } = useLeads({ limit: 100 })
+  const { data: unitsData, isLoading: unitsLoading } = useUnits({ limit: 100 })
+
   const [form, setForm] = useState({
     leadId: prefillLeadId ?? '',
     customerId: prefillCustomerId ?? '',
     unitId: prefillUnitId ?? '',
-    agentId: '',
     scheduledAt: '',
     location: '',
     notes: '',
   })
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (open) {
+      setError('')
+      setForm({
+        leadId: prefillLeadId ?? '',
+        customerId: prefillCustomerId ?? '',
+        unitId: prefillUnitId ?? '',
+        scheduledAt: '',
+        location: '',
+        notes: '',
+      })
+    }
+  }, [open, prefillLeadId, prefillCustomerId, prefillUnitId])
+
+  const leadOptions = useMemo(
+    () =>
+      (leadsData?.data ?? []).map((l) => ({
+        value: l.id,
+        label: l.fullName,
+        subtitle: l.phone ?? l.email ?? undefined,
+      })),
+    [leadsData],
+  )
+  const unitOptions = useMemo(
+    () =>
+      (unitsData?.data ?? []).map((u) => ({
+        value: u.id,
+        label: `${u.unitNumber}${u.project?.name ? ` · ${u.project.name}` : ''}`,
+      })),
+    [unitsData],
+  )
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -44,7 +93,6 @@ export function ViewingScheduleDialog({ open, onClose, prefillLeadId, prefillCus
         ...(form.leadId ? { leadId: form.leadId } : {}),
         ...(form.customerId ? { customerId: form.customerId } : {}),
         ...(form.unitId ? { unitId: form.unitId } : {}),
-        ...(form.agentId ? { agentId: form.agentId } : {}),
         scheduledAt: form.scheduledAt,
         ...(form.location ? { location: form.location } : {}),
         ...(form.notes ? { notes: form.notes } : {}),
@@ -55,109 +103,106 @@ export function ViewingScheduleDialog({ open, onClose, prefillLeadId, prefillCus
     }
   }
 
-  if (!open) return null
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-      <div
-        dir={dir}
-        role="dialog"
-        aria-modal="true"
-        className="w-full max-w-md rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-xl text-start"
-      >
-        <div className="flex items-center justify-between p-5 border-b border-zinc-100 dark:border-zinc-800">
-          <div className="flex items-center gap-2">
-            <Calendar className="h-5 w-5 text-indigo-500" />
-            <h2 className="font-semibold text-zinc-900 dark:text-zinc-100">{t('schedule')}</h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={tDialogs('closeDialog')}
-            className="p-1.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
-          >
-            <X className="h-4 w-4 text-zinc-500" />
-          </button>
-        </div>
+    <Dialog open={open} onOpenChange={(next) => { if (!next) onClose() }}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>{t('schedule')}</DialogTitle>
+        </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="p-5 space-y-4">
+        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           {!prefillLeadId && !prefillCustomerId && (
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-zinc-500">
-                {t('fields.leadId')} <span className="text-zinc-400">{t('fields.leadIdHint')}</span>
+            <div>
+              <label className={labelCls}>
+                {t('fields.leadId')} <span className="font-normal">({t('fields.leadIdHint')})</span>
               </label>
-              <input
-                dir="ltr"
+              <SearchableSelect
+                options={leadOptions}
                 value={form.leadId}
-                onChange={(e) => setForm((f) => ({ ...f, leadId: e.target.value }))}
-                placeholder={t('fields.leadIdPlaceholder')}
-                className="w-full h-9 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 text-sm"
+                onChange={(val) => setForm((f) => ({ ...f, leadId: val }))}
+                placeholder={t('fields.selectLead')}
+                searchPlaceholder={tCommon('searchOptions')}
+                emptyLabel={tCommon('noMatches')}
+                clearLabel={tCommon('clearSelection')}
+                loading={leadsLoading}
+                loadingLabel={tCommon('loading')}
+                allowClear
               />
             </div>
           )}
+
           {!prefillUnitId && (
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-zinc-500">{t('fields.unitId')}</label>
-              <input
-                dir="ltr"
+            <div>
+              <label className={labelCls}>{t('fields.unitId')}</label>
+              <SearchableSelect
+                options={unitOptions}
                 value={form.unitId}
-                onChange={(e) => setForm((f) => ({ ...f, unitId: e.target.value }))}
-                placeholder={t('fields.unitIdPlaceholder')}
-                className="w-full h-9 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 text-sm"
+                onChange={(val) => setForm((f) => ({ ...f, unitId: val }))}
+                placeholder={t('fields.selectUnit')}
+                searchPlaceholder={tCommon('searchOptions')}
+                emptyLabel={tCommon('noMatches')}
+                clearLabel={tCommon('clearSelection')}
+                loading={unitsLoading}
+                loadingLabel={tCommon('loading')}
+                allowClear
               />
             </div>
           )}
-          <div className="space-y-1">
-            <label className="text-xs font-medium text-zinc-500">
-              {t('scheduledAt')} <span className="text-red-400">*</span>
+
+          <div>
+            <label htmlFor="viewing-scheduledAt" className={labelCls}>
+              {t('scheduledAt')} *
             </label>
             <input
+              id="viewing-scheduledAt"
               type="datetime-local"
               dir="ltr"
               value={form.scheduledAt}
               onChange={(e) => setForm((f) => ({ ...f, scheduledAt: e.target.value }))}
               required
-              className="w-full h-9 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 text-sm"
+              className={`${inputCls} tabular-nums`}
             />
           </div>
-          <div className="space-y-1">
-            <label className="text-xs font-medium text-zinc-500">{t('location')}</label>
+
+          <div>
+            <label htmlFor="viewing-location" className={labelCls}>{t('location')}</label>
             <input
+              id="viewing-location"
               value={form.location}
               onChange={(e) => setForm((f) => ({ ...f, location: e.target.value }))}
               placeholder={t('fields.locationPlaceholder')}
-              className="w-full h-9 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 text-sm"
+              className={inputCls}
             />
           </div>
-          <div className="space-y-1">
-            <label className="text-xs font-medium text-zinc-500">{t('fields.notes')}</label>
+
+          <div>
+            <label htmlFor="viewing-notes" className={labelCls}>{t('fields.notes')}</label>
             <textarea
+              id="viewing-notes"
               value={form.notes}
               onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
               rows={2}
               placeholder={t('fields.notesPlaceholder')}
-              className="w-full rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm resize-none"
+              className="w-full resize-none rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           </div>
-          {error && <p className="text-xs text-red-500">{error}</p>}
-          <div className="flex justify-end gap-2 pt-1">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 rounded-lg text-sm text-zinc-600 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
-            >
+
+          {error && (
+            <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+              {error}
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
               {tCommon('cancel')}
-            </button>
-            <button
-              type="submit"
-              disabled={create.isPending}
-              className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors disabled:opacity-50"
-            >
+            </Button>
+            <Button type="submit" disabled={create.isPending}>
               {create.isPending ? t('scheduling') : t('scheduleSubmit')}
-            </button>
-          </div>
+            </Button>
+          </DialogFooter>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }

@@ -56,6 +56,7 @@
     "customers": "Customers",
     "pipeline": "Pipeline",
     "propertyMatching": "Property Matching",
+    "marketplaceListings": "Marketplace Listings",
     "projects": "Projects",
     "buildings": "Buildings",
     "units": "Units",
@@ -74,6 +75,7 @@
     "reports": "Reports",
     "analytics": "Analytics",
     "team": "Team",
+    "account": "Buyer Portal",
     "settings": "Settings",
     "admin": "Admin",
     "groups": {
@@ -156,7 +158,11 @@
     "required": "Required",
     "optional": "Optional",
     "noResults": "No matching results",
-    "loadingMore": "Loading more…"
+    "loadingMore": "Loading more…",
+    "selectPlaceholder": "Select an option…",
+    "searchOptions": "Search…",
+    "noMatches": "No matching results",
+    "clearSelection": "Clear selection"
   },
   "validation": {
     "required": "This field is required",
@@ -434,6 +440,32 @@
       "location": "Location",
       "agent": "Agent",
       "since": "Since"
+    },
+    "newCustomer": "New Customer",
+    "editCustomer": "Edit Customer",
+    "createCustomer": "Create Customer",
+    "saveCustomer": "Save Changes",
+    "fields": {
+      "fullName": "Full Name",
+      "fullNamePlaceholder": "e.g. Tariq Al-Mansoor",
+      "phone": "Phone",
+      "phonePlaceholder": "+971 50 123 4567",
+      "whatsapp": "WhatsApp",
+      "email": "Email",
+      "emailPlaceholder": "customer@example.com",
+      "nationality": "Nationality",
+      "country": "Country",
+      "city": "City",
+      "address": "Address",
+      "idNumber": "ID / Passport Number",
+      "budgetMin": "Min Budget",
+      "budgetMax": "Max Budget",
+      "preferredLocation": "Preferred Location",
+      "notes": "Notes"
+    },
+    "errors": {
+      "nameRequired": "Full name is required",
+      "saveFailed": "Could not save customer. Please try again."
     }
   },
   "pipeline": {
@@ -444,13 +476,37 @@
     "summary": "{count, plural, one {# deal} other {# deals}} · {amount} total value",
     "dealsCount": "{count, plural, one {# deal} other {# deals}}",
     "unitLine": "Unit {unit} · {project}",
-    "unrecognizedWarning": "{count, plural, one {# deal returned an unrecognized pipeline stage and could not be mapped safely.} other {# deals returned an unrecognized pipeline stage and could not be mapped safely.}}"
+    "unrecognizedWarning": "{count, plural, one {# deal returned an unrecognized pipeline stage and could not be mapped safely.} other {# deals returned an unrecognized pipeline stage and could not be mapped safely.}}",
+    "moveToStage": "Move to stage",
+    "moveDealAria": "Move {name} to another stage",
+    "moving": "Updating…",
+    "moveError": "Could not update deal stage. Please try again.",
+    "emptyTitle": "No deals in pipeline",
+    "emptyDesc": "Deals appear here once created from qualified leads or reservations."
   },
   "projects": {
     "title": "Projects",
+    "detailTitle": "Project",
     "newProject": "New Project",
     "noProjects": "No projects yet",
-    "noProjectsDesc": "Add your first project to start tracking units.",
+    "noProjectsDesc": "Add your first real estate project to start tracking units and availability.",
+    "notFound": "Failed to load project",
+    "backToProjects": "Projects",
+    "countSummary": "{count, plural, one {# project} other {# projects}}",
+    "searchPlaceholder": "Search projects…",
+    "allStatuses": "All Statuses",
+    "byDeveloper": "by {name}",
+    "expectedCompletion": "Expected {date}",
+    "buildingsUnitsCount": "{buildings} buildings · {units} units",
+    "floorsCount": "{count, plural, one {# floor} other {# floors}}",
+    "noFloorData": "No floor data available.",
+    "noBuildingsYet": "No buildings added yet.",
+    "fromPrice": "From {amount}",
+    "availableCount": "{count} available",
+    "totalCount": "{count} total",
+    "legendAvailable": "Available",
+    "legendReserved": "Reserved",
+    "legendSold": "Sold",
     "availabilityMap": "Availability Map",
     "units": "Units",
     "buildings": "Buildings",
@@ -459,26 +515,109 @@
     "status": "Status",
     "completion": "Completion",
     "startingPrice": "Starting Price",
-    "amenities": "Amenities"
+    "amenities": "Amenities",
+    "statuses": {
+      "PLANNING": "Planning",
+      "UNDER_CONSTRUCTION": "Under Construction",
+      "READY": "Ready",
+      "COMPLETED": "Completed",
+      "ON_HOLD": "On Hold"
+    },
+    "createProject": "Create Project",
+    "creating": "Creating…",
+    "propertyTypes": {
+      "RESIDENTIAL": "Residential",
+      "COMMERCIAL": "Commercial",
+      "ADMINISTRATIVE": "Administrative",
+      "RETAIL": "Retail",
+      "LAND": "Land",
+      "OTHER": "Other"
+    },
+    "fields": {
+      "name": "Project Name",
+      "namePlaceholder": "e.g. Al-Noor Residences",
+      "developer": "Developer",
+      "developerPlaceholder": "e.g. Al-Noor Developments",
+      "propertyType": "Property Type",
+      "status": "Status",
+      "country": "Country",
+      "city": "City",
+      "district": "District",
+      "address": "Address",
+      "startingPrice": "Starting Price",
+      "completionDate": "Expected Completion",
+      "description": "Description"
+    },
+    "errors": {
+      "nameRequired": "Project name is required",
+      "createFailed": "Could not create project. Please try again."
+    }
+  },
+  "buildings": {
+    "title": "Buildings",
+    "newBuilding": "New Building",
+    "countSummary": "{count, plural, one {# building} other {# buildings}}",
+    "searchPlaceholder": "Search…",
+    "allProjects": "All Projects",
+    "noBuildings": "No buildings yet",
+    "noBuildingsDesc": "Add buildings to your projects to manage units by floor.",
+    "floors": "Floors",
+    "deleteConfirm": "Delete this building?",
+    "deleteDesc": "This action cannot be undone.",
+    "createSubmit": "Create Building",
+    "creating": "Creating…",
+    "fields": {
+      "project": "Project",
+      "selectProject": "Select project…",
+      "name": "Name",
+      "namePlaceholder": "Tower A, Block 1…",
+      "floors": "Floors",
+      "description": "Description"
+    },
+    "errors": {
+      "projectRequired": "Select a project",
+      "nameRequired": "Building name is required",
+      "createFailed": "Failed to create building"
+    }
   },
   "units": {
     "title": "Units",
+    "detailTitle": "Unit",
+    "subtitle": "All units across all projects",
     "newUnit": "New Unit",
     "noUnits": "No units found",
     "noUnitsDesc": "Adjust filters or add units to this project.",
+    "notFound": "Unit not found",
+    "backToUnits": "Units",
+    "unitTitle": "Unit {number}",
+    "searchPlaceholder": "Search unit number…",
+    "allStatuses": "All Statuses",
+    "allTypes": "All Types",
+    "anyBeds": "Any Beds",
+    "studio": "Studio",
+    "bedroomsCount": "{count} BR",
     "unitNumber": "Unit",
     "type": "Type",
     "floor": "Floor",
+    "floorLabel": "Floor {number}",
     "bedrooms": "Beds",
     "bathrooms": "Baths",
     "area": "Area (m²)",
+    "areaLabel": "Area",
+    "builtUpArea": "Built-up Area",
+    "building": "Building",
     "price": "Price",
     "status": "Status",
     "pricePerMeter": "Price/m²",
+    "pricePerSqm": "{amount} / m²",
     "finishing": "Finishing",
     "view": "View",
     "parking": "Parking",
     "deliveryDate": "Delivery",
+    "viewDeal": "View Deal #{number}",
+    "reservedBanner": "Unit is reserved",
+    "reservationExpires": "Reservation expires {date}",
+    "viewReservation": "View reservation",
     "statuses": {
       "AVAILABLE": "Available",
       "ON_HOLD": "On Hold",
@@ -487,6 +626,113 @@
       "SOLD": "Sold",
       "RENTED": "Rented",
       "UNAVAILABLE": "Unavailable"
+    },
+    "types": {
+      "APARTMENT": "Apartment",
+      "VILLA": "Villa",
+      "TOWNHOUSE": "Townhouse",
+      "DUPLEX": "Duplex",
+      "PENTHOUSE": "Penthouse",
+      "STUDIO": "Studio",
+      "OFFICE": "Office",
+      "SHOP": "Shop",
+      "WAREHOUSE": "Warehouse",
+      "LAND_PLOT": "Land Plot",
+      "OTHER": "Other"
+    },
+    "finishings": {
+      "UNFINISHED": "Unfinished",
+      "SEMI_FINISHED": "Semi-Finished",
+      "FULLY_FINISHED": "Fully Finished",
+      "FURNISHED": "Furnished",
+      "SUPER_LUX": "Super Lux"
+    },
+    "editUnit": "Edit Unit",
+    "createUnit": "Create Unit",
+    "saveUnit": "Save Changes",
+    "saving": "Saving…",
+    "fields": {
+      "project": "Project",
+      "selectProject": "Select a project",
+      "unitNumber": "Unit Number",
+      "unitNumberPlaceholder": "e.g. A-402",
+      "unitType": "Unit Type",
+      "finishing": "Finishing",
+      "status": "Status",
+      "price": "Price",
+      "area": "Area (m²)",
+      "bedrooms": "Bedrooms",
+      "bathrooms": "Bathrooms",
+      "parking": "Parking Spaces",
+      "view": "View",
+      "orientation": "Orientation",
+      "notes": "Notes"
+    },
+    "errors": {
+      "projectRequired": "Please select a project",
+      "unitNumberRequired": "Unit number is required",
+      "priceRequired": "Enter a valid price greater than 0",
+      "saveFailed": "Could not save unit. Please try again."
+    }
+  },
+  "propertyMatching": {
+    "title": "Property Matching",
+    "subtitle": "Score and match available units to lead or customer criteria",
+    "runMatch": "Run Match",
+    "closeForm": "Close",
+    "allStatuses": "All Statuses",
+    "noRequests": "No match requests yet",
+    "noRequestsDesc": "Run your first property match to find units that fit a lead's criteria.",
+    "noMatchingUnits": "No matching units found for this criteria.",
+    "unknownSubject": "Unknown",
+    "matchesSummary": "{date} · {matches} matches · {shortlisted} shortlisted",
+    "budgetMaxChip": "Budget: {amount} max",
+    "bedroomsCount": "{count} BR",
+    "hideReasons": "Hide reasons",
+    "reasonsCount": "{count, plural, one {# match reason} other {# match reasons}}",
+    "addShortlist": "Add to shortlist",
+    "removeShortlist": "Remove from shortlist",
+    "panelTitle": "Run Property Match",
+    "anyOption": "Any",
+    "findMatches": "Find Matches",
+    "matching": "Matching…",
+    "steps": {
+      "step1Title": "Enter criteria",
+      "step1Desc": "Provide budget, type, area, location",
+      "step2Title": "Score units",
+      "step2Desc": "Engine scores all available inventory",
+      "step3Title": "Review results",
+      "step3Desc": "Top 20 matches ranked by score",
+      "step4Title": "Shortlist",
+      "step4Desc": "Star the best fits to share with customer"
+    },
+    "fields": {
+      "leadId": "Lead ID",
+      "customerId": "Customer ID",
+      "idPlaceholder": "cld...",
+      "propertyType": "Property Type",
+      "budgetMin": "Budget Min",
+      "budgetMax": "Budget Max",
+      "bedrooms": "Bedrooms",
+      "areaMin": "Area Min (m²)",
+      "areaMax": "Area Max (m²)",
+      "location": "Location",
+      "locationPlaceholder": "e.g. Downtown",
+      "purpose": "Purpose",
+      "financing": "Financing",
+      "notes": "Notes",
+      "selectLead": "Select a lead",
+      "selectCustomer": "Select a customer"
+    },
+    "errors": {
+      "subjectRequired": "Provide either a Lead ID or Customer ID",
+      "matchFailed": "Failed to run property match"
+    },
+    "statuses": {
+      "PENDING": "Pending",
+      "IN_PROGRESS": "In Progress",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled"
     }
   },
   "viewings": {
@@ -521,7 +767,9 @@
       "unitIdPlaceholder": "unit_xxx",
       "locationPlaceholder": "e.g. Tower A, Unit 201",
       "notes": "Notes",
-      "notesPlaceholder": "Client preferences, access instructions…"
+      "notesPlaceholder": "Client preferences, access instructions…",
+      "selectLead": "Select a lead (optional)",
+      "selectUnit": "Select a unit (optional)"
     },
     "statuses": {
       "SCHEDULED": "Scheduled",
@@ -537,30 +785,119 @@
     "newOffer": "New Offer",
     "noOffers": "No offers",
     "noOffersDesc": "Create an offer for a unit to get started.",
+    "allStatuses": "All Statuses",
+    "client": "Client",
+    "unit": "Unit",
+    "unitLine": "Unit {unit}",
     "originalPrice": "Original Price",
     "offeredPrice": "Offered Price",
     "discount": "Discount",
     "expires": "Expires",
     "accept": "Accept",
-    "reject": "Reject"
+    "reject": "Reject",
+    "statuses": {
+      "DRAFT": "Draft",
+      "SENT": "Sent",
+      "ACCEPTED": "Accepted",
+      "REJECTED": "Rejected",
+      "EXPIRED": "Expired",
+      "WITHDRAWN": "Withdrawn"
+    },
+    "createOffer": "Create Offer",
+    "creating": "Creating…",
+    "subtitle": "Create, review, and track client purchase offers.",
+    "fields": {
+      "clientType": "Client Type",
+      "lead": "Lead",
+      "customer": "Customer",
+      "selectLead": "Select a lead",
+      "selectCustomer": "Select a customer",
+      "unit": "Unit",
+      "selectUnit": "Select a unit",
+      "offeredPrice": "Offered Price",
+      "downPayment": "Down Payment",
+      "installmentCount": "Installments",
+      "expiresAt": "Expiry Date",
+      "paymentNotes": "Payment Terms",
+      "notes": "Notes"
+    },
+    "errors": {
+      "clientRequired": "Please select a lead or customer",
+      "unitRequired": "Please select a unit",
+      "priceRequired": "Enter a valid offered price",
+      "createFailed": "Could not create offer. Please try again."
+    }
   },
   "reservations": {
     "title": "Reservations",
     "noReservations": "No reservations",
     "noReservationsDesc": "Reserve a unit to see it here.",
+    "allStatuses": "All Statuses",
+    "unitLine": "Unit {unit} · {project}",
     "deposit": "Deposit",
+    "depositLabel": "Deposit: {amount}",
     "expires": "Expiry",
+    "noExpiry": "No expiry",
+    "expired": "Expired",
+    "daysLeftShort": "{days}d left",
+    "daysLeft": "{days, plural, one {# day left} other {# days left}}",
     "cancel": "Cancel Reservation",
-    "cancelConfirm": "Cancel this reservation?",
-    "cancelDesc": "The unit will return to Available status."
+    "cancelAction": "Cancel",
+    "cancelConfirm": "Cancel Reservation?",
+    "cancelDesc": "The unit will return to Available status. This action cannot be undone.",
+    "statuses": {
+      "ACTIVE": "Active",
+      "EXPIRED": "Expired",
+      "CANCELLED": "Cancelled",
+      "CONVERTED": "Converted"
+    }
   },
   "deals": {
     "title": "Deals",
+    "detailTitle": "Deal Detail",
+    "subtitle": "Track active deals, stages, and payment progress",
     "deal": "Deal",
+    "dealTitle": "Deal — {name}",
+    "unitLine": "Unit {unit} · {project}",
+    "unitFullLine": "Unit {unit} — {project}",
     "dealNumber": "Deal #",
     "value": "Deal Value",
     "stage": "Stage",
     "status": "Status",
+    "allStages": "All Stages",
+    "allStatuses": "All Statuses",
+    "searchPlaceholder": "Search customer…",
+    "noDeals": "No deals",
+    "noDealsDesc": "Deals are created from customer reservations.",
+    "view": "View",
+    "customer": "Customer",
+    "unit": "Unit",
+    "agent": "Agent",
+    "typeArea": "Type / Area",
+    "pipelineStage": "Pipeline Stage",
+    "paymentProgress": "Payment progress",
+    "paymentPlan": "Payment Plan",
+    "total": "Total",
+    "downPayment": "Down Payment",
+    "installmentsLabel": "Installments",
+    "installmentsSummary": "{count}x {frequency}",
+    "installmentsTitle": "Installments",
+    "installmentNumber": "#",
+    "dueDate": "Due Date",
+    "amount": "Amount",
+    "pay": "Pay",
+    "paymentHistory": "Payment History",
+    "receipt": "Receipt",
+    "commissionTitle": "Commission",
+    "manager": "Manager",
+    "frequencies": {
+      "MONTHLY": "Monthly",
+      "QUARTERLY": "Quarterly",
+      "SEMI_ANNUAL": "Semi-Annual",
+      "ANNUAL": "Annual",
+      "ONE_TIME": "One-Time",
+      "CUSTOM": "Custom"
+    },
     "stages": {
       "INITIAL_CONTACT": "Initial Contact",
       "NEEDS_ANALYSIS": "Needs Analysis",
@@ -583,30 +920,103 @@
       "ON_HOLD": "On Hold"
     }
   },
+  "contracts": {
+    "title": "Contracts",
+    "subtitle": "Manage sale and rental contracts across all deals",
+    "newContract": "New Contract",
+    "noContracts": "No contracts yet",
+    "noContractsDesc": "Create a contract from a deal to get started.",
+    "allStatuses": "All Statuses",
+    "allTypes": "All Types",
+    "signedAt": "Signed {date}",
+    "deleteConfirm": "Delete contract {number}?",
+    "deleteDesc": "This action cannot be undone.",
+    "createSubmit": "Create Contract",
+    "creating": "Creating…",
+    "kpis": {
+      "total": "Total Contracts",
+      "active": "Active",
+      "signed": "Signed",
+      "pageValue": "Total Value (page)"
+    },
+    "fields": {
+      "dealId": "Deal ID",
+      "dealIdPlaceholder": "Paste deal ID from the Deals module",
+      "contractType": "Contract Type",
+      "currency": "Currency",
+      "totalValue": "Total Contract Value",
+      "totalValuePlaceholder": "e.g. 2500000",
+      "contractDate": "Contract Date",
+      "handoverDate": "Handover Date",
+      "terms": "Contract Terms",
+      "termsPlaceholder": "Key terms, conditions…",
+      "notes": "Notes",
+      "deal": "Deal",
+      "selectDeal": "Select a deal",
+      "searchDeals": "Search by customer, project, or unit…",
+      "noDealsFound": "No matching deals found"
+    },
+    "types": {
+      "SALE": "Sale",
+      "RENTAL": "Rental",
+      "RESERVATION": "Reservation",
+      "OTHER": "Other"
+    },
+    "statuses": {
+      "DRAFT": "Draft",
+      "SENT": "Sent",
+      "SIGNED": "Signed",
+      "ACTIVE": "Active",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled",
+      "EXPIRED": "Expired"
+    }
+  },
   "payments": {
     "title": "Payments",
+    "subtitle": "All payments recorded across deals",
     "record": "Record Payment",
+    "recording": "Recording…",
     "amount": "Amount",
     "method": "Method",
     "reference": "Reference",
+    "referenceLabel": "Reference / Cheque No.",
     "date": "Payment Date",
+    "notes": "Notes",
     "receipt": "Receipt",
+    "viewReceipt": "View",
+    "allMethods": "All Methods",
+    "fromDateAria": "From date",
+    "toDateAria": "To date",
+    "noPayments": "No payments",
+    "noPaymentsDesc": "Payments recorded against deals appear here.",
+    "deal": "Deal",
+    "customer": "Customer",
     "methods": {
       "CASH": "Cash",
       "BANK_TRANSFER": "Bank Transfer",
       "CHEQUE": "Cheque",
       "ONLINE": "Online",
       "OTHER": "Other"
-    }
+    },
+    "selectDeal": "Select a deal…",
+    "searchDealPlaceholder": "Search by customer or unit…",
+    "noDealsFound": "No matching deals found"
   },
   "installments": {
     "title": "Installments",
+    "subtitle": "Installment schedule across all deals — overdue highlighted in red",
     "number": "#",
+    "deal": "Deal",
     "dueDate": "Due Date",
     "amount": "Amount",
     "paidAmount": "Paid Amount",
     "markPaid": "Mark Paid",
     "overdueOnly": "Overdue only",
+    "allStatuses": "All Statuses",
+    "noInstallments": "No installments",
+    "noInstallmentsDesc": "Installment schedules appear here once payment plans are created.",
+    "daysOverdue": "({days}d overdue)",
     "statuses": {
       "PENDING": "Pending",
       "DUE": "Due",
@@ -617,12 +1027,23 @@
   },
   "commissions": {
     "title": "Commissions",
+    "subtitle": "Agent and manager commissions — approve and mark as paid",
+    "deal": "Deal",
+    "customer": "Customer",
+    "agent": "Agent",
+    "date": "Date",
     "agentAmount": "Agent Amt",
     "managerAmount": "Manager Amt",
     "total": "Total",
     "approve": "Approve",
     "markPaid": "Mark Paid",
     "bulkApprove": "Approve selected",
+    "bulkApproveCount": "Approve {count} selected",
+    "allStatuses": "All Statuses",
+    "noCommissions": "No commissions",
+    "noCommissionsDesc": "Commission records appear here when deals are created.",
+    "selectAllAria": "Select all pending commissions",
+    "selectRowAria": "Select commission for {name}",
     "statuses": {
       "PENDING": "Pending",
       "APPROVED": "Approved",
@@ -678,24 +1099,45 @@
   },
   "team": {
     "title": "Team",
+    "subtitle": "Manage members, roles, and teams",
     "invite": "Invite Member",
     "members": "Members",
+    "memberCol": "Member",
     "role": "Role",
     "status": "Status",
     "leads": "Leads",
+    "teamCol": "Team",
+    "allRoles": "All Roles",
+    "noMembers": "No members",
+    "noMembersDesc": "Invite your first team member.",
     "deactivate": "Deactivate",
     "deactivateConfirm": "Deactivate member?",
     "deactivateDesc": "They will lose access immediately.",
     "inviteTitle": "Invite Team Member",
     "email": "Email",
+    "emailPlaceholder": "agent@company.com",
     "firstName": "First name",
+    "firstNamePlaceholder": "Ahmed",
     "lastName": "Last name",
+    "lastNamePlaceholder": "Hassan",
+    "sendInvite": "Send Invite",
+    "inviting": "Inviting…",
     "roles": {
       "SUPER_ADMIN": "Super Admin",
       "COMPANY_ADMIN": "Admin",
       "SALES_MANAGER": "Sales Manager",
       "SALES_AGENT": "Agent",
       "MARKETING_MANAGER": "Marketing",
+      "ACCOUNTANT": "Accountant",
+      "PROPERTY_MANAGER": "Property Manager",
+      "VIEWER": "Viewer"
+    },
+    "inviteRoles": {
+      "SUPER_ADMIN": "Super Admin",
+      "COMPANY_ADMIN": "Company Admin",
+      "SALES_MANAGER": "Sales Manager",
+      "SALES_AGENT": "Sales Agent",
+      "MARKETING_MANAGER": "Marketing Manager",
       "ACCOUNTANT": "Accountant",
       "PROPERTY_MANAGER": "Property Manager",
       "VIEWER": "Viewer"
@@ -737,10 +1179,59 @@
     "send": "Send",
     "sending": "Sending…"
   },
+  "marketing": {
+    "title": "Marketing & Campaigns",
+    "subtitle": "Track lead sources and campaign performance",
+    "newCampaign": "New Campaign",
+    "editCampaign": "Edit Campaign",
+    "createCampaign": "Create Campaign",
+    "saveChanges": "Save Changes",
+    "saving": "Saving…",
+    "allSources": "All Sources",
+    "allStatuses": "All Status",
+    "searchPlaceholder": "Search campaigns…",
+    "noCampaigns": "No campaigns yet",
+    "noCampaignsDesc": "Create your first campaign to start tracking lead sources.",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "active": "Active",
+    "inactive": "Inactive",
+    "leadsCount": "{count} leads",
+    "performanceSummary": "{total} leads · {rate} converted",
+    "deleteConfirm": "Delete campaign \"{name}\"?",
+    "deleteDesc": "This action cannot be undone.",
+    "kpis": {
+      "totalCampaigns": "Total Campaigns",
+      "active": "Active",
+      "totalLeads": "Total Leads",
+      "thisPage": "This Page"
+    },
+    "cols": {
+      "campaign": "Campaign",
+      "source": "Source",
+      "budget": "Budget",
+      "dates": "Dates",
+      "performance": "Performance",
+      "status": "Status"
+    },
+    "fields": {
+      "name": "Campaign Name",
+      "namePlaceholder": "e.g. Facebook Summer 2025",
+      "source": "Lead Source",
+      "budget": "Budget",
+      "budgetPlaceholder": "e.g. 50000",
+      "startDate": "Start Date",
+      "endDate": "End Date",
+      "description": "Description",
+      "descriptionPlaceholder": "Campaign objectives, target audience…",
+      "isActive": "Active"
+    }
+  },
   "settings": {
     "title": "Settings",
-    "orgProfile": "Organisation Profile",
-    "name": "Organisation name",
+    "subtitle": "Organization configuration and system preferences",
+    "orgProfile": "Organization Profile",
+    "name": "Organization name",
     "currency": "Currency",
     "timezone": "Timezone",
     "notifications": "Notifications",
@@ -749,9 +1240,24 @@
     "save": "Save Changes",
     "saving": "Saving…",
     "scoringRules": "Lead Scoring Rules",
+    "noScoringRules": "No scoring rules defined.",
     "signal": "Signal",
+    "signalPlaceholder": "e.g. HAS_WHATSAPP",
     "points": "Points",
-    "addRule": "Add Rule"
+    "addRule": "Add Rule",
+    "currencies": {
+      "EGP": "EGP — Egyptian Pound",
+      "USD": "USD — US Dollar",
+      "EUR": "EUR — Euro",
+      "SAR": "SAR — Saudi Riyal",
+      "AED": "AED — UAE Dirham"
+    },
+    "timezones": {
+      "Africa/Cairo": "Cairo (Africa/Cairo)",
+      "Asia/Riyadh": "Riyadh (Asia/Riyadh)",
+      "Asia/Dubai": "Dubai (Asia/Dubai)",
+      "UTC": "UTC"
+    }
   },
   "dashboard": {
     "title": "Dashboard",
@@ -818,7 +1324,7 @@
   },
   "analytics": {
     "title": "Analytics",
-    "subtitle": "Sales performance and insights",
+    "subtitle": "Live operational metrics and sales pipeline performance",
     "kpis": {
       "reservations": "Reservations",
       "activeSub": "Active",
@@ -850,11 +1356,12 @@
         "conv": "Conv.",
         "commission": "Commission"
       }
-    }
+    },
+    "openReports": "Exportable Reports"
   },
   "reports": {
     "title": "Reports",
-    "subtitle": "Revenue, funnel, and agent performance analytics",
+    "subtitle": "Periodic summaries and downloadable CSV reports",
     "revenue": "Revenue by Period",
     "sources": "Leads by Source",
     "funnel": "Conversion Funnel",
@@ -876,7 +1383,11 @@
       "revenue": "Revenue",
       "conv": "Conv.",
       "commission": "Commission"
-    }
+    },
+    "openAnalytics": "Live Analytics",
+    "exportCsv": "Export CSV",
+    "csvPeriod": "Period",
+    "csvShare": "Share (%)"
   },
   "calendar": {
     "title": "Calendar",
@@ -891,6 +1402,918 @@
     "moreEventsCount": "+{count} more",
     "viewToggleAria": "Calendar view",
     "previousPeriod": "Previous period",
-    "nextPeriod": "Next period"
+    "nextPeriod": "Next period",
+    "noEvents": "No events in this period",
+    "noEventsDesc": "Scheduled viewings and task due dates appear here."
+  },
+  "marketingSite": {
+    "brandWordmark": "ABLAJ",
+    "meta": {
+      "homeTitle": "Real Estate Operating System",
+      "homeDescription": "Run sales pipelines, project inventory, installment finance, bilingual operations, and opt-in listing publication in one workspace built for real estate teams.",
+      "featuresTitle": "Features",
+      "featuresDescription": "Explore ABLAJ capabilities across CRM, pipeline execution, project inventory, payment schedules, team roles, and marketplace publishing.",
+      "solutionsTitle": "Solutions",
+      "solutionsDescription": "Tailored operating workflows for real estate developers, brokerage teams, and multi-branch property portfolios.",
+      "pricingTitle": "Pricing",
+      "pricingDescription": "Transparent plan structures for real estate organizations of every size, with administrative trust rules kept strictly independent from paid tiers.",
+      "contactTitle": "Request a Demo",
+      "contactDescription": "Schedule a guided walkthrough of ABLAJ tailored to your development portfolio, brokerage team, and regional workflow."
+    },
+    "nav": {
+      "features": "Features",
+      "solutions": "Solutions",
+      "pricing": "Pricing",
+      "contact": "Contact",
+      "signIn": "Sign In",
+      "requestDemo": "Request Demo",
+      "openMenu": "Open navigation menu",
+      "closeMenu": "Close navigation menu",
+      "mainNavLabel": "Primary marketing navigation",
+      "skipToContent": "Skip to main content",
+      "switchToArabic": "العربية",
+      "switchToEnglish": "English",
+      "switchLanguageLabel": "Switch language"
+    },
+    "hero": {
+      "title": "The operating system for real estate teams",
+      "subtitle": "ABLAJ brings lead management, unit inventory, contracts, installment collection, and analytics into one Arabic and English workspace.",
+      "primaryCta": "Request a Demo",
+      "secondaryCta": "Explore Features",
+      "imageAlt": "Modern limestone residential development courtyard at dusk representing the ABLAJ real estate platform"
+    },
+    "pillars": {
+      "kicker": "Built for real estate operations",
+      "crm": {
+        "title": "Sales and CRM",
+        "description": "Track leads, customers, viewings, offers, reservations, deals, and contracts in a single pipeline."
+      },
+      "inventory": {
+        "title": "Project Inventory",
+        "description": "Organize projects, buildings, floors, and unit availability heatmaps with clear status controls."
+      },
+      "finance": {
+        "title": "Installment Finance",
+        "description": "Monitor payments, installment schedules, overdue balances, and role-gated agent commissions."
+      },
+      "bilingual": {
+        "title": "Arabic and English",
+        "description": "Native RTL and LTR layouts with Tajawal and Inter typography and currency-neutral reporting."
+      }
+    },
+    "lifecycle": {
+      "kicker": "How teams run on ABLAJ",
+      "title": "One connected workflow from first inquiry to final collection",
+      "subtitle": "Every module shares consistent records and permissions so sales, inventory, and finance work from the same source of truth.",
+      "tabLabel": "Platform workflow stages",
+      "previewLabel": "Illustrative workspace snapshot",
+      "tabs": {
+        "capture": {
+          "label": "01. Capture",
+          "heading": "Capture and qualify every buyer inquiry",
+          "description": "Keep incoming leads organized with structured sources, temperature ratings, follow-up timelines, and viewing schedules.",
+          "points": {
+            "one": "Leads, customers, and activity timelines linked together",
+            "two": "Viewings, tasks, and local-timezone calendar agenda",
+            "three": "WhatsApp, call, email, and in-person communication logs"
+          },
+          "statOneLabel": "Pipeline Stages",
+          "statOneValue": "12",
+          "statTwoLabel": "Lead Sources",
+          "statTwoValue": "12",
+          "statThreeLabel": "Comms Channels",
+          "statThreeValue": "8"
+        },
+        "inventory": {
+          "label": "02. Inventory",
+          "heading": "Control availability across every project and floor",
+          "description": "Replace scattered spreadsheets with structured projects, buildings, floor heatmaps, and automated property matching.",
+          "points": {
+            "one": "Project cards with real-time available, reserved, and sold counts",
+            "two": "Interactive floor-by-floor unit availability heatmap",
+            "three": "Property matching connecting buyer requirements to units"
+          },
+          "statOneLabel": "Unit Types",
+          "statOneValue": "11",
+          "statTwoLabel": "Unit Statuses",
+          "statTwoValue": "7",
+          "statThreeLabel": "Finishing Tiers",
+          "statThreeValue": "5"
+        },
+        "close": {
+          "label": "03. Close & Collect",
+          "heading": "Move deals cleanly through contracts and installments",
+          "description": "Manage offers, timed reservations, signed contracts, installment schedules, payments, and commission approvals.",
+          "points": {
+            "one": "Offer, reservation, deal, and contract progression",
+            "two": "Installment tracking with overdue visibility and CSV export",
+            "three": "Role-gated commission review and payout records"
+          },
+          "statOneLabel": "Access Roles",
+          "statOneValue": "8",
+          "statTwoLabel": "Finance Views",
+          "statTwoValue": "3",
+          "statThreeLabel": "Export Format",
+          "statThreeValue": "CSV"
+        },
+        "publish": {
+          "label": "04. Publish",
+          "heading": "Opt-in public exposure with hybrid moderation",
+          "description": "Keep internal CRM records private by default. When your organization opts in, choose individual properties to publish through MALAKY Studio moderation.",
+          "points": {
+            "one": "Marketplace participation is disabled until your admin activates it",
+            "two": "Individual units require explicit publication; nothing auto-publishes",
+            "three": "Administrative trust status is reviewed by MALAKY Studio, never sold"
+          },
+          "statOneLabel": "Participation",
+          "statOneValue": "Opt-in",
+          "statTwoLabel": "Moderation",
+          "statTwoValue": "Hybrid",
+          "statThreeLabel": "Default State",
+          "statThreeValue": "Private"
+        }
+      }
+    },
+    "capabilities": {
+      "kicker": "Platform depth",
+      "title": "Structured for real teams, not stripped-down checklists",
+      "subtitle": "ABLAJ covers operational workflows that generic sales tools leave to disconnected sheets.",
+      "viewAll": "View all features",
+      "primary": {
+        "title": "Role-based operating workspace",
+        "description": "Eight distinct roles align visibility across executives, sales managers, agents, marketing teams, accountants, property managers, and viewers."
+      },
+      "secondary": {
+        "oneTitle": "Currency-neutral reporting",
+        "oneDescription": "Display explicit ISO 4217 currencies where provided on records without guessing symbols across GCC and Egypt teams.",
+        "twoTitle": "RTL-safe charts and tables",
+        "twoDescription": "Chronological LTR chart axes paired with right-to-left tooltips, mirrored navigation, and horizontally scrollable tables."
+      }
+    },
+    "marketplacePolicy": {
+      "kicker": "Upcoming public expansion",
+      "title": "Your inventory stays private until you decide otherwise",
+      "description": "The ABLAJ Marketplace is built around explicit organization opt-in and individual property publishing. Hybrid moderation lets trusted organizations publish eligible listings while protecting buyers and brand standards across the platform.",
+      "ruleOneTitle": "Explicit opt-in only",
+      "ruleOneDesc": "Participation is disabled by default. Pausing or withdrawing hides your public presence immediately.",
+      "ruleTwoTitle": "Hybrid moderation",
+      "ruleTwoDesc": "Standard organizations submit listings for MALAKY Studio review; trusted status is an administrative decision, never a paid add-on.",
+      "cta": "Discuss early access"
+    },
+    "ctaBand": {
+      "title": "See ABLAJ configured for your team",
+      "description": "Book a focused walkthrough covering inventory setup, Arabic and English operations, role permissions, and sales-to-finance workflows.",
+      "primaryCta": "Request a Demo",
+      "secondaryCta": "View Pricing"
+    },
+    "featuresPage": {
+      "kicker": "Capabilities",
+      "title": "Every operational module under one roof",
+      "subtitle": "ABLAJ replaces fragmented spreadsheets and disconnected tools with a coherent operating system spanning sales, inventory, finance, collaboration, and analytics.",
+      "groups": {
+        "sales": {
+          "title": "01. Sales Execution & CRM",
+          "description": "Move buyers from first inquiry to signed agreement with full timeline traceability.",
+          "items": {
+            "one": "Leads & Customers: Structured sources, temperature ratings, filters, and activity timelines.",
+            "two": "Pipeline Board: 12-stage Kanban workflow with keyboard-accessible stage transitions.",
+            "three": "Viewings & Offers: Scheduled site visits, feedback logs, discounts, and offer status tracking.",
+            "four": "Reservations, Deals & Contracts: Timed holds, deal detail views, and contract status controls."
+          }
+        },
+        "inventory": {
+          "title": "02. Inventory & Matching",
+          "description": "Maintain accurate stock across developments, buildings, floors, and individual units.",
+          "items": {
+            "one": "Projects & Buildings: Developer attribution, completion dates, amenities, and unit counts.",
+            "two": "Unit Availability Heatmap: Floor-by-floor visual status matrix for fast sales decisions.",
+            "three": "Units Catalog: Detailed area, finishing, bedroom, view, and pricing records.",
+            "four": "Property Matching: Connect buyer criteria directly to matching available units."
+          }
+        },
+        "finance": {
+          "title": "03. Finance & Governance",
+          "description": "Track collections and payouts with disciplined role-based access.",
+          "items": {
+            "one": "Payments & Installments: Record payments, monitor due dates, and surface overdue balances.",
+            "two": "Commissions: Role-gated approval and payout tracking for management and finance.",
+            "three": "Team & RBAC: Eight distinct roles separating admin, sales, marketing, finance, and property duties.",
+            "four": "Organization Settings: Brand preferences, currencies, timezones, and lead scoring rules."
+          }
+        },
+        "intelligence": {
+          "title": "04. Analytics, Marketing & Collaboration",
+          "description": "Measure conversion performance while coordinating daily follow-ups.",
+          "items": {
+            "one": "Dashboard & Analytics: Revenue trends, conversion funnel, pipeline value, and agent leaderboard.",
+            "two": "Reports & CSV Export: Date-range summaries with UTF-8 Arabic-safe spreadsheet exports.",
+            "three": "Tasks & Calendar: Local-timezone monthly grid and mobile agenda for viewings and follow-ups.",
+            "four": "Communications & Campaigns: Multi-channel outreach logs, WhatsApp composer, and campaign stats."
+          }
+        }
+      }
+    },
+    "solutionsPage": {
+      "kicker": "Solutions",
+      "title": "Built around how real estate businesses actually operate",
+      "subtitle": "Whether you launch multi-phase developments or manage high-velocity brokerage teams, ABLAJ adapts to your operational structure.",
+      "developers": {
+        "title": "01. Real Estate Developers",
+        "summary": "Coordinate master projects, building phases, floor-level availability, reservations, and installment schedules without spreadsheet drift.",
+        "points": {
+          "one": "Live availability heatmaps across buildings and floors",
+          "two": "Contract and installment tracking for long-term payment plans",
+          "three": "Controlled opt-in publishing of eligible units to the marketplace"
+        },
+        "imageAlt": "Contemporary multi-story residential development with sandstone terraces at twilight"
+      },
+      "brokerages": {
+        "title": "02. Brokerage Teams",
+        "summary": "Give agents and sales managers clear pipeline stages, viewing calendars, property matching, and transparent commission governance.",
+        "points": {
+          "one": "12-stage pipeline with role-aware views for agents and managers",
+          "two": "Unified WhatsApp, call, email, and viewing follow-up logs",
+          "three": "Agent performance leaderboards and commission approval workflows"
+        },
+        "imageAlt": "Minimalist real estate advisory conference room with architectural blueprints"
+      },
+      "portfolios": {
+        "title": "03. Multi-Branch Portfolios",
+        "summary": "Standardize bilingual operations, role permissions, and financial oversight across diverse markets and currency contexts.",
+        "points": {
+          "one": "Native English (LTR) and Arabic (RTL) interface switching",
+          "two": "Eight-role permission matrix keeping finance and inventory segmented",
+          "three": "Currency-neutral reporting with explicit ISO 4217 support"
+        },
+        "imageAlt": "Modern mixed-use architectural atrium with limestone arches and skylight"
+      }
+    },
+    "pricingPage": {
+      "kicker": "Pricing",
+      "title": "Straightforward plans for growing real estate teams",
+      "subtitle": "Plans are structured around operational scope and team size. Final commercial quotes are confirmed during onboarding.",
+      "billingLabel": "Billing cycle",
+      "monthly": "Monthly",
+      "annual": "Annual",
+      "annualNote": "Annual billing reduces total commitment — final rates confirmed in your proposal.",
+      "monthlyNote": "Indicative plan structure — contact our team for regional pricing.",
+      "trustNoticeTitle": "Independent marketplace trust policy",
+      "trustNoticeBody": "Paid plans never purchase marketplace trust or bypass moderation. Trusted organization status is an administrative decision managed by MALAKY Studio.",
+      "tiers": {
+        "foundation": {
+          "name": "Foundation",
+          "tagline": "For focused sales teams establishing a structured pipeline.",
+          "priceLabel": "Contact for quote",
+          "annualPriceLabel": "Contact for annual quote",
+          "features": {
+            "one": "Leads, customers, pipeline, and viewings",
+            "two": "Projects, buildings, and unit inventory",
+            "three": "Tasks, calendar, and communication logs",
+            "four": "Bilingual Arabic (RTL) and English (LTR)"
+          },
+          "cta": "Request Foundation Quote"
+        },
+        "operations": {
+          "name": "Operations",
+          "tagline": "For active developers and brokerages running sales-to-finance workflows.",
+          "priceLabel": "Contact for quote",
+          "annualPriceLabel": "Contact for annual quote",
+          "features": {
+            "one": "Everything in Foundation",
+            "two": "Offers, reservations, deals, and contracts",
+            "three": "Payments, installments, and commissions",
+            "four": "Analytics, reports, campaigns, and CSV exports",
+            "five": "Opt-in marketplace publishing workflow"
+          },
+          "cta": "Request Operations Demo"
+        },
+        "enterprise": {
+          "name": "Enterprise",
+          "tagline": "For multi-branch portfolios requiring custom rollout and governance.",
+          "priceLabel": "Custom",
+          "annualPriceLabel": "Custom annual agreement",
+          "features": {
+            "one": "Everything in Operations",
+            "two": "Dedicated onboarding and data migration support",
+            "three": "Custom RBAC guidance and multi-market currency setup",
+            "four": "Priority support and SLA alignment"
+          },
+          "cta": "Talk to Sales"
+        }
+      },
+      "comparisonTitle": "Compare capabilities",
+      "comparisonCols": {
+        "capability": "Capability",
+        "foundation": "Foundation",
+        "operations": "Operations",
+        "enterprise": "Enterprise"
+      },
+      "comparisonRows": {
+        "crm": "Leads, Customers & 12-Stage Pipeline",
+        "inventory": "Projects, Buildings & Floor Heatmap",
+        "bilingual": "Arabic (RTL) & English (LTR)",
+        "finance": "Installments, Payments & Commissions",
+        "analytics": "Executive Analytics & CSV Reports",
+        "publishing": "Opt-In Marketplace Publishing",
+        "onboarding": "Dedicated Onboarding & Migration",
+        "trust": "Administrative Marketplace Trust"
+      },
+      "comparisonValues": {
+        "included": "Included",
+        "notIncluded": "—",
+        "reviewBased": "Review-based"
+      },
+      "faqTitle": "Frequently asked questions",
+      "faq": {
+        "q1": "Does opting into the marketplace publish all of our properties automatically?",
+        "a1": "No. Marketplace participation is disabled by default. Even after an organization activates participation, each individual unit or project requires explicit publication.",
+        "q2": "Can we buy Trusted Organization status on a higher plan?",
+        "a2": "No. Trust status is strictly an administrative decision made by MALAKY Studio and is never tied to a subscription tier.",
+        "q3": "Does ABLAJ support both Arabic and English for daily operations?",
+        "a3": "Yes. Every workflow supports English (LTR) with Inter and Arabic (RTL) with Tajawal, including localized dates, numbers, and RTL-safe charts.",
+        "q4": "How is currency handled across Egypt and GCC teams?",
+        "a4": "ABLAJ avoids silently guessing currency symbols. Amounts display explicit ISO 4217 codes where provided on records and currency-neutral formatting otherwise."
+      }
+    },
+    "contactPage": {
+      "kicker": "Contact",
+      "title": "Request a tailored walkthrough",
+      "subtitle": "Share your team structure and priorities. We will prepare a focused demonstration covering your sales, inventory, and finance workflows.",
+      "expectTitle": "What to expect",
+      "expect": {
+        "one": "Live walkthrough in English or Arabic",
+        "two": "Inventory heatmap and pipeline setup tailored to your portfolio",
+        "three": "Overview of role permissions and installment finance",
+        "four": "Discussion of opt-in marketplace publishing rules"
+      },
+      "formTitle": "Tell us about your team",
+      "fields": {
+        "fullName": "Full name",
+        "workEmail": "Work email",
+        "phone": "Phone or WhatsApp",
+        "company": "Organization name",
+        "role": "Your role",
+        "teamSize": "Team size",
+        "market": "Primary market",
+        "message": "Goals or questions"
+      },
+      "placeholders": {
+        "fullName": "e.g. Omar Hassan",
+        "workEmail": "name@company.com",
+        "phone": "+20 100 000 0000",
+        "company": "Company or development name",
+        "role": "e.g. Sales Director",
+        "market": "e.g. Egypt, UAE, Saudi Arabia",
+        "message": "Share what workflows you want to cover during the demo."
+      },
+      "teamSizes": {
+        "small": "1–10 team members",
+        "medium": "11–50 team members",
+        "large": "51–200 team members",
+        "enterprise": "200+ team members"
+      },
+      "submit": "Request Demo",
+      "submitting": "Submitting…",
+      "errors": {
+        "fullName": "Please enter your full name.",
+        "workEmail": "Please enter a valid work email.",
+        "company": "Please enter your organization name.",
+        "message": "Please include at least a brief note (10+ characters)."
+      },
+      "successTitle": "Request captured locally",
+      "successBody": "Thank you. Your demo inquiry validated successfully and is ready to connect to the live sales-lead endpoint once backend integration is complete."
+    },
+    "footer": {
+      "product": "Platform",
+      "company": "Ecosystem",
+      "legal": "Language & Theme",
+      "features": "Features",
+      "solutions": "Solutions",
+      "pricing": "Pricing",
+      "contact": "Request a Demo",
+      "signIn": "Workspace Sign In",
+      "register": "Create Workspace",
+      "themeLight": "Light mode",
+      "themeDark": "Dark mode",
+      "tagline": "Real Estate Operating System by MALAKY Studio",
+      "copyright": "ABLAJ · MALAKY Studio. All rights reserved."
+    }
+  },
+  "publishing": {
+    "statuses": {
+      "DRAFT": "Draft",
+      "PENDING_REVIEW": "Pending Review",
+      "APPROVED": "Approved",
+      "PUBLISHED": "Published",
+      "REJECTED": "Rejected",
+      "SUSPENDED": "Suspended",
+      "ARCHIVED": "Archived",
+      "RESUBMISSION_REQUIRED": "Changes Required"
+    },
+    "statusDescriptions": {
+      "DRAFT": "Visible only inside your organization. Complete the checklist to submit.",
+      "PENDING_REVIEW": "Submitted to MALAKY Studio for quality and verification review.",
+      "APPROVED": "Approved by moderation and scheduled for public marketplace go-live.",
+      "PUBLISHED": "Live and discoverable by public buyers on the ABLAJ marketplace.",
+      "REJECTED": "Submission did not meet publication standards. Review feedback below.",
+      "SUSPENDED": "Temporarily removed from the marketplace. Review policy notes below.",
+      "ARCHIVED": "Unpublished from public discovery. Preserved in history.",
+      "RESUBMISSION_REQUIRED": "Moderator requested revisions. Update fields and resubmit."
+    },
+    "participation": {
+      "NOT_ENROLLED": "Not Enrolled",
+      "ACTIVE": "Active",
+      "PAUSED": "Paused",
+      "WITHDRAWN": "Withdrawn"
+    },
+    "participationDescriptions": {
+      "NOT_ENROLLED": "Marketplace participation is currently disabled for your organization.",
+      "ACTIVE": "Your organization is active on the marketplace. Published units are live.",
+      "PAUSED": "Participation is paused. Published units are hidden from public search.",
+      "WITHDRAWN": "Your organization has withdrawn. All listings are unpublished."
+    },
+    "optInTitle": "Marketplace Participation",
+    "optInDescription": "Enable your development projects and unit inventory for public discovery on the ABLAJ Marketplace.",
+    "optInPolicyNote": "Marketplace participation is opt-in and disabled by default. Enabling participation does not automatically publish all properties. Individual units require explicit publication.",
+    "activate": "Activate Participation",
+    "pause": "Pause Participation",
+    "resume": "Resume Participation",
+    "withdraw": "Withdraw from Marketplace",
+    "pauseConfirmTitle": "Pause Marketplace Participation?",
+    "pauseConfirmDesc": "Your published units will be temporarily hidden from public search until you resume. Your draft and pending listings remain safe.",
+    "withdrawConfirmTitle": "Withdraw from Marketplace?",
+    "withdrawConfirmDesc": "All your published listings will be immediately removed from the public marketplace. You can re-activate participation at any time.",
+    "trustTitle": "Organization Trust Status",
+    "trustStandard": "Standard Review",
+    "trustStandardDesc": "Listings require review and verification by MALAKY Studio before appearing publicly.",
+    "trustTrusted": "Trusted Organization",
+    "trustTrustedDesc": "Your organization has administrative trust status. Eligible listings publish directly to the marketplace without prior approval.",
+    "trustAdminNotice": "Trust status is an administrative verification granted by MALAKY Studio and is never sold through paid subscription plans.",
+    "publicProfileTitle": "Public Organization Profile",
+    "publicProfileDesc": "Configure how your brand, logo, and contact details appear to property seekers on public listings.",
+    "displayName": "Public Brand Name",
+    "displayNamePlaceholder": "e.g. Prestige Developments",
+    "bioEn": "English Bio / Overview",
+    "bioAr": "Arabic Bio / Overview",
+    "publicEmail": "Public Inquiries Email",
+    "publicPhone": "Public Phone / WhatsApp",
+    "cities": "Operating Cities",
+    "citiesPlaceholder": "e.g. Cairo, New Cairo, North Coast, Giza",
+    "readinessTitle": "Marketplace Readiness",
+    "checkTitle": "Listing title & descriptions provided",
+    "checkPrice": "Pricing set with explicit currency",
+    "checkMedia": "At least one verified property photo",
+    "checkLocation": "City and district specified",
+    "checkEligible": "Unit status is Available",
+    "readyToPublish": "Unit meets all marketplace readiness standards",
+    "notReady": "Complete the checklist items before submitting for publication",
+    "publishDirectly": "Publish to Marketplace",
+    "submitForReview": "Submit for Review",
+    "resubmit": "Update & Resubmit",
+    "unpublish": "Unpublish Listing",
+    "unpublishConfirmTitle": "Unpublish Listing?",
+    "unpublishConfirmDesc": "This unit will be removed from the public marketplace immediately. It can be republished at any time.",
+    "openPreview": "Public Preview",
+    "previewDisclaimer": "This preview displays how buyers see this listing on the public ABLAJ Marketplace.",
+    "feedbackTitle": "Moderation Feedback",
+    "rejectionReason": "Rejection Reason",
+    "changesRequested": "Requested Changes",
+    "suspensionReason": "Suspension Reason",
+    "listingsTitle": "Marketplace Listings",
+    "listingsSubtitle": "Manage publication status, moderation review, and public visibility across your inventory.",
+    "tabs": {
+      "all": "All Listings",
+      "published": "Published",
+      "pending": "In Review",
+      "actionRequired": "Action Required",
+      "draft": "Drafts",
+      "archived": "Archived"
+    },
+    "cols": {
+      "unit": "Unit / Project",
+      "price": "Price",
+      "status": "Publication Status",
+      "feedback": "Moderation Notes",
+      "updated": "Last Updated",
+      "actions": "Actions"
+    },
+    "noListings": "No marketplace listings found",
+    "noListingsDesc": "Select an available unit from your inventory and publish it to feature it on the marketplace.",
+    "viewUnit": "View Unit",
+    "editUnit": "Edit Unit",
+    "marketplaceTab": "Marketplace Publishing"
+  },
+  "customerPortal": {
+    "title": "Buyer Portal",
+    "subtitle": "Manage your favorite properties, saved search alerts, and property inquiry tracking.",
+    "tabs": {
+      "favorites": "Saved Properties",
+      "searches": "Saved Searches",
+      "inquiries": "Inquiry History",
+      "profile": "Account Settings"
+    },
+    "favorites": {
+      "title": "Favorite Properties",
+      "empty": "No saved properties yet",
+      "emptyDesc": "Browse the ABLAJ Marketplace and tap the heart icon on any property to save it here for quick access.",
+      "explore": "Explore Marketplace",
+      "remove": "Remove from Favorites",
+      "add": "Save to Favorites"
+    },
+    "searches": {
+      "title": "Saved Searches & Alerts",
+      "empty": "No saved searches",
+      "emptyDesc": "Save your filter criteria on the marketplace search to receive instant alerts when matching units list.",
+      "create": "Save Current Search",
+      "delete": "Delete Saved Search",
+      "criteria": "Criteria"
+    },
+    "inquiries": {
+      "title": "Inquiry & Viewing Tracking",
+      "empty": "No active inquiries",
+      "emptyDesc": "Inquiries and viewing requests submitted on marketplace property pages will appear here.",
+      "status": "Inquiry Status",
+      "statuses": {
+        "PENDING": "Pending Review",
+        "CONTACTED": "Agent Assigned",
+        "SCHEDULED": "Viewing Scheduled",
+        "RESOLVED": "Resolved",
+        "CLOSED": "Closed"
+      },
+      "unit": "Unit",
+      "project": "Project",
+      "date": "Submitted Date"
+    },
+    "profile": {
+      "title": "Buyer Account",
+      "name": "Full Name",
+      "email": "Email Address",
+      "phone": "Phone Number",
+      "update": "Update Profile",
+      "success": "Account details updated successfully"
+    }
+  },
+  "superadmin": {
+    "brand": "MALAKY Studio",
+    "eyebrow": "Platform Control Plane",
+    "previewBanner": "Control plane preview — wired to local state pending backend contracts (17.6–17.9).",
+    "exitToCrm": "Open Tenant Workspace",
+    "switchRoleSimulate": "Preview as Platform Superadmin",
+    "simulatedMode": "Simulated Superadmin View",
+    "exitSimulation": "Return to Strict RBAC",
+    "nav": {
+      "groups": {
+        "control": "Control Plane",
+        "marketplace": "Marketplace Ops",
+        "governance": "Governance & System"
+      },
+      "overview": "Overview",
+      "organizations": "Organizations",
+      "moderation": "Moderation Queue",
+      "listings": "Published Listings",
+      "trustedOrganizations": "Trusted Orgs",
+      "subscriptions": "Subscriptions",
+      "analytics": "Platform Analytics",
+      "featured": "Featured Listings",
+      "support": "Support & Notices",
+      "auditLogs": "Audit Activity",
+      "settings": "Platform Settings"
+    },
+    "accessDenied": {
+      "code": "403",
+      "title": "Platform administrator access required",
+      "description": "This control plane is restricted to MALAKY Studio platform administrators (SUPER_ADMIN). Tenant CRM roles cannot access cross-tenant moderation or trust controls.",
+      "currentRole": "Current role",
+      "backToWorkspace": "Return to Workspace"
+    },
+    "overview": {
+      "title": "Platform Overview",
+      "subtitle": "Cross-tenant adoption, marketplace moderation backlog, trust verification, and operational health.",
+      "kpis": {
+        "totalTenants": "Total Tenants",
+        "activeMarketplace": "Active Marketplace Orgs",
+        "trustedOrgs": "Trusted Organizations",
+        "pendingReviews": "Pending Reviews",
+        "publishedListings": "Published Listings",
+        "inquiries30d": "Inquiries (30d)"
+      },
+      "urgentQueue": "Oldest Pending Moderation Reviews",
+      "viewAllQueue": "Open Queue",
+      "recentAudit": "Recent Platform Activity",
+      "viewAllAudit": "View Audit Log",
+      "adoptionTrend": "Monthly Marketplace Adoption",
+      "adoptionSubtitle": "Opted-in organizations and live listings over the last 6 months",
+      "avgReviewSla": "Avg Moderation SLA",
+      "slaHours": "{hours}h"
+    },
+    "common": {
+      "search": "Search…",
+      "all": "All",
+      "none": "None",
+      "actions": "Actions",
+      "view": "View",
+      "review": "Review",
+      "reasonLabel": "Mandatory Reason / Audit Note",
+      "reasonPlaceholder": "Provide a clear, policy-backed explanation recorded in the audit log…",
+      "reasonRequired": "A reason of at least 10 characters is required for this action.",
+      "confirm": "Confirm Action",
+      "cancel": "Cancel",
+      "save": "Save Changes",
+      "saved": "Saved",
+      "noResults": "No matching records found",
+      "resetFilters": "Reset Filters",
+      "readOnly": "Read-only",
+      "decoupledNotice": "Administrative trust is strictly verified by MALAKY Studio and never granted or purchased through subscription tiers.",
+      "hoursAgo": "{hours}h ago",
+      "daysAgo": "{days}d ago"
+    },
+    "orgStatuses": {
+      "ACTIVE": "Active",
+      "TRIAL": "Trial",
+      "SUSPENDED": "Suspended"
+    },
+    "participationStatuses": {
+      "NOT_ENROLLED": "Not Enrolled",
+      "ACTIVE": "Active",
+      "PAUSED": "Paused",
+      "WITHDRAWN": "Withdrawn"
+    },
+    "moderationStatuses": {
+      "DRAFT": "Draft",
+      "PENDING_REVIEW": "Pending Review",
+      "RESUBMISSION_REQUIRED": "Changes Required",
+      "APPEALED": "Appealed",
+      "APPROVED": "Approved",
+      "PUBLISHED": "Published",
+      "REJECTED": "Rejected",
+      "SUSPENDED": "Suspended",
+      "ARCHIVED": "Archived"
+    },
+    "billingStatuses": {
+      "ACTIVE": "Active",
+      "TRIALING": "Trialing",
+      "PAST_DUE": "Past Due",
+      "CANCELLED": "Cancelled"
+    },
+    "plans": {
+      "STARTER": "Starter",
+      "GROWTH": "Growth",
+      "ENTERPRISE": "Enterprise"
+    },
+    "organizations": {
+      "title": "Organizations",
+      "subtitle": "Cross-tenant directory with marketplace participation, administrative trust, and subscription visibility.",
+      "detailTitle": "Organization Profile",
+      "filters": {
+        "searchPlaceholder": "Search organization, city, or slug…",
+        "plan": "Plan",
+        "participation": "Marketplace Opt-In",
+        "trust": "Trust Status",
+        "trustedOnly": "Trusted Only",
+        "standardOnly": "Standard Only"
+      },
+      "cols": {
+        "organization": "Organization",
+        "plan": "Plan",
+        "status": "Org Status",
+        "optIn": "Marketplace",
+        "trust": "Trust Badge",
+        "listings": "Listings",
+        "created": "Created"
+      },
+      "tabs": {
+        "overview": "Overview",
+        "marketplaceTrust": "Marketplace & Trust",
+        "listings": "Listings",
+        "subscription": "Subscription",
+        "audit": "Audit Activity"
+      },
+      "profile": {
+        "slug": "Slug",
+        "cities": "Operating Cities",
+        "email": "Public Email",
+        "phone": "Public Phone",
+        "owner": "Primary Admin",
+        "seats": "Seats Used",
+        "bioEn": "Bio (English)",
+        "bioAr": "Bio (Arabic)"
+      },
+      "trustCard": {
+        "title": "Administrative Trust Verification",
+        "trusted": "Trusted Organization",
+        "standard": "Standard Moderation",
+        "trustedDesc": "Eligible listings bypass pre-publication review and publish directly to the marketplace.",
+        "standardDesc": "All submitted listings enter the moderation queue before public discovery.",
+        "grantedBy": "Granted by",
+        "grantedAt": "Granted on",
+        "lastReason": "Verification note",
+        "grantButton": "Grant Administrative Trust",
+        "revokeButton": "Revoke Trust Status",
+        "grantConfirmTitle": "Grant administrative trust to {name}?",
+        "grantConfirmDesc": "Trusted organizations can publish eligible listings directly without pre-review. This decision is recorded permanently in the audit log.",
+        "revokeConfirmTitle": "Revoke trust status from {name}?",
+        "revokeConfirmDesc": "Future submissions from this organization will require manual moderation review before going live."
+      }
+    },
+    "moderation": {
+      "title": "Moderation Queue",
+      "subtitle": "Review submitted listings oldest-first with SLA tracking, policy verification, and structured feedback.",
+      "reviewTitle": "Listing Moderation Review",
+      "filters": {
+        "searchPlaceholder": "Search listing title, unit, org, or city…",
+        "status": "Queue Status",
+        "trust": "Org Trust",
+        "city": "City",
+        "type": "Property Type"
+      },
+      "cols": {
+        "listing": "Listing / Organization",
+        "type": "Type & City",
+        "price": "Price",
+        "trust": "Org Trust",
+        "age": "Queue Age",
+        "status": "Status"
+      },
+      "slaWarning": "SLA Overdue",
+      "slaOnTrack": "Within SLA",
+      "gallery": "Media Gallery",
+      "rawCopy": "Raw Bilingual Copy",
+      "englishCopy": "English Copy",
+      "arabicCopy": "Arabic Copy",
+      "pricingCheck": "Pricing & Currency Check",
+      "currencyExplicit": "Explicit ISO currency declared",
+      "pricePerSqm": "Price per m²",
+      "orgHistory": "Organization Trust & History",
+      "totalApproved": "Approved",
+      "totalRejected": "Rejected",
+      "activeStrikes": "Policy Strikes",
+      "checklistTitle": "Moderation Checklist",
+      "checklist": {
+        "mediaQuality": "High-resolution photos free of watermarks or phone numbers",
+        "accurateCopy": "Accurate EN/AR description matching unit specifications",
+        "explicitPricing": "Price includes valid explicit ISO currency code",
+        "locationValid": "City and district verified against project registry",
+        "noProhibited": "Free of misleading claims or duplicate spam listings"
+      },
+      "actions": {
+        "approve": "Approve & Publish",
+        "requestChanges": "Request Changes",
+        "reject": "Reject Listing",
+        "suspend": "Suspend Listing",
+        "approveConfirmTitle": "Approve and publish listing?",
+        "approveConfirmDesc": "This listing will go live immediately on the public ABLAJ marketplace.",
+        "changesConfirmTitle": "Request revisions from organization?",
+        "changesConfirmDesc": "The listing will move to Changes Required and your feedback note will be shown to the organization.",
+        "rejectConfirmTitle": "Reject listing submission?",
+        "rejectConfirmDesc": "The listing will be rejected and removed from the queue. A clear policy reason is required.",
+        "suspendConfirmTitle": "Suspend published listing?",
+        "suspendConfirmDesc": "The listing will be immediately hidden from public discovery pending review."
+      },
+      "previousDecisions": "Previous Moderation Decisions",
+      "noDecisions": "No prior moderation decisions recorded for this listing.",
+      "decisionSaved": "Moderation decision recorded in audit log."
+    },
+    "listings": {
+      "title": "Published Listings",
+      "subtitle": "Platform-wide catalog controls for featuring, suspending, or archiving live and historical listings.",
+      "cols": {
+        "listing": "Listing / Project",
+        "organization": "Organization",
+        "price": "Price",
+        "status": "Status",
+        "featured": "Featured",
+        "performance": "Views / Inquiries"
+      },
+      "feature": "Feature",
+      "unfeature": "Unfeature",
+      "suspend": "Suspend",
+      "archive": "Archive",
+      "restore": "Restore",
+      "featuredBadge": "Featured",
+      "archiveConfirmTitle": "Archive listing?",
+      "archiveConfirmDesc": "Archiving removes this listing from public discovery while preserving its moderation history."
+    },
+    "trusted": {
+      "title": "Trusted Organizations",
+      "subtitle": "Manage administrative trust verifications independently of paid subscription tiers.",
+      "eligibleSection": "Standard Organizations (Eligible for Trust Review)",
+      "trustedSection": "Currently Trusted Organizations",
+      "emptyTrusted": "No trusted organizations configured yet."
+    },
+    "subscriptions": {
+      "title": "Subscriptions",
+      "subtitle": "Read-only visibility into tenant plan tiers, billing status, seat usage, and renewal dates.",
+      "readOnlyBanner": "Billing mutations and checkout flows are intentionally read-only in this control plane pending backend billing contract (17.8).",
+      "cols": {
+        "organization": "Organization",
+        "plan": "Plan Tier",
+        "billingStatus": "Billing Status",
+        "seats": "Seats Used",
+        "quotas": "Published Quota",
+        "renewal": "Renewal Date"
+      }
+    },
+    "analytics": {
+      "title": "Platform Analytics",
+      "subtitle": "Marketplace discovery funnel, top cities, moderation SLA turnaround, and tenant opt-in adoption.",
+      "funnelTitle": "Marketplace Discovery Funnel (30d)",
+      "funnelViews": "Public Listing Views",
+      "funnelSaves": "Favorites & Saves",
+      "funnelInquiries": "Buyer Inquiries",
+      "funnelViewings": "Viewing Requests",
+      "topCities": "Top Performing Cities",
+      "slaTitle": "Moderation Turnaround SLA",
+      "slaUnder12": "Under 12 hours",
+      "sla12to24": "12–24 hours",
+      "slaOver24": "Over 24 hours",
+      "adoptionByMonth": "Opt-In Adoption Over Time"
+    },
+    "featured": {
+      "title": "Featured Listings",
+      "subtitle": "Curate homepage and search spotlight placements with display order and active date windows.",
+      "empty": "No featured placements active.",
+      "addFromListings": "Browse Listings to Feature",
+      "cols": {
+        "order": "Order",
+        "listing": "Listing",
+        "window": "Active Window",
+        "slot": "Placement Slot"
+      },
+      "slots": {
+        "HOMEPAGE_HERO": "Homepage Spotlight",
+        "SEARCH_TOP": "Search Top Rail"
+      },
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "remove": "Remove Featured"
+    },
+    "support": {
+      "title": "Support & Announcements",
+      "subtitle": "Broadcast bilingual platform notices to tenant workspaces and monitor open partner support tickets.",
+      "newAnnouncement": "New Platform Announcement",
+      "titleEn": "Title (English)",
+      "titleAr": "Title (Arabic)",
+      "bodyEn": "Message (English)",
+      "bodyAr": "Message (Arabic)",
+      "severity": "Severity",
+      "target": "Target Audience",
+      "publishNotice": "Publish Announcement",
+      "severities": {
+        "INFO": "Info",
+        "WARNING": "Warning",
+        "CRITICAL": "Critical"
+      },
+      "targets": {
+        "ALL_TENANTS": "All Tenants",
+        "MARKETPLACE_ACTIVE": "Marketplace Active Orgs",
+        "TRUSTED_ONLY": "Trusted Orgs Only"
+      },
+      "activeAnnouncements": "Active & Scheduled Notices",
+      "supportQueue": "Partner Support Queue",
+      "ticketStatuses": {
+        "OPEN": "Open",
+        "IN_PROGRESS": "In Progress",
+        "RESOLVED": "Resolved"
+      }
+    },
+    "audit": {
+      "title": "Audit Activity",
+      "subtitle": "Immutable record of cross-tenant moderation decisions, trust changes, featured updates, and admin actions.",
+      "filters": {
+        "searchPlaceholder": "Search actor, target, org, or reason…",
+        "action": "Action Type",
+        "entity": "Entity Type"
+      },
+      "cols": {
+        "timestamp": "Timestamp",
+        "actor": "Actor",
+        "action": "Action",
+        "target": "Target Entity",
+        "organization": "Organization",
+        "reason": "Reason"
+      },
+      "showDiff": "Inspect Diff",
+      "hideDiff": "Hide Diff",
+      "before": "Before",
+      "after": "After",
+      "noDiff": "No field diff attached to this entry."
+    },
+    "settings": {
+      "title": "Platform Settings",
+      "subtitle": "Configurable platform defaults, moderation checklist criteria, prohibited content guidelines, and maintenance banner.",
+      "maintenanceTitle": "Platform Maintenance Banner",
+      "maintenanceDesc": "Display a read-only warning notice across tenant CRM workspaces during scheduled maintenance.",
+      "maintenanceEnabled": "Enable maintenance banner",
+      "maintenanceEn": "Banner message (English)",
+      "maintenanceAr": "Banner message (Arabic)",
+      "defaultsTitle": "Moderation & Display Defaults",
+      "defaultPageSize": "Default admin table page size",
+      "slaTargetHours": "Target moderation SLA (hours)",
+      "autoPauseAfterStrikes": "Flag organization after policy strikes",
+      "guidelinesTitle": "Prohibited Content Guidelines",
+      "guidelinesEn": "Guidelines (English)",
+      "guidelinesAr": "Guidelines (Arabic)",
+      "checklistTitle": "Active Review Checklist Criteria"
+    }
   }
 }

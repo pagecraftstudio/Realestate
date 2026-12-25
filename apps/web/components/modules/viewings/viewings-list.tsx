@@ -1,51 +1,28 @@
 'use client'
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { AlertCircle, Calendar, Clock, MapPin, CheckCircle, XCircle } from 'lucide-react'
+import { Calendar, Clock, MapPin, CheckCircle, XCircle } from 'lucide-react'
 import { useViewings, useCancelViewing, type ViewingsFilter } from '@/lib/hooks/use-viewings'
 import { useFormatters } from '@/lib/hooks/use-formatters'
 import { AgentAvatar } from '@/components/shared/agent-avatar'
 import { EmptyState } from '@/components/shared/empty-state'
 import { ConfirmDialog } from '@/components/shared/confirm-dialog'
 import { Pagination } from '@/components/shared/pagination'
+import { StatusBadge } from '@/components/shared/status-badge'
+import { LoadErrorBanner } from '@/components/shared/data-table'
+import { badgeStyles } from '@/components/ui/badge'
+import { cn } from '@/lib/utils'
 import type { ViewingStatus } from '@/lib/types-20b'
 
-const STATUS_STYLES: Record<ViewingStatus, string> = {
-  SCHEDULED:   'bg-blue-100 text-blue-700',
-  CONFIRMED:   'bg-indigo-100 text-indigo-700',
-  COMPLETED:   'bg-emerald-100 text-emerald-700',
-  CANCELLED:   'bg-zinc-100 text-zinc-500',
-  NO_SHOW:     'bg-red-100 text-red-600',
-  RESCHEDULED: 'bg-amber-100 text-amber-700',
-}
-
-const KNOWN_VIEWING_STATUSES = new Set<string>([
-  'SCHEDULED',
-  'CONFIRMED',
-  'COMPLETED',
-  'CANCELLED',
-  'NO_SHOW',
-  'RESCHEDULED',
-])
-
-function ViewingStatusBadge({ status }: { status: ViewingStatus }) {
-  const t = useTranslations('viewings')
-  const label = KNOWN_VIEWING_STATUSES.has(status)
-    ? t(`statuses.${status}`)
-    : String(status).replace(/_/g, ' ')
-  return (
-    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLES[status] ?? 'bg-zinc-100 text-zinc-500'}`}>
-      {label}
-    </span>
-  )
-}
-
 interface Props { defaultFilter?: ViewingsFilter }
+
+const STATUSES: ViewingStatus[] = ['SCHEDULED', 'CONFIRMED', 'COMPLETED', 'CANCELLED', 'NO_SHOW', 'RESCHEDULED']
+const controlCls =
+  'h-9 rounded-md border border-input bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 export function ViewingsList({ defaultFilter = {} }: Props) {
   const t = useTranslations('viewings')
   const tCommon = useTranslations('common')
-  const tErrors = useTranslations('errors')
   const { locale, formatNumber, formatTime } = useFormatters()
 
   const [filter, setFilter] = useState<ViewingsFilter>({ page: 1, limit: 15, ...defaultFilter })
@@ -53,7 +30,6 @@ export function ViewingsList({ defaultFilter = {} }: Props) {
   const { data, isLoading, isError, refetch } = useViewings(filter)
   const cancel = useCancelViewing(cancelId ?? '')
 
-  const STATUSES: ViewingStatus[] = ['SCHEDULED', 'CONFIRMED', 'COMPLETED', 'CANCELLED', 'NO_SHOW', 'RESCHEDULED']
   const monthFormatter = new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-GB', { month: 'short' })
 
   return (
@@ -62,7 +38,7 @@ export function ViewingsList({ defaultFilter = {} }: Props) {
       <div className="flex flex-wrap gap-2">
         <select
           aria-label={t('allStatuses')}
-          className="h-9 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 text-sm"
+          className={controlCls}
           onChange={(e) => setFilter((f) => ({ ...f, status: e.target.value || undefined, page: 1 }))}
         >
           <option value="">{t('allStatuses')}</option>
@@ -74,42 +50,29 @@ export function ViewingsList({ defaultFilter = {} }: Props) {
           type="date"
           dir="ltr"
           aria-label={t('fromDateAria')}
-          className="h-9 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 text-sm"
+          className={`${controlCls} tabular-nums`}
           onChange={(e) => setFilter((f) => ({ ...f, from: e.target.value || undefined, page: 1 }))}
         />
         <input
           type="date"
           dir="ltr"
           aria-label={t('toDateAria')}
-          className="h-9 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 text-sm"
+          className={`${controlCls} tabular-nums`}
           onChange={(e) => setFilter((f) => ({ ...f, to: e.target.value || undefined, page: 1 }))}
         />
       </div>
 
-      {isError && (
-        <div
-          role="alert"
-          className="flex items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
-        >
-          <span className="flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            {tErrors('loadFailed')}
-          </span>
-          <button
-            type="button"
-            onClick={() => refetch()}
-            className="rounded-md border border-destructive/30 px-3 py-1 text-xs font-medium hover:bg-destructive/10 transition-colors"
-          >
-            {tCommon('retry')}
-          </button>
-        </div>
-      )}
+      {isError && <LoadErrorBanner onRetry={() => void refetch()} />}
 
       {isLoading ? (
-        <div className="h-48 flex items-center justify-center text-zinc-400 text-sm">{tCommon('loading')}</div>
+        <div className="space-y-3">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-20 rounded-lg border border-border bg-muted animate-pulse" />
+          ))}
+        </div>
       ) : !isError && !data?.data.length ? (
         <EmptyState
-          icon={<Calendar className="h-8 w-8" />}
+          icon={Calendar}
           title={t('noViewings')}
           description={t('noViewingsDesc')}
         />
@@ -121,67 +84,67 @@ export function ViewingsList({ defaultFilter = {} }: Props) {
             return (
               <div
                 key={viewing.id}
-                className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 flex flex-col sm:flex-row sm:items-center gap-4"
+                className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:flex-row sm:items-center"
               >
                 {/* Date block */}
-                <div className="shrink-0 w-16 text-center">
-                  <div className="text-lg font-bold text-zinc-900 dark:text-zinc-100 leading-none tabular-nums">
+                <div className="w-16 shrink-0 rounded-md bg-muted/60 py-2 text-center">
+                  <div className="text-lg font-semibold leading-none text-foreground tabular-nums">
                     {formatNumber(dt.getDate())}
                   </div>
-                  <div className="text-xs text-zinc-400 uppercase mt-0.5">
+                  <div className="mt-0.5 text-[11px] uppercase text-muted-foreground">
                     {monthFormatter.format(dt)}
                   </div>
-                  <div className="text-xs text-zinc-500 mt-1 flex items-center gap-0.5 justify-center tabular-nums">
-                    <Clock className="h-3 w-3" />
+                  <div className="mt-1 flex items-center justify-center gap-0.5 text-[11px] text-muted-foreground tabular-nums">
+                    <Clock className="h-3 w-3" aria-hidden="true" />
                     {formatTime(dt)}
                   </div>
                 </div>
 
                 {/* Info */}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-medium text-zinc-900 dark:text-zinc-100 text-sm">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-medium text-foreground">
                       {viewing.lead?.fullName ?? viewing.customer?.fullName ?? tCommon('unknown')}
                     </span>
-                    <ViewingStatusBadge status={viewing.status} />
+                    <StatusBadge value={viewing.status} />
                     {isUpcoming && (
-                      <span className="text-[10px] bg-amber-50 text-amber-600 border border-amber-200 rounded-full px-1.5 py-0.5">
+                      <span className={cn(badgeStyles({ tone: 'neutral' }), 'border-warning/30 bg-warning/10 text-warning')}>
                         {t('upcoming')}
                       </span>
                     )}
                   </div>
                   {viewing.unit && (
-                    <p className="text-xs text-zinc-500 mt-0.5">
+                    <p className="mt-0.5 text-xs text-muted-foreground">
                       {t('unitLine', { unit: viewing.unit.unitNumber, project: viewing.unit.project.name })}
                     </p>
                   )}
                   {viewing.location && (
-                    <div className="flex items-center gap-1 text-xs text-zinc-400 mt-0.5">
-                      <MapPin className="h-3 w-3" />
+                    <div className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                      <MapPin className="h-3 w-3" aria-hidden="true" />
                       {viewing.location}
                     </div>
                   )}
                   {viewing.outcome && (
-                    <p className="text-xs text-zinc-500 mt-1 italic">{`"${viewing.outcome}"`}</p>
+                    <p className="mt-1 text-xs italic text-muted-foreground">{`"${viewing.outcome}"`}</p>
                   )}
                 </div>
 
                 {/* Agent + actions */}
-                <div className="flex items-center gap-3 shrink-0">
+                <div className="flex shrink-0 items-center gap-3">
                   <AgentAvatar agent={viewing.agent} size="sm" />
                   {viewing.status === 'SCHEDULED' && (
                     <button
                       type="button"
                       onClick={() => setCancelId(viewing.id)}
-                      className="p-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 text-red-400 transition-colors"
+                      className="rounded-md p-1.5 text-destructive transition-colors hover:bg-destructive/10"
                       title={t('cancel')}
                       aria-label={t('cancel')}
                     >
-                      <XCircle className="h-4 w-4" />
+                      <XCircle className="h-4 w-4" aria-hidden="true" />
                     </button>
                   )}
                   {viewing.status === 'COMPLETED' && (
-                    <CheckCircle className="h-4 w-4 text-emerald-500" />
+                    <CheckCircle className="h-4 w-4 text-success" aria-hidden="true" />
                   )}
                 </div>
               </div>

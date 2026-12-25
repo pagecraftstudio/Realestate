@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import {
   BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid,
@@ -13,13 +14,33 @@ import {
 } from '@/lib/hooks/use-analytics'
 import { useFormatters } from '@/lib/hooks/use-formatters'
 import { getPipelineStageLabel } from '@/lib/contracts/pipeline-stages'
+import { PageHeader } from '@/components/shared/page-header'
+import {
+  DataTableCard,
+  DataTableHead,
+  DataTableHeaderCell,
+  DataTableBody,
+  LoadErrorBanner,
+} from '@/components/shared/data-table'
+import { AgentAvatar } from '@/components/shared/agent-avatar'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { StatCard } from '@/components/ui/stat-card'
 import { DateRangeTabs } from '@/components/ui/date-range-tabs'
 import {
-  Users, Handshake, TrendingUp, GitBranch, Eye, Building2, AlertCircle, CreditCard, Award,
+  Users, Handshake, TrendingUp, GitBranch, Eye, Building2, AlertCircle, CreditCard, FileSpreadsheet, Award,
 } from 'lucide-react'
 
-const PIE_COLORS = ['#6366f1', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981', '#3b82f6', '#ef4444', '#14b8a6']
+const ABLAJ_PALETTE = [
+  '#24182F',
+  '#9275AA',
+  '#C4B1D3',
+  '#EADBCB',
+  '#A49AAA',
+  '#1F6E57',
+  '#3B5E8A',
+  '#A36B1F',
+] as const
 
 const KNOWN_LEAD_SOURCES = new Set([
   'WEBSITE',
@@ -51,8 +72,8 @@ const FUNNEL_STATUSES = new Set([
 
 function ChartCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-border bg-card p-5">
-      <p className="text-sm font-semibold text-foreground mb-4 text-start">{title}</p>
+    <div className="rounded-lg border border-border bg-card p-5">
+      <p className="mb-4 text-start text-sm font-semibold text-foreground">{title}</p>
       {children}
     </div>
   )
@@ -68,7 +89,7 @@ function QueryErrorState({
   onRetry: () => void
 }) {
   return (
-    <div className="h-48 flex flex-col items-center justify-center gap-2 text-center">
+    <div className="flex h-48 flex-col items-center justify-center gap-2 text-center">
       <p className="text-sm text-destructive">{message}</p>
       <button
         type="button"
@@ -117,36 +138,27 @@ export function AnalyticsClient() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-foreground tracking-tight">
-            {tAnalytics('title')}
-          </h1>
-          <p className="text-muted-foreground text-sm mt-0.5">
-            {tAnalytics('subtitle')}
-          </p>
-        </div>
-        <DateRangeTabs value={range} onChange={setRange} />
-      </div>
+      <PageHeader
+        title={tAnalytics('title')}
+        description={tAnalytics('subtitle')}
+        className="mb-0"
+        actions={
+          <>
+            <DateRangeTabs value={range} onChange={setRange} />
+            <Button variant="outline" size="sm" asChild>
+              <Link href="/reports">
+                <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
+                {tAnalytics('openReports')}
+              </Link>
+            </Button>
+          </>
+        }
+      />
 
-      {kpiErr && (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
-        >
-          <span>{tErrors('loadFailed')}</span>
-          <button
-            type="button"
-            onClick={() => void refetchKpis()}
-            className="rounded-md border border-destructive/40 px-2.5 py-1 text-xs font-medium hover:bg-destructive/10"
-          >
-            {tCommon('retry')}
-          </button>
-        </div>
-      )}
+      {kpiErr && <LoadErrorBanner onRetry={() => void refetchKpis()} />}
 
       {/* KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard
           label={tDashKpis('totalLeads')}
           value={kpis?.leads.total ?? 0}
@@ -211,10 +223,10 @@ export function AnalyticsClient() {
       </div>
 
       {/* Charts row 1 */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <ChartCard title={tCharts('revenueOverTime')}>
           {revLoad ? (
-            <div className="h-48 animate-pulse bg-muted rounded" />
+            <div className="h-48 animate-pulse rounded bg-muted" />
           ) : revErr ? (
             <QueryErrorState
               message={tErrors('loadFailed')}
@@ -222,18 +234,26 @@ export function AnalyticsClient() {
               onRetry={() => void refetchRev()}
             />
           ) : !(revenue?.series ?? []).length ? (
-            <div className="h-48 flex items-center justify-center text-sm text-muted-foreground">
+            <div className="flex h-48 items-center justify-center text-sm text-muted-foreground">
               {tCharts('noData')}
             </div>
           ) : (
             <div dir="ltr" role="img" aria-label={tDashCharts('revenueChartAria')}>
               <ResponsiveContainer width="100%" height={200}>
                 <BarChart data={revenue?.series ?? []}>
-                  <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-                  <XAxis dataKey="period" tickFormatter={(v) => formatChartPeriod(v)} tick={{ fontSize: 11 }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+                  <XAxis
+                    dataKey="period"
+                    tickFormatter={(v) => formatChartPeriod(v)}
+                    tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
                   <YAxis
                     tickFormatter={(v) => formatNumber(v, { compact: true, maximumFractionDigits: 1 })}
-                    tick={{ fontSize: 11 }}
+                    tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }}
+                    axisLine={false}
+                    tickLine={false}
                     width={48}
                   />
                   <Tooltip
@@ -242,9 +262,9 @@ export function AnalyticsClient() {
                       return (
                         <div
                           dir={dir}
-                          className="rounded-lg bg-popover border border-border px-3 py-2 shadow-lg text-sm text-start"
+                          className="rounded-lg border border-border bg-popover px-3 py-2 text-start text-sm shadow-lg"
                         >
-                          <p className="text-muted-foreground text-xs mb-1">{formatChartPeriod(label)}</p>
+                          <p className="mb-1 text-xs text-muted-foreground">{formatChartPeriod(label)}</p>
                           <p className="font-semibold text-foreground tabular-nums">
                             {tCharts('revenueSeriesLabel')}: {formatAmount(payload[0]?.value ?? 0)}
                           </p>
@@ -252,7 +272,7 @@ export function AnalyticsClient() {
                       )
                     }}
                   />
-                  <Bar dataKey="revenue" fill="#6366f1" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="revenue" fill={ABLAJ_PALETTE[0]} radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -261,7 +281,7 @@ export function AnalyticsClient() {
 
         <ChartCard title={tCharts('leadsOverTime')}>
           {lotLoad ? (
-            <div className="h-48 animate-pulse bg-muted rounded" />
+            <div className="h-48 animate-pulse rounded bg-muted" />
           ) : lotErr ? (
             <QueryErrorState
               message={tErrors('loadFailed')}
@@ -269,25 +289,36 @@ export function AnalyticsClient() {
               onRetry={() => void refetchLot()}
             />
           ) : !(leadsOT?.series ?? []).length ? (
-            <div className="h-48 flex items-center justify-center text-sm text-muted-foreground">
+            <div className="flex h-48 items-center justify-center text-sm text-muted-foreground">
               {tCharts('noData')}
             </div>
           ) : (
             <div dir="ltr" role="img" aria-label={tCharts('leadsChartAria')}>
               <ResponsiveContainer width="100%" height={200}>
                 <LineChart data={leadsOT?.series ?? []}>
-                  <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-                  <XAxis dataKey="period" tickFormatter={(v) => formatChartPeriod(v)} tick={{ fontSize: 11 }} />
-                  <YAxis tickFormatter={(v) => formatNumber(v)} tick={{ fontSize: 11 }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+                  <XAxis
+                    dataKey="period"
+                    tickFormatter={(v) => formatChartPeriod(v)}
+                    tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    tickFormatter={(v) => formatNumber(v)}
+                    tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
                   <Tooltip
                     content={({ active, payload, label }: any) => {
                       if (!active || !payload?.length) return null
                       return (
                         <div
                           dir={dir}
-                          className="rounded-lg bg-popover border border-border px-3 py-2 shadow-lg text-sm text-start"
+                          className="rounded-lg border border-border bg-popover px-3 py-2 text-start text-sm shadow-lg"
                         >
-                          <p className="text-muted-foreground text-xs mb-1">{formatChartPeriod(label)}</p>
+                          <p className="mb-1 text-xs text-muted-foreground">{formatChartPeriod(label)}</p>
                           <p className="font-semibold text-foreground tabular-nums">
                             {tCharts('leadsSeriesLabel')}: {formatNumber(payload[0]?.value ?? 0)}
                           </p>
@@ -295,7 +326,7 @@ export function AnalyticsClient() {
                       )
                     }}
                   />
-                  <Line type="monotone" dataKey="count" stroke="#6366f1" strokeWidth={2} dot={false} />
+                  <Line type="monotone" dataKey="count" stroke={ABLAJ_PALETTE[1]} strokeWidth={2} dot={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -304,10 +335,10 @@ export function AnalyticsClient() {
       </div>
 
       {/* Charts row 2 */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <ChartCard title={tCharts('salesFunnel')}>
           {funLoad ? (
-            <div className="h-48 animate-pulse bg-muted rounded" />
+            <div className="h-48 animate-pulse rounded bg-muted" />
           ) : funErr ? (
             <QueryErrorState
               message={tErrors('loadFailed')}
@@ -315,27 +346,30 @@ export function AnalyticsClient() {
               onRetry={() => void refetchFun()}
             />
           ) : !(funnel?.funnel ?? []).length ? (
-            <div className="h-48 flex items-center justify-center text-sm text-muted-foreground">
+            <div className="flex h-48 items-center justify-center text-sm text-muted-foreground">
               {tDashCharts('funnelNoData')}
             </div>
           ) : (
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {(funnel?.funnel ?? []).map((s, i) => {
                 const max = funnel?.funnel[0]?.count ?? 1
                 const pct = max > 0 ? (s.count / max) * 100 : 0
                 return (
                   <div key={s.stage}>
-                    <div className="flex justify-between text-xs text-muted-foreground mb-1">
+                    <div className="mb-1 flex justify-between text-xs text-muted-foreground">
                       <span>{getStageLabel(s.stage)}</span>
                       <span className="tabular-nums">
                         {formatNumber(s.count)}
                         {s.conversionFromPrev !== null ? ` · ${formatPercent(s.conversionFromPrev)}` : ''}
                       </span>
                     </div>
-                    <div className="h-5 rounded bg-muted overflow-hidden">
+                    <div className="h-5 overflow-hidden rounded bg-muted">
                       <div
-                        className="h-full rounded"
-                        style={{ width: `${pct}%`, background: `hsl(${240 - i * 20},70%,55%)` }}
+                        className="h-full rounded transition-all duration-300"
+                        style={{
+                          width: `${pct}%`,
+                          backgroundColor: ABLAJ_PALETTE[i % ABLAJ_PALETTE.length],
+                        }}
                       />
                     </div>
                   </div>
@@ -347,7 +381,7 @@ export function AnalyticsClient() {
 
         <ChartCard title={tCharts('leadSources')}>
           {srcLoad ? (
-            <div className="h-48 animate-pulse bg-muted rounded" />
+            <div className="h-48 animate-pulse rounded bg-muted" />
           ) : srcErr ? (
             <QueryErrorState
               message={tErrors('loadFailed')}
@@ -355,7 +389,7 @@ export function AnalyticsClient() {
               onRetry={() => void refetchSrc()}
             />
           ) : !(sources ?? []).length ? (
-            <div className="h-48 flex items-center justify-center text-sm text-muted-foreground">
+            <div className="flex h-48 items-center justify-center text-sm text-muted-foreground">
               {tDashCharts('sourcesNoData')}
             </div>
           ) : (
@@ -370,13 +404,14 @@ export function AnalyticsClient() {
                       cx="50%"
                       cy="50%"
                       outerRadius={75}
+                      strokeWidth={0}
                       label={({ source, percentage }: { source: string; percentage?: number }) =>
                         `${getSourceLabel(source)} ${formatPercent(percentage ?? 0)}`
                       }
                       labelLine={false}
                     >
                       {(sources ?? []).map((_, i) => (
-                        <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
+                        <Cell key={i} fill={ABLAJ_PALETTE[i % ABLAJ_PALETTE.length]} />
                       ))}
                     </Pie>
                     <Tooltip
@@ -386,10 +421,10 @@ export function AnalyticsClient() {
                         return (
                           <div
                             dir={dir}
-                            className="rounded-lg bg-popover border border-border px-3 py-2 shadow-lg text-sm text-start"
+                            className="rounded-lg border border-border bg-popover px-3 py-2 text-start text-sm shadow-lg"
                           >
                             <p className="font-medium text-foreground">{getSourceLabel(d.name)}</p>
-                            <p className="text-muted-foreground text-xs tabular-nums">
+                            <p className="text-xs text-muted-foreground tabular-nums">
                               {tDashCharts('sourcesTooltip', {
                                 count:   formatNumber(d.payload?.count ?? 0),
                                 percent: formatPercent(d.payload?.percentage ?? 0),
@@ -406,8 +441,8 @@ export function AnalyticsClient() {
                 {(sources ?? []).map((s, i) => (
                   <div key={s.source} className="flex items-center gap-1.5">
                     <span
-                      className="h-2.5 w-2.5 rounded-full shrink-0"
-                      style={{ backgroundColor: PIE_COLORS[i % PIE_COLORS.length] }}
+                      className="h-2.5 w-2.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: ABLAJ_PALETTE[i % ABLAJ_PALETTE.length] }}
                     />
                     <span className="text-muted-foreground">{getSourceLabel(s.source)}</span>
                     <span className="font-medium text-foreground tabular-nums">
@@ -424,7 +459,7 @@ export function AnalyticsClient() {
       {/* Pipeline by stage */}
       <ChartCard title={tCharts('pipelineByStage')}>
         {pipeLoad ? (
-          <div className="h-32 animate-pulse bg-muted rounded" />
+          <div className="h-32 animate-pulse rounded bg-muted" />
         ) : pipeErr ? (
           <QueryErrorState
             message={tErrors('loadFailed')}
@@ -432,24 +467,28 @@ export function AnalyticsClient() {
             onRetry={() => void refetchPipe()}
           />
         ) : !(pipeline ?? []).length ? (
-          <div className="h-32 flex items-center justify-center text-sm text-muted-foreground">
+          <div className="flex h-32 items-center justify-center text-sm text-muted-foreground">
             {tDashCharts('pipelineNoData')}
           </div>
         ) : (
           <div dir="ltr" role="img" aria-label={tDashCharts('pipelineChartAria')}>
             <ResponsiveContainer width="100%" height={200}>
               <BarChart data={pipeline ?? []} layout="vertical">
-                <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" horizontal={false} />
                 <XAxis
                   type="number"
                   tickFormatter={(v) => formatNumber(v, { compact: true, maximumFractionDigits: 1 })}
-                  tick={{ fontSize: 11 }}
+                  tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }}
+                  axisLine={false}
+                  tickLine={false}
                 />
                 <YAxis
                   type="category"
                   dataKey="stage"
                   tickFormatter={(v) => getPipelineStageLabel(v, locale)}
-                  tick={{ fontSize: 11 }}
+                  tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }}
+                  axisLine={false}
+                  tickLine={false}
                   width={140}
                 />
                 <Tooltip
@@ -458,24 +497,24 @@ export function AnalyticsClient() {
                     return (
                       <div
                         dir={dir}
-                        className="rounded-lg bg-popover border border-border px-3 py-2 shadow-lg text-sm text-start"
+                        className="rounded-lg border border-border bg-popover px-3 py-2 text-start text-sm shadow-lg"
                       >
                         <p className="font-medium text-foreground">
                           {getPipelineStageLabel(label, locale)}
                         </p>
-                        <p className="text-muted-foreground text-xs tabular-nums">
+                        <p className="text-xs text-muted-foreground tabular-nums">
                           {tDashCharts('pipelineDealsCount', {
                             count: formatNumber(payload[0]?.payload?.dealCount ?? 0),
                           })}
                         </p>
-                        <p className="text-foreground text-xs font-medium tabular-nums">
+                        <p className="text-xs font-medium text-foreground tabular-nums">
                           {tCharts('pipelineValueLabel')}: {formatAmount(payload[0]?.value ?? 0)}
                         </p>
                       </div>
                     )
                   }}
                 />
-                <Bar dataKey="totalValue" fill="#6366f1" radius={[0, 4, 4, 0]} />
+                <Bar dataKey="totalValue" fill={ABLAJ_PALETTE[1]} radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -483,101 +522,85 @@ export function AnalyticsClient() {
       </ChartCard>
 
       {/* Agent leaderboard */}
-      <div className="rounded-xl border border-border bg-card overflow-hidden">
-        <div className="px-5 py-3 border-b border-border flex items-center gap-2">
-          <Award className="h-4 w-4 text-indigo-500" aria-hidden="true" />
-          <p className="text-sm font-semibold">{tAnalytics('leaderboard.title')}</p>
+      <div className="space-y-3">
+        <div className="flex items-center gap-2">
+          <Award className="h-4 w-4 text-accent" aria-hidden="true" />
+          <h2 className="text-sm font-semibold text-foreground">{tAnalytics('leaderboard.title')}</h2>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/40">
+        <DataTableCard>
+          <DataTableHead>
+            <tr>
+              <DataTableHeaderCell>{tCols('rank')}</DataTableHeaderCell>
+              <DataTableHeaderCell>{tCols('agent')}</DataTableHeaderCell>
+              <DataTableHeaderCell align="end">{tCols('leads')}</DataTableHeaderCell>
+              <DataTableHeaderCell align="end">{tCols('viewings')}</DataTableHeaderCell>
+              <DataTableHeaderCell align="end">{tCols('deals')}</DataTableHeaderCell>
+              <DataTableHeaderCell align="end">{tCols('revenue')}</DataTableHeaderCell>
+              <DataTableHeaderCell align="end">{tCols('conv')}</DataTableHeaderCell>
+              <DataTableHeaderCell align="end">{tCols('commission')}</DataTableHeaderCell>
+            </tr>
+          </DataTableHead>
+          <DataTableBody>
+            {agLoad ? (
               <tr>
-                <th className="px-4 py-2.5 text-start text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
-                  {tCols('rank')}
-                </th>
-                <th className="px-4 py-2.5 text-start text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
-                  {tCols('agent')}
-                </th>
-                <th className="px-4 py-2.5 text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
-                  {tCols('leads')}
-                </th>
-                <th className="px-4 py-2.5 text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
-                  {tCols('viewings')}
-                </th>
-                <th className="px-4 py-2.5 text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
-                  {tCols('deals')}
-                </th>
-                <th className="px-4 py-2.5 text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
-                  {tCols('revenue')}
-                </th>
-                <th className="px-4 py-2.5 text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
-                  {tCols('conv')}
-                </th>
-                <th className="px-4 py-2.5 text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
-                  {tCols('commission')}
-                </th>
+                <td colSpan={8} className="px-4 py-8 text-center text-sm text-muted-foreground">
+                  {tCommon('loading')}
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {agLoad ? (
-                <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-muted-foreground text-sm">
-                    {tCommon('loading')}
+            ) : agErr ? (
+              <tr>
+                <td colSpan={8} className="px-4 py-8 text-center text-sm">
+                  <div className="flex flex-col items-center gap-2">
+                    <span className="text-destructive">{tErrors('loadFailed')}</span>
+                    <button
+                      type="button"
+                      onClick={() => void refetchAg()}
+                      className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+                    >
+                      {tCommon('retry')}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ) : !agents?.length ? (
+              <tr>
+                <td colSpan={8} className="px-4 py-8 text-center text-sm text-muted-foreground">
+                  {tAnalytics('leaderboard.noData')}
+                </td>
+              </tr>
+            ) : (
+              agents.map((a, i) => (
+                <tr
+                  key={a.agentId}
+                  className={i === 0 ? 'bg-accent/10 transition-colors' : 'transition-colors hover:bg-muted/40'}
+                >
+                  <td className="px-4 py-3 text-start text-xs font-semibold text-muted-foreground tabular-nums">
+                    {formatNumber(i + 1)}
                   </td>
-                </tr>
-              ) : agErr ? (
-                <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-sm">
-                    <div className="flex flex-col items-center gap-2">
-                      <span className="text-destructive">{tErrors('loadFailed')}</span>
-                      <button
-                        type="button"
-                        onClick={() => void refetchAg()}
-                        className="text-xs font-medium text-primary underline-offset-4 hover:underline"
-                      >
-                        {tCommon('retry')}
-                      </button>
-                    </div>
+                  <td className="px-4 py-3 text-start whitespace-nowrap">
+                    <AgentAvatar
+                      agent={{
+                        id: a.agentId,
+                        profile: { firstName: a.name, lastName: null, avatarUrl: null },
+                      }}
+                      size="sm"
+                    />
                   </td>
-                </tr>
-              ) : !agents?.length ? (
-                <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-muted-foreground text-sm">
-                    {tAnalytics('leaderboard.noData')}
+                  <td className="px-4 py-3 text-end text-muted-foreground tabular-nums">{formatNumber(a.leads)}</td>
+                  <td className="px-4 py-3 text-end text-muted-foreground tabular-nums">{formatNumber(a.viewings)}</td>
+                  <td className="px-4 py-3 text-end text-muted-foreground tabular-nums">{formatNumber(a.deals)}</td>
+                  <td className="px-4 py-3 text-end font-medium text-foreground tabular-nums">{formatAmount(a.revenue)}</td>
+                  <td className="px-4 py-3 text-end">
+                    <Badge tone={a.conversionRate >= 20 ? 'success' : 'neutral'} className="tabular-nums">
+                      {formatPercent(a.conversionRate, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+                    </Badge>
                   </td>
+                  <td className="px-4 py-3 text-end text-muted-foreground tabular-nums">{formatAmount(a.commission)}</td>
                 </tr>
-              ) : (
-                agents.map((a, i) => (
-                  <tr
-                    key={a.agentId}
-                    className={`border-t border-border ${i === 0 ? 'bg-indigo-50/50 dark:bg-indigo-950/20' : 'hover:bg-muted/30'}`}
-                  >
-                    <td className="px-4 py-3 text-start text-muted-foreground tabular-nums">
-                      {i === 0 ? <span aria-label={formatNumber(1)}>🥇</span> : formatNumber(i + 1)}
-                    </td>
-                    <td className="px-4 py-3 text-start font-medium whitespace-nowrap">{a.name}</td>
-                    <td className="px-4 py-3 text-end text-muted-foreground tabular-nums">{formatNumber(a.leads)}</td>
-                    <td className="px-4 py-3 text-end text-muted-foreground tabular-nums">{formatNumber(a.viewings)}</td>
-                    <td className="px-4 py-3 text-end text-muted-foreground tabular-nums">{formatNumber(a.deals)}</td>
-                    <td className="px-4 py-3 text-end font-medium tabular-nums">{formatAmount(a.revenue)}</td>
-                    <td className="px-4 py-3 text-end">
-                      <span
-                        className={`inline-block text-xs font-semibold px-2 py-0.5 rounded-full tabular-nums ${
-                          a.conversionRate >= 20
-                            ? 'bg-green-100 text-green-700 dark:bg-green-950/40 dark:text-green-400'
-                            : 'bg-muted text-muted-foreground'
-                        }`}
-                      >
-                        {formatPercent(a.conversionRate, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-end text-muted-foreground tabular-nums">{formatAmount(a.commission)}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+              ))
+            )}
+          </DataTableBody>
+        </DataTableCard>
       </div>
     </div>
   )

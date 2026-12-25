@@ -1,14 +1,17 @@
 'use client'
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { AlertCircle, Plus, Users } from 'lucide-react'
+import { Plus, Users } from 'lucide-react'
 import { useLeads, useLeadStats, type LeadsFilter } from '@/lib/hooks/use-leads'
 import { useFormatters } from '@/lib/hooks/use-formatters'
 import { LeadsFilters } from '@/components/modules/leads/leads-filters'
 import { LeadsTable } from '@/components/modules/leads/leads-table'
 import { LeadFormDialog } from '@/components/modules/leads/lead-form-dialog'
+import { PageHeader } from '@/components/shared/page-header'
 import { EmptyState } from '@/components/shared/empty-state'
 import { Pagination } from '@/components/shared/pagination'
+import { DataTableSkeleton, LoadErrorBanner } from '@/components/shared/data-table'
+import { Button } from '@/components/ui/button'
 
 const KNOWN_STATUSES = new Set([
   'NEW',
@@ -25,8 +28,6 @@ const KNOWN_STATUSES = new Set([
 
 export function LeadsClient() {
   const t = useTranslations('leads')
-  const tCommon = useTranslations('common')
-  const tErrors = useTranslations('errors')
   const { formatNumber } = useFormatters()
 
   const [filter, setFilter] = useState<LeadsFilter>({ page: 1, limit: 20, isArchived: false })
@@ -40,51 +41,48 @@ export function LeadsClient() {
 
   return (
     <div className="space-y-5">
-      {/* Header */}
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div>
-          <h1 className="text-2xl font-semibold text-foreground tracking-tight">{t('title')}</h1>
-          {stats && (
-            <p className="text-sm text-muted-foreground mt-0.5 tabular-nums">
-              {t('subtitleStats', {
+      <PageHeader
+        title={t('title')}
+        description={
+          stats
+            ? t('subtitleStats', {
                 total: formatNumber(stats.total),
                 overdue: formatNumber(stats.overdue),
-              })}
-            </p>
-          )}
-        </div>
-        <button
-          type="button"
-          onClick={() => setShowCreate(true)}
-          className="flex items-center gap-2 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 transition-colors"
-        >
-          <Plus className="h-4 w-4" />
-          {t('newLead')}
-        </button>
-      </div>
+              })
+            : undefined
+        }
+        actions={
+          <Button type="button" onClick={() => setShowCreate(true)} className="whitespace-nowrap shrink-0">
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            {t('newLead')}
+          </Button>
+        }
+      />
 
-      {/* Stat chips */}
+      {/* Interactive status filter controls */}
       {stats?.byStatus && (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-1.5">
           {Object.entries(stats.byStatus).map(([status, count]) => {
             const label = KNOWN_STATUSES.has(status)
               ? t(`statuses.${status}`)
               : status.replace(/_/g, ' ')
+            const active = filter.status === status
             return (
               <button
                 type="button"
                 key={status}
+                aria-pressed={active}
                 onClick={() =>
                   setFilter((f) => ({
                     ...f,
-                    status: f.status === status ? undefined : status,
+                    status: active ? undefined : status,
                     page: 1,
                   }))
                 }
-                className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors tabular-nums ${
-                  filter.status === status
-                    ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-900/20 dark:text-indigo-300'
-                    : 'border-border bg-card hover:bg-muted text-muted-foreground'
+                className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors tabular-nums ${
+                  active
+                    ? 'border-primary bg-primary text-primary-foreground'
+                    : 'border-border bg-surface text-muted-foreground hover:bg-muted hover:text-foreground'
                 }`}
               >
                 {label} ({formatNumber(count)})
@@ -98,45 +96,21 @@ export function LeadsClient() {
       <LeadsFilters filter={filter} onChange={setFilter} />
 
       {/* Error */}
-      {isError && (
-        <div
-          role="alert"
-          className="flex items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
-        >
-          <span className="flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            {tErrors('loadFailed')}
-          </span>
-          <button
-            type="button"
-            onClick={() => refetch()}
-            className="rounded-md border border-destructive/30 px-3 py-1 text-xs font-medium hover:bg-destructive/10 transition-colors"
-          >
-            {tCommon('retry')}
-          </button>
-        </div>
-      )}
+      {isError && <LoadErrorBanner onRetry={() => void refetch()} />}
 
       {/* Table */}
       {isLoading ? (
-        <div className="space-y-2">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="h-14 rounded-md bg-muted animate-pulse" />
-          ))}
-        </div>
+        <DataTableSkeleton rows={8} />
       ) : !isError && leads.length === 0 ? (
         <EmptyState
           icon={Users}
           title={t('noLeads')}
           description={t('noLeadsDesc')}
           action={
-            <button
-              type="button"
-              onClick={() => setShowCreate(true)}
-              className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
-            >
+            <Button type="button" onClick={() => setShowCreate(true)}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
               {t('newLead')}
-            </button>
+            </Button>
           }
         />
       ) : (

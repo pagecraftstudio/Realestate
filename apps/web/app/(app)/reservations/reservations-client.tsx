@@ -1,15 +1,15 @@
 'use client'
-import { Shield } from 'lucide-react'
+
+import { useTranslations } from 'next-intl'
 import { ReservationsList } from '@/components/modules/reservations/reservations-list'
+import { PageHeader } from '@/components/shared/page-header'
 
 export default function ReservationsClient() {
+  const t = useTranslations('reservations')
+
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-          <Shield className="h-5 w-5 text-zinc-400"/>Reservations
-        </h1>
-      </div>
+    <div className="max-w-5xl space-y-6">
+      <PageHeader title={t('title')} />
       <ReservationsList />
     </div>
   )

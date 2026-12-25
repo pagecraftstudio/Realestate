@@ -8,6 +8,7 @@
  */
 import { getSupabaseBrowserClient } from './supabase/client'
 import { api } from './api'
+import { isDemoSessionEnabled } from './demo-mode'
 
 export interface AuthUser {
   id: string
@@ -53,7 +54,7 @@ const DEMO_USER: AuthUser = {
 
 function setDemoSession(enabled: boolean) {
   if (typeof document === 'undefined') return
-  if (enabled) {
+  if (enabled && isDemoSessionEnabled) {
     document.cookie = 'demo-session=true; path=/; max-age=86400; SameSite=Lax'
     document.cookie = 'sb-demo-auth-token=true; path=/; max-age=86400; SameSite=Lax'
   } else {
@@ -68,8 +69,8 @@ export async function login(input: LoginInput): Promise<AuthUser> {
   const supabase = getSupabaseBrowserClient()
   const email = input.email.trim().toLowerCase()
 
-  // Demo mode is explicit and restricted to the credentials shown in the UI.
-  if (email === DEMO_EMAIL && input.password === DEMO_PASSWORD) {
+  // Demo mode is explicit, disabled in production by default, and restricted to demo credentials.
+  if (isDemoSessionEnabled && email === DEMO_EMAIL && input.password === DEMO_PASSWORD) {
     const { data: existing } = await supabase.auth.getSession()
     if (!existing.session) {
       const { error } = await supabase.auth.signInWithPassword({
@@ -156,7 +157,11 @@ export async function getAccessToken(): Promise<string | null> {
   const supabase = getSupabaseBrowserClient()
   const { data: { session } } = await supabase.auth.getSession()
   if (session?.access_token) return session.access_token
-  if (typeof document !== 'undefined' && document.cookie.split('; ').includes('demo-session=true')) {
+  if (
+    isDemoSessionEnabled &&
+    typeof document !== 'undefined' &&
+    document.cookie.split('; ').includes('demo-session=true')
+  ) {
     return 'demo-token'
   }
   return null

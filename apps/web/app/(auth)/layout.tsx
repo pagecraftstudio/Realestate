@@ -1,6 +1,14 @@
+import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 import { BrandMark } from '@/components/shared/brand-mark'
 import { LanguageSwitcher } from '@/components/shared/language-switcher'
+
+export const metadata: Metadata = {
+  robots: {
+    index:  false,
+    follow: false,
+  },
+}
 
 export default async function AuthLayout({ children }: { children: React.ReactNode }) {
   const t = await getTranslations('auth')

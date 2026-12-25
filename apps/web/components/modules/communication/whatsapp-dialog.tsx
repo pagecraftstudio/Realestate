@@ -1,94 +1,130 @@
 'use client'
-import { useState } from 'react'
-import * as Dialog from '@radix-ui/react-dialog'
-import { useLocale, useTranslations } from 'next-intl'
-import { X, MessageCircle } from 'lucide-react'
+
+import { useState, useEffect } from 'react'
+import { useTranslations } from 'next-intl'
+import { MessageCircle, Send } from 'lucide-react'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
 import { useSendWhatsApp } from '@/lib/hooks/use-comms'
-import { getLocaleDirection } from '@/i18n/config'
+import { useFormatters } from '@/lib/hooks/use-formatters'
 
 interface Props {
   open: boolean
   onOpenChange: (v: boolean) => void
+  defaultPhone?: string
 }
 
-export function WhatsAppDialog({ open, onOpenChange }: Props) {
+export function WhatsAppDialog({ open, onOpenChange, defaultPhone = '' }: Props) {
   const t = useTranslations('communication')
   const tCommon = useTranslations('common')
-  const tDialogs = useTranslations('dialogs')
-  const locale = useLocale()
-  const dir = getLocaleDirection(locale)
+  const tErrors = useTranslations('errors')
+  const { formatNumber } = useFormatters()
 
   const send = useSendWhatsApp()
-  const [phone, setPhone] = useState('')
+  const [phone, setPhone] = useState(defaultPhone)
   const [message, setMessage] = useState('')
+  const [submitError, setSubmitError] = useState('')
 
-  async function submit() {
+  useEffect(() => {
+    if (open) {
+      setPhone(defaultPhone)
+      setSubmitError('')
+    }
+  }, [open, defaultPhone])
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault()
     if (!phone.trim() || !message.trim()) return
-    await send.mutateAsync({ phone: phone.trim(), message: message.trim() })
-    setPhone('')
-    setMessage('')
-    onOpenChange(false)
+    setSubmitError('')
+    try {
+      await send.mutateAsync({ phone: phone.trim(), message: message.trim() })
+      setPhone('')
+      setMessage('')
+      onOpenChange(false)
+    } catch {
+      setSubmitError(tErrors('saveFailed'))
+    }
   }
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 bg-black/40 z-50" />
-        <Dialog.Content
-          dir={dir}
-          className="fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xl bg-card border border-border p-6 shadow-xl text-start"
-        >
-          <div className="flex items-center justify-between mb-4">
-            <Dialog.Title className="flex items-center gap-2 text-base font-semibold text-foreground">
-              <MessageCircle className="h-4 w-4 text-emerald-500" />
-              {t('sendWhatsapp')}
-            </Dialog.Title>
-            <Dialog.Close
-              aria-label={tDialogs('closeDialog')}
-              className="rounded-md p-1 hover:bg-muted text-muted-foreground"
-            >
-              <X className="h-4 w-4" />
-            </Dialog.Close>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <MessageCircle className="h-4 w-4 text-success" aria-hidden="true" />
+            {t('sendWhatsapp')}
+          </DialogTitle>
+          <DialogDescription>{t('subtitle')}</DialogDescription>
+        </DialogHeader>
+
+        {submitError && (
+          <div
+            role="alert"
+            className="mt-3 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+          >
+            {submitError}
+          </div>
+        )}
+
+        <form onSubmit={submit} className="mt-4 space-y-4">
+          <div className="space-y-1.5">
+            <label htmlFor="wa-phone" className="text-xs font-medium text-muted-foreground">
+              {t('phone')} *
+            </label>
+            <input
+              id="wa-phone"
+              required
+              dir="ltr"
+              type="tel"
+              className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground font-mono focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder={t('phonePlaceholder')}
+            />
           </div>
 
-          <div className="space-y-4">
-            <div>
-              <label className="text-xs font-medium text-muted-foreground">{t('phone')} *</label>
-              <input
-                dir="ltr"
-                className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder={t('phonePlaceholder')}
-              />
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <label htmlFor="wa-message" className="text-xs font-medium text-muted-foreground">
+                {t('message')} *
+              </label>
+              <span className="text-[11px] text-muted-foreground tabular-nums">
+                {formatNumber(message.length)}
+              </span>
             </div>
-            <div>
-              <label className="text-xs font-medium text-muted-foreground">{t('message')} *</label>
-              <textarea
-                className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-start focus:outline-none focus:ring-2 focus:ring-emerald-500 resize-none"
-                rows={4}
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                placeholder={t('messagePlaceholder')}
-              />
-            </div>
+            <textarea
+              id="wa-message"
+              required
+              rows={5}
+              className="w-full resize-none rounded-md border border-input bg-background px-3 py-2 text-start text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder={t('messagePlaceholder')}
+            />
           </div>
 
-          <div className="mt-6 flex justify-end gap-2">
-            <Dialog.Close className="rounded-md border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-muted">
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               {tCommon('cancel')}
-            </Dialog.Close>
-            <button
-              type="button"
-              onClick={submit}
-              disabled={!phone.trim() || !message.trim() || send.isPending}
-              className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+            </Button>
+            <Button
+              type="submit"
+              loading={send.isPending}
+              disabled={!phone.trim() || !message.trim()}
             >
+              <Send className="h-3.5 w-3.5" aria-hidden="true" />
               {send.isPending ? t('sending') : t('send')}
-            </button>
-          </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   )
 }

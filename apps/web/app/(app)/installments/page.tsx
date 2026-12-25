@@ -1,7 +1,11 @@
 import type { Metadata } from 'next'
+import { getTranslations } from 'next-intl/server'
 import { InstallmentsClient } from './installments-client'
 
-export const metadata: Metadata = { title: 'Installments' }
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('nav')
+  return { title: t('installments') }
+}
 
 export default function InstallmentsPage() {
   return <InstallmentsClient />

@@ -62,7 +62,7 @@ export function LeadsFilters({ filter, onChange }: Props) {
           aria-label={t('searchPlaceholder')}
           value={filter.search ?? ''}
           onChange={(e) => set('search', e.target.value)}
-          className="w-full rounded-md border border-border bg-background ps-8 pe-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          className="h-9 w-full rounded-md border border-input bg-surface ps-8 pe-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
       </div>
 
@@ -71,7 +71,7 @@ export function LeadsFilters({ filter, onChange }: Props) {
         aria-label={t('allStatuses')}
         value={filter.status ?? ''}
         onChange={(e) => set('status', e.target.value)}
-        className="rounded-md border border-border bg-background px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        className="h-9 rounded-md border border-input bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <option value="">{t('allStatuses')}</option>
         {STATUSES.map((s) => (
@@ -84,7 +84,7 @@ export function LeadsFilters({ filter, onChange }: Props) {
         aria-label={t('allTemps')}
         value={filter.temperature ?? ''}
         onChange={(e) => set('temperature', e.target.value)}
-        className="rounded-md border border-border bg-background px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        className="h-9 rounded-md border border-input bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <option value="">{t('allTemps')}</option>
         {TEMPERATURES.map((temp) => (
@@ -97,7 +97,7 @@ export function LeadsFilters({ filter, onChange }: Props) {
         aria-label={t('allSources')}
         value={filter.source ?? ''}
         onChange={(e) => set('source', e.target.value)}
-        className="rounded-md border border-border bg-background px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        className="h-9 rounded-md border border-input bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <option value="">{t('allSources')}</option>
         {SOURCES.map((s) => (
@@ -110,10 +110,10 @@ export function LeadsFilters({ filter, onChange }: Props) {
         type="button"
         onClick={() => onChange({ ...filter, overdueFollowup: !filter.overdueFollowup, page: 1 })}
         aria-pressed={!!filter.overdueFollowup}
-        className={`rounded-md border px-3 py-1.5 text-sm transition-colors ${
+        className={`h-9 rounded-md border px-3 text-sm transition-colors ${
           filter.overdueFollowup
-            ? 'border-red-400 bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-400'
-            : 'border-border bg-background text-foreground hover:bg-muted'
+            ? 'border-destructive/40 bg-destructive/10 text-destructive'
+            : 'border-input bg-surface text-foreground hover:bg-muted'
         }`}
       >
         {t('overdue')}

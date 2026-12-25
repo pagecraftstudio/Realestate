@@ -1,128 +1,257 @@
 'use client'
-import { useState } from 'react'
-import { X, CreditCard } from 'lucide-react'
-import { useRecordPayment } from '@/lib/hooks/use-payments'
 
-const METHODS = ['CASH', 'BANK_TRANSFER', 'CHEQUE', 'ONLINE', 'OTHER']
+import { useState, useMemo, useEffect } from 'react'
+import { useTranslations } from 'next-intl'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
+import { SearchableSelect, type SearchableOption } from '@/components/shared/searchable-select'
+import { useRecordPayment } from '@/lib/hooks/use-payments'
+import { useDeals } from '@/lib/hooks/use-deals'
+import { useFormatters } from '@/lib/hooks/use-formatters'
+
+const METHODS = ['CASH', 'BANK_TRANSFER', 'CHEQUE', 'ONLINE', 'OTHER'] as const
 
 interface Props {
-  dealId: string
+  dealId?: string
   installmentId?: string | null
   defaultAmount?: number
-  onClose: () => void
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  onClose?: () => void
 }
 
-export function RecordPaymentDialog({ dealId, installmentId, defaultAmount, onClose }: Props) {
+export function RecordPaymentDialog({
+  dealId,
+  installmentId,
+  defaultAmount,
+  open = true,
+  onOpenChange,
+  onClose,
+}: Props) {
+  const t = useTranslations('payments')
+  const tCommon = useTranslations('common')
+  const tErrors = useTranslations('errors')
+  const { formatAmount } = useFormatters()
   const record = useRecordPayment()
+
+  const needsDealPicker = !dealId
+  const [dealSearch, setDealSearch] = useState('')
+  const dealsQuery = useDeals({
+    page: 1,
+    limit: 50,
+    search: dealSearch.trim() || undefined,
+  })
+
+  const dealOptions: SearchableOption[] = useMemo(
+    () =>
+      (dealsQuery.data?.data ?? []).map((d) => ({
+        value: d.id,
+        label: `${d.customer?.fullName ?? d.id.slice(0, 8)} — ${d.unit?.unitNumber ?? ''}`.trim(),
+        subtitle: d.unit?.project?.name,
+        meta: formatAmount(d.dealValue),
+      })),
+    [dealsQuery.data, formatAmount],
+  )
+
+  const [selectedDealId, setSelectedDealId] = useState(dealId ?? '')
+  const [submitError, setSubmitError] = useState('')
   const [form, setForm] = useState({
     amount: defaultAmount?.toString() ?? '',
     method: 'BANK_TRANSFER',
     referenceNumber: '',
-    paidAt: new Date().toISOString().split('T')[0],
+    paidAt: new Date().toISOString().split('T')[0] ?? '',
     notes: '',
   })
 
+  useEffect(() => {
+    if (dealId) setSelectedDealId(dealId)
+  }, [dealId])
+
+  useEffect(() => {
+    if (open) {
+      setSubmitError('')
+      setForm({
+        amount: defaultAmount?.toString() ?? '',
+        method: 'BANK_TRANSFER',
+        referenceNumber: '',
+        paidAt: new Date().toISOString().split('T')[0] ?? '',
+        notes: '',
+      })
+      if (!dealId) setSelectedDealId('')
+    }
+  }, [open, defaultAmount, dealId])
+
+  function handleOpenChange(next: boolean) {
+    if (!next) {
+      onClose?.()
+    }
+    onOpenChange?.(next)
+  }
+
+  const resolvedDealId = dealId ?? selectedDealId
+
   async function submit(e: React.FormEvent) {
     e.preventDefault()
-    await record.mutateAsync({
-      dealId,
-      installmentId: installmentId ?? undefined,
-      amount: Number(form.amount),
-      method: form.method,
-      referenceNumber: form.referenceNumber || undefined,
-      paidAt: new Date(form.paidAt).toISOString(),
-      notes: form.notes || undefined,
-    })
-    onClose()
+    if (!resolvedDealId || !form.amount) return
+    setSubmitError('')
+    try {
+      await record.mutateAsync({
+        dealId: resolvedDealId,
+        installmentId: installmentId ?? undefined,
+        amount: Number(form.amount),
+        method: form.method,
+        referenceNumber: form.referenceNumber || undefined,
+        paidAt: new Date(form.paidAt).toISOString(),
+        notes: form.notes || undefined,
+      })
+      handleOpenChange(false)
+    } catch {
+      setSubmitError(tErrors('saveFailed'))
+    }
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-      <div className="w-full max-w-md rounded-2xl bg-white dark:bg-zinc-900 shadow-xl border border-zinc-200 dark:border-zinc-800 p-6">
-        <div className="flex items-center justify-between mb-5">
-          <h2 className="flex items-center gap-2 text-base font-semibold text-zinc-900 dark:text-zinc-100">
-            <CreditCard className="h-4 w-4 text-indigo-600" />
-            Record Payment
-          </h2>
-          <button onClick={onClose} className="rounded-lg p-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800">
-            <X className="h-4 w-4" />
-          </button>
-        </div>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>{t('record')}</DialogTitle>
+          <DialogDescription>{t('subtitle')}</DialogDescription>
+        </DialogHeader>
 
-        <form onSubmit={submit} className="space-y-4">
-          <div>
-            <label className="text-xs font-medium text-zinc-500 uppercase tracking-wider">Amount</label>
+        {submitError && (
+          <div
+            role="alert"
+            className="mt-3 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+          >
+            {submitError}
+          </div>
+        )}
+
+        <form onSubmit={submit} className="mt-4 space-y-4">
+          {needsDealPicker && (
+            <div className="space-y-1.5">
+              <label htmlFor="payment-deal" className="text-xs font-medium text-muted-foreground">
+                {t('deal')} *
+              </label>
+              <SearchableSelect
+                id="payment-deal"
+                options={dealOptions}
+                value={selectedDealId}
+                onChange={setSelectedDealId}
+                onSearchChange={setDealSearch}
+                loading={dealsQuery.isLoading}
+                loadingLabel={tCommon('loading')}
+                placeholder={t('selectDeal')}
+                searchPlaceholder={t('searchDealPlaceholder')}
+                emptyLabel={t('noDealsFound')}
+              />
+            </div>
+          )}
+
+          <div className="space-y-1.5">
+            <label htmlFor="payment-amount" className="text-xs font-medium text-muted-foreground">
+              {t('amount')} *
+            </label>
             <input
+              id="payment-amount"
               required
+              dir="ltr"
               type="number"
-              min={0}
-              step={1}
+              min={1}
+              step="any"
               value={form.amount}
-              onChange={e => setForm(f => ({ ...f, amount: e.target.value }))}
-              className="mt-1 w-full rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm"
+              onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))}
+              className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           </div>
 
-          <div>
-            <label className="text-xs font-medium text-zinc-500 uppercase tracking-wider">Method</label>
-            <select
-              value={form.method}
-              onChange={e => setForm(f => ({ ...f, method: e.target.value }))}
-              className="mt-1 w-full rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm"
-            >
-              {METHODS.map(m => <option key={m} value={m}>{m.replace('_', ' ')}</option>)}
-            </select>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <label htmlFor="payment-method" className="text-xs font-medium text-muted-foreground">
+                {t('method')}
+              </label>
+              <select
+                id="payment-method"
+                value={form.method}
+                onChange={(e) => setForm((f) => ({ ...f, method: e.target.value }))}
+                className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {METHODS.map((m) => (
+                  <option key={m} value={m}>
+                    {t(`methods.${m}`)}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="payment-date" className="text-xs font-medium text-muted-foreground">
+                {t('date')} *
+              </label>
+              <input
+                id="payment-date"
+                required
+                dir="ltr"
+                type="date"
+                value={form.paidAt}
+                onChange={(e) => setForm((f) => ({ ...f, paidAt: e.target.value }))}
+                className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              />
+            </div>
           </div>
 
-          <div>
-            <label className="text-xs font-medium text-zinc-500 uppercase tracking-wider">Reference / Cheque No.</label>
+          <div className="space-y-1.5">
+            <label htmlFor="payment-ref" className="text-xs font-medium text-muted-foreground">
+              {t('referenceLabel')}
+            </label>
             <input
+              id="payment-ref"
               type="text"
+              dir="ltr"
               value={form.referenceNumber}
-              onChange={e => setForm(f => ({ ...f, referenceNumber: e.target.value }))}
-              className="mt-1 w-full rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm"
+              onChange={(e) => setForm((f) => ({ ...f, referenceNumber: e.target.value }))}
+              className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground font-mono focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           </div>
 
-          <div>
-            <label className="text-xs font-medium text-zinc-500 uppercase tracking-wider">Payment Date</label>
-            <input
-              required
-              type="date"
-              value={form.paidAt}
-              onChange={e => setForm(f => ({ ...f, paidAt: e.target.value }))}
-              className="mt-1 w-full rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm"
-            />
-          </div>
-
-          <div>
-            <label className="text-xs font-medium text-zinc-500 uppercase tracking-wider">Notes</label>
+          <div className="space-y-1.5">
+            <label htmlFor="payment-notes" className="text-xs font-medium text-muted-foreground">
+              {t('notes')}
+            </label>
             <textarea
+              id="payment-notes"
               rows={2}
               value={form.notes}
-              onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
-              className="mt-1 w-full rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm resize-none"
+              onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
+              className="w-full resize-none rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           </div>
 
-          <div className="flex gap-3 pt-2">
-            <button
+          <DialogFooter>
+            <Button
               type="button"
-              onClick={onClose}
-              className="flex-1 rounded-xl border border-zinc-200 dark:border-zinc-700 py-2 text-sm font-medium hover:bg-zinc-50"
+              variant="outline"
+              onClick={() => handleOpenChange(false)}
             >
-              Cancel
-            </button>
-            <button
+              {tCommon('cancel')}
+            </Button>
+            <Button
               type="submit"
-              disabled={record.isPending || !form.amount}
-              className="flex-1 rounded-xl bg-indigo-600 text-white py-2 text-sm font-medium hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+              loading={record.isPending}
+              disabled={!resolvedDealId || !form.amount}
             >
-              {record.isPending ? 'Recording…' : 'Record Payment'}
-            </button>
-          </div>
+              {record.isPending ? t('recording') : t('record')}
+            </Button>
+          </DialogFooter>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }

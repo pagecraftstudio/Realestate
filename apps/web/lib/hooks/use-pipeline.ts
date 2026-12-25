@@ -15,7 +15,10 @@ export function usePipeline(filter: PipelineFilter = {}) {
   return useQuery({
     queryKey: ['pipeline', filter],
     queryFn: async () => {
-      const res = await api.get<PaginatedResponse<Deal>>('/api/v1/deals', { params: { ...filter, limit: 200 } })
+      const limit = Math.min(filter.limit ?? 100, 100)
+      const res = await api.get<PaginatedResponse<Deal>>('/api/v1/deals', {
+        params: { ...filter, limit },
+      })
       return res.data
     },
   })

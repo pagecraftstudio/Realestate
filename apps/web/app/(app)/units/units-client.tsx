@@ -1,19 +1,31 @@
 'use client'
-import { Maximize2 } from 'lucide-react'
+
+import { useState } from 'react'
+import { useTranslations } from 'next-intl'
+import { Plus } from 'lucide-react'
 import { UnitsTable } from '@/components/modules/units/units-table'
+import { UnitFormDialog } from '@/components/modules/units/unit-form-dialog'
+import { PageHeader } from '@/components/shared/page-header'
+import { Button } from '@/components/ui/button'
 
 export default function UnitsPageClient() {
+  const t = useTranslations('units')
+  const [showCreate, setShowCreate] = useState(false)
+
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-            <Maximize2 className="h-5 w-5 text-zinc-400"/>Units
-          </h1>
-          <p className="text-sm text-zinc-500 mt-0.5">All units across all projects</p>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title={t('title')}
+        description={t('subtitle')}
+        actions={
+          <Button type="button" onClick={() => setShowCreate(true)} className="whitespace-nowrap shrink-0">
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            {t('newUnit')}
+          </Button>
+        }
+      />
       <UnitsTable />
+      <UnitFormDialog open={showCreate} onOpenChange={setShowCreate} />
     </div>
   )
 }
