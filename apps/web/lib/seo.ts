@@ -97,7 +97,7 @@ export function buildOrganizationJsonLd(locale: Locale, name: string, descriptio
     name,
     description,
     url:        buildPublicUrl(locale),
-    logo:       `${siteUrl}/images/hero-architecture.jpg`,
+    logo:       `${siteUrl}/brand/ablaj-app-icon-512.png`,
     brand: {
       '@type': 'Brand',
       name:    'ABLAJ',

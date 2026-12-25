@@ -9,6 +9,7 @@ import { Menu, X } from 'lucide-react'
 import { getLocaleDirection, type Locale } from '@/i18n/config'
 import { cn } from '@/lib/utils'
 import { PublicLocaleSwitcher } from './public-locale-switcher'
+import { BrandMark } from '@/components/shared/brand-mark'
 
 interface MarketingHeaderProps {
   locale: Locale
@@ -16,7 +17,7 @@ interface MarketingHeaderProps {
 
 /**
  * Strict 3-zone marketing top bar:
- * [Single-element Brand wordmark] — [5 concise single-line links] — [1 primary CTA]
+ * [Brand logo] — [5 concise single-line links] — [1 primary CTA]
  */
 export function MarketingHeader({ locale }: MarketingHeaderProps) {
   const pathname = usePathname()
@@ -43,15 +44,12 @@ export function MarketingHeader({ locale }: MarketingHeaderProps) {
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-sm">
       <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-8 px-4 sm:px-6 lg:px-8">
-        {/* Zone 1: Single text element wordmark */}
+        {/* Zone 1: Brand logo */}
         <Link
           href={`/${locale}`}
-          className={cn(
-            'shrink-0 whitespace-nowrap font-bold text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm',
-            locale === 'ar' ? 'text-xl tracking-normal' : 'text-lg tracking-[0.08em]',
-          )}
+          className="shrink-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {t('brandWordmark')}
+          <BrandMark />
         </Link>
 
         {/* Zone 2: 5 concise single-line text links */}
@@ -127,12 +125,9 @@ export function MarketingHeader({ locale }: MarketingHeaderProps) {
               <Link
                 href={`/${locale}`}
                 onClick={() => setMobileOpen(false)}
-                className={cn(
-                  'font-bold text-foreground',
-                  locale === 'ar' ? 'text-xl tracking-normal' : 'text-lg tracking-[0.08em]',
-                )}
+                className="rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                {t('brandWordmark')}
+                <BrandMark />
               </Link>
               <RadixDialog.Close
                 ref={closeRef}

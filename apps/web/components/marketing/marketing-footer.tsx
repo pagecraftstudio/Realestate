@@ -6,8 +6,8 @@ import { useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
 import { Moon, Sun } from 'lucide-react'
 import type { Locale } from '@/i18n/config'
-import { cn } from '@/lib/utils'
 import { PublicLocaleSwitcher } from './public-locale-switcher'
+import { BrandMark } from '@/components/shared/brand-mark'
 
 interface MarketingFooterProps {
   locale: Locale
@@ -32,12 +32,9 @@ export function MarketingFooter({ locale }: MarketingFooterProps) {
           <div className="space-y-3 md:col-span-1">
             <Link
               href={`/${locale}`}
-              className={cn(
-                'inline-block font-bold text-foreground transition-colors hover:text-primary',
-                locale === 'ar' ? 'text-xl tracking-normal' : 'text-lg tracking-[0.08em]',
-              )}
+              className="inline-block rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              {t('brandWordmark')}
+              <BrandMark />
             </Link>
             <p className="text-xs leading-relaxed text-muted-foreground">
               {t('footer.tagline')}
