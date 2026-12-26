@@ -1,4 +1,6 @@
 # ABLAJ current state audit
+> **Update, 2026-12-26:** the security commits are pushed and deployed (`678a9b9`), production uses a new, empty Supabase project, the type errors and the wide CORS rule are fixed, and the old project was deleted by the owner. The database was built from the Prisma schema plus corrected policies, not from `supabase/migrations`, which are still outdated. Sign-up on the live site has not been verified. Tests below were not re-run.
+
 Date: 2026-12-26. Scope: local `main`, 3 commits ahead of `origin/main` (`c451b90` brand, `bfaba0e` lockfile, `deda652` security). Production was not inspected in this audit.
 
 Status key: **V** implemented and verified, **U** implemented, not independently verified, **P** partial, **M** mock or preview, **X** missing, **B** blocked by external configuration, **?** unknown.
@@ -16,7 +18,7 @@ pnpm monorepo. `apps/web`: Next.js 14.2.3, React 18, next-intl, TanStack Query. 
 | Contracts, documents, communications, campaigns, matching, analytics | U | API modules exist |
 | Audit log | P | Model and read API exist; no code writes entries |
 | Team invitations | P | Creates a staff row, no auth account |
-| Authentication, tenant roles | V (local) | Hardened in `deda652`, unit-tested with mocks; **not in production** |
+| Authentication, tenant roles | V (local) | Hardened in `deda652`, unit-tested with mocks; deployed, sign-in not yet verified |
 | RLS | P | See Security |
 | Public marketplace pages | M | `lib/marketplace-data.ts` |
 | Customer portal | M | `lib/hooks/use-customer.ts` |
@@ -42,7 +44,7 @@ pnpm monorepo. `apps/web`: Next.js 14.2.3, React 18, next-intl, TanStack Query. 
 | High | Sensitive actions leave no audit trail | no writers |
 | High | `00004_rls_policies.sql` is invalid Postgres (`create policy if not exists`) | migrations |
 | Medium | Sitemap publishes preview (fictional) listings | app/sitemap.ts |
-| Medium | Internal error text returned by `/auth/register` and `/api/v1`; CORS allows any `*.vercel.app` with credentials | API |
+| Medium | Internal error text returned by `/auth/register` and `/api/v1`; CORS (since narrowed) | API |
 
 Ranked risks and security detail: [security](ABLAJ_SECURITY_ARCHITECTURE.md).
 
@@ -51,11 +53,11 @@ Ranked risks and security detail: [security](ABLAJ_SECURITY_ARCHITECTURE.md).
 |---|---|
 | API vitest | 252 passed, 32 failed (284). Same 32 failed before the security commit |
 | Web vitest | 64 / 64 |
-| API type check | 1 error (`src/main.ts`) |
-| Web type check | 10 errors (superadmin views) |
+| API type check | passes (fixed in `678a9b9`) |
+| Web type check | passes (fixed in `678a9b9`) |
 | ESLint | not run (configuration gap previously reported; not re-checked) |
 | Integration, E2E | not run; no E2E suite found |
-| Production build | **B**: font and Prisma engine downloads blocked here |
+| Production build | succeeds on Vercel |
 | CI | one workflow: API rate-limit unit test only |
 
 API tests use a Prisma client generated with placeholder engines: no real query has been exercised.

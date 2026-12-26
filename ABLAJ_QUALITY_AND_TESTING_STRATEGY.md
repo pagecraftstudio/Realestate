@@ -11,7 +11,7 @@ Baseline is in the [audit](ABLAJ_CURRENT_STATE_AUDIT.md).
 | Performance | seeded load on search and reservation | k6 or similar |
 
 ## First actions
-1. Triage the 32 failing API tests. 2. Fix 11 type errors. 3. Real Prisma engines in CI. 4. CI runs frozen install, type check, lint, all tests, build, i18n parity, migration apply.
+1. Triage the 32 failing API tests. 2. Keep type checks passing (fixed in `678a9b9`). 3. Real Prisma engines in CI. 4. CI runs frozen install, type check, lint, all tests, build, i18n parity, migration apply.
 
 ## Journeys
 Developer: project → unit → listing → inquiry → lead → viewing → reservation → deal → contract → installments → collection → handover. Brokerage: lead → matching → viewing → registration → reservation → commission. Management: property → lease → rent → maintenance → statement. Customer: search → favourite → inquiry → viewing → reservation → portal. Platform: register → verify → subscribe → enrol → review → publish → moderate.

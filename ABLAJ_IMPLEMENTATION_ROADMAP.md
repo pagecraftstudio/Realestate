@@ -22,7 +22,7 @@ Effort is relative (S, M, L, XL); no dates. Each stage ends with its tests green
 SEO, performance, privacy and security work starts inside each stage; stage 11 is verification, not the first attempt.
 
 ## Immediate slice: 0a
-Read-only inspection of the production schema, policies and migration state (needs the Supabase project connected), then a reconciled baseline and a reviewed plan for applying `00009`. Nothing is applied without your approval.
+**Update, 2026-12-26:** production now runs on a new database with `00009` applied. What remains is verifying sign-up and making the repo migrations match it.
 
 ## Decisions needed
 1. First customer segment (proposal: developers). 2. Re-review rule for edits to published listings. 3. Sold-listing page lifetime (proposal: 90 days). 4. Accounting: integrate or build. 5. Legal review for PDPL.

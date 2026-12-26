@@ -1,20 +1,15 @@
 # Security architecture
 
-## Four states that must not be confused
-| State | Security fixes present? |
-|---|---|
-| Local `main` | yes (`deda652`) |
-| GitHub | no (not pushed) |
-| Preview deployments | no |
-| Production | no; migration `00009` not applied as far as this repo can tell |
+## Status, 2026-12-26
+The security fixes and migration `00009` are in production, on a new Supabase project. The old project was deleted by the owner.
 
 ## Open risks, ranked
-1. **Critical: secrets in a public repository.** `.env.prod.example` holds a `service_role` key and a database connection string (values not reproduced here; also in git history). Rotate. Rotation status: unknown.
-2. **Critical: production still has the old authentication.** Demo-token bypass, role from sign-up metadata, callable account-linking function. Apply `00009` and deploy `deda652` together; run the queries in [progress](ABLAJ_BACKEND_INTEGRATION_PROGRESS.md).
-3. **High: actual production RLS is unknown** because repo policies cannot be created.
+1. **Leaked keys in git history.** `.env.prod.example` held real keys for the old, now deleted, project; the file now has placeholders. Never reuse that database password.
+2. **Sign-up and sign-in on the new database are not yet verified.**
+3. **High: repo migrations are outdated and cannot rebuild the database;** production policies came from a corrected setup script and their behaviour is untested.
 4. **High: no platform/tenant separation; no audit writes.**
 5. **High: privacy law.** Egypt's PDPL (Law 151/2020, regulations 816/2025) is reported fully enforceable since 1 November 2026, with licensing and cross-border transfer requirements ([A&O Shearman](https://www.aoshearman.com/en/insights/ao-shearman-on-data/egypt-personal-data-protection-law-grace-period-ends-and-full-compliance-is-required), [Latham](https://www.lw.com/en/offices/admin/upload/SiteAttachments/Egypts-Personal-Data-Protection-Regime-vs-the-GDPR-A-Comparison.pdf)). The database host name points to an EU region. Get legal advice; this is not it.
-6. **Medium:** error detail leakage, wide CORS, storage policies unreviewed, no malware scan on uploads.
+6. **Medium:** error detail leakage, CORS pattern for team preview addresses, storage policies unreviewed, no malware scan on uploads.
 
 ## Target model
 - **Identities:** three separate kinds, never one table with a role: staff membership (`user` in an organization), customer account, platform operator (`platform_operators`, MFA required). Supabase Auth proves who; our tables decide what. Never trust `user_metadata`.
