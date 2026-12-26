@@ -33,7 +33,7 @@ function notifSelect() {
     isRead:         true,
     readAt:         true,
     createdAt:      true,
-  } as const
+  } satisfies Prisma.NotificationSelect
 }
 
 // ─── Service ──────────────────────────────────────────────────────────────────

@@ -6,7 +6,7 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { isDemoSessionEnabled } from './lib/demo-mode'
 
-const PUBLIC_PATHS = ['/login', '/register', '/api/', '/sitemap.xml', '/robots.txt']
+const PUBLIC_PATHS = ['/login', '/register', '/accept-invite', '/api/', '/sitemap.xml', '/robots.txt']
 const LOCALE_PREFIX_RE = /^\/(en|ar)(?:\/|$)/
 
 // Supabase stores the session in a cookie whose name starts with sb- and ends with -auth-token

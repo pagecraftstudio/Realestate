@@ -27,6 +27,7 @@ import {
   getMe,
   changePassword,
   requestPasswordReset,
+  acceptInvite,
   ConflictError,
   UnauthorizedError,
   NotFoundError,
@@ -52,8 +53,7 @@ export async function authRoutes(fastify: FastifyInstance): Promise<void> {
       // Use console.error so it always appears in Vercel function logs
       console.error('[register] error:', err)
       fastify.log.error({ err }, 'register error')
-      const message = err instanceof Error ? err.message : String(err)
-      return reply.status(500).send({ error: 'Internal server error', detail: message })
+      return reply.status(500).send({ error: 'Internal server error' })
     }
   })
 
@@ -85,6 +85,24 @@ export async function authRoutes(fastify: FastifyInstance): Promise<void> {
       return getMe(actor.userId)
     } catch (err) {
       if (err instanceof NotFoundError) return reply.status(404).send({ error: err.message })
+      throw err
+    }
+  })
+
+  // ─── POST /auth/accept-invite ─────────────────────────────────────────────
+  // Bearer = the token from the invite email; no app session exists yet.
+  fastify.post('/accept-invite', async (request, reply) => {
+    const token = request.headers.authorization?.replace(/^Bearer /, '')
+    const body = z.object({ password: z.string().min(8).max(72) }).safeParse(request.body)
+    if (!token) return reply.status(401).send({ error: 'Missing invitation token' })
+    if (!body.success) return reply.status(400).send({ error: 'Password must be 8-72 characters' })
+    try {
+      return await acceptInvite(token, body.data.password)
+    } catch (err) {
+      if (
+        err instanceof UnauthorizedError || err instanceof NotFoundError ||
+        err instanceof ConflictError || err instanceof BadRequestError
+      ) return reply.status(err.statusCode).send({ error: err.message })
       throw err
     }
   })

@@ -1,3 +1,4 @@
+import { PreviewOnly } from '@/components/shared/preview-only'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
@@ -26,5 +27,5 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default function CustomerLoginPage({ params }: PageProps) {
   if (!isSupportedLocale(params.locale)) notFound()
-  return <CustomerAuthForm locale={params.locale as Locale} mode="login" />
+  return <PreviewOnly><CustomerAuthForm locale={params.locale as Locale} mode="login" /></PreviewOnly>
 }

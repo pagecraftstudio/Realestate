@@ -14,12 +14,6 @@ export const InviteUserSchema = z.object({
   phone: z.string().optional(),
   title: z.string().optional(),
   teamId: z.string().optional(),
-  // Temporary password — must be changed on first login (future: magic link)
-  temporaryPassword: z
-    .string()
-    .min(8)
-    .max(72)
-    .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/, 'Need upper, lower, number'),
 })
 
 export type InviteUserInput = z.infer<typeof InviteUserSchema>

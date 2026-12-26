@@ -15,9 +15,10 @@ import { ReservationStatus, UnitStatus, UserRole } from '@prisma/client'
 // ─── Prisma mock ──────────────────────────────────────────────────────────────
 
 const mockTx = {
-  unit:        { findFirst: vi.fn(), update: vi.fn() },
+  unit:        { findFirst: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
   customer:    { findFirst: vi.fn() },
-  reservation: { create: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
+  reservation: { create: vi.fn(), findFirst: vi.fn(), update: vi.fn(), updateMany: vi.fn(), findUniqueOrThrow: vi.fn() },
+  auditLog:    { create: vi.fn() },
 }
 
 vi.mock('../../../lib/prisma.js', () => ({
@@ -68,6 +69,9 @@ beforeEach(() => {
   Object.values(mockTx).forEach(model =>
     Object.values(model).forEach((fn: any) => fn.mockReset()),
   )
+  // Conditional updates match one row unless a test says otherwise.
+  mockTx.unit.updateMany.mockResolvedValue({ count: 1 })
+  mockTx.reservation.updateMany.mockResolvedValue({ count: 1 })
 })
 
 // ─── createReservation ────────────────────────────────────────────────────────
@@ -83,8 +87,8 @@ describe('createReservation', () => {
       unitId: UNIT_ID, customerId: CUST_ID,
     })
 
-    expect(mockTx.unit.update).toHaveBeenCalledWith({
-      where: { id: UNIT_ID },
+    expect(mockTx.unit.updateMany).toHaveBeenCalledWith({
+      where: { id: UNIT_ID, organizationId: ORG_ID, status: { in: [UnitStatus.AVAILABLE, UnitStatus.ON_HOLD] } },
       data:  { status: UnitStatus.RESERVED },
     })
     expect(result).toEqual(baseReservation)
@@ -92,6 +96,8 @@ describe('createReservation', () => {
 
   it('throws ConflictError for already RESERVED unit', async () => {
     mockTx.unit.findFirst.mockResolvedValue({ ...baseUnit, status: UnitStatus.RESERVED })
+    mockTx.customer.findFirst.mockResolvedValue(baseCustomer)
+    mockTx.unit.updateMany.mockResolvedValue({ count: 0 })
     await expect(
       createReservation(managerActor as any, { unitId: UNIT_ID, customerId: CUST_ID }),
     ).rejects.toThrow(ConflictError)
@@ -99,6 +105,8 @@ describe('createReservation', () => {
 
   it('throws ConflictError for SOLD unit', async () => {
     mockTx.unit.findFirst.mockResolvedValue({ ...baseUnit, status: UnitStatus.SOLD })
+    mockTx.customer.findFirst.mockResolvedValue(baseCustomer)
+    mockTx.unit.updateMany.mockResolvedValue({ count: 0 })
     await expect(
       createReservation(managerActor as any, { unitId: UNIT_ID, customerId: CUST_ID }),
     ).rejects.toThrow(ConflictError)
@@ -126,13 +134,13 @@ describe('cancelReservation', () => {
   it('cancels active reservation and reverts unit', async () => {
     mockTx.reservation.findFirst.mockResolvedValue(baseReservation)
     mockTx.unit.update.mockResolvedValue({ ...baseUnit, status: UnitStatus.AVAILABLE })
-    mockTx.reservation.update.mockResolvedValue({
+    mockTx.reservation.findUniqueOrThrow.mockResolvedValue({
       ...baseReservation, status: ReservationStatus.CANCELLED,
     })
 
     const result = await cancelReservation(managerActor as any, RES_ID, { reason: 'Client withdrew' })
-    expect(mockTx.unit.update).toHaveBeenCalledWith({
-      where: { id: UNIT_ID },
+    expect(mockTx.unit.updateMany).toHaveBeenCalledWith({
+      where: { id: UNIT_ID, status: UnitStatus.RESERVED },
       data:  { status: UnitStatus.AVAILABLE },
     })
     expect(result.status).toBe(ReservationStatus.CANCELLED)
@@ -160,7 +168,7 @@ describe('expireReservation', () => {
   it('expires active reservation and reverts unit', async () => {
     mockTx.reservation.findFirst.mockResolvedValue(baseReservation)
     mockTx.unit.update.mockResolvedValue({ ...baseUnit, status: UnitStatus.AVAILABLE })
-    mockTx.reservation.update.mockResolvedValue({
+    mockTx.reservation.findUniqueOrThrow.mockResolvedValue({
       ...baseReservation, status: ReservationStatus.EXPIRED,
     })
 

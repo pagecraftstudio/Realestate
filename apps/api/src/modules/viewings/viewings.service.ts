@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client'
 import { prisma } from '../../lib/prisma.js'
 import type { AuthUser } from '../../types/auth.js'
 import { UserRole, ViewingStatus } from '@prisma/client'
@@ -89,7 +90,7 @@ function viewingSelect() {
         profile: { select: { firstName: true, lastName: true } },
       },
     },
-  } as const
+  } satisfies Prisma.ViewingSelect
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────

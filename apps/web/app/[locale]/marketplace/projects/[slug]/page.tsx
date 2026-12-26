@@ -1,3 +1,4 @@
+import { PreviewOnly } from '@/components/shared/preview-only'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -106,7 +107,7 @@ export default async function ProjectDetailPage({ params }: PageProps) {
         </div>
 
         <aside className="space-y-5 lg:sticky lg:top-24 lg:self-start">
-          <InquiryViewingPanel subjectTitle={name} />
+          <PreviewOnly><InquiryViewingPanel subjectTitle={name} /></PreviewOnly>
 
           {org && (
             <div className="rounded-xl border border-border bg-card p-5 space-y-3">

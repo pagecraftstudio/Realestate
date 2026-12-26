@@ -561,7 +561,7 @@ export async function getPropertyPerformance(actor: AuthUser, query: PropertyPer
           id:     true,
           status: true,
           price:  true,
-          deal:   {
+          deals:  {
             select: {
               netSaleValue: true,
               status:       true,
@@ -581,8 +581,8 @@ export async function getPropertyPerformance(actor: AuthUser, query: PropertyPer
     const reservedUnits  = units.filter((u) => u.status === 'RESERVED').length
 
     const closedDeals = units
-      .map((u) => u.deal)
-      .filter((d) => d && d.status === DealStatus.COMPLETED)
+      .flatMap((u) => u.deals)
+      .filter((d) => d.status === DealStatus.COMPLETED)
       .filter((d) => {
         if (!createdAt || !d) return true
         const t = d.createdAt.getTime()

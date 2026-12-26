@@ -104,9 +104,9 @@ function contractSelect() {
       },
     },
     agent: {
-      select: { id: true, userProfile: { select: { firstName: true, lastName: true } } },
+      select: { id: true, profile: { select: { firstName: true, lastName: true } } },
     },
-  } as const
+  } satisfies Prisma.ContractSelect
 }
 
 // ─── Service ─────────────────────────────────────────────────────────────────

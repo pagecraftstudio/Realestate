@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client'
 import { prisma } from '../../lib/prisma.js'
 import type { AuthUser } from '../../types/auth.js'
 import type {
@@ -52,7 +53,7 @@ function teamSelect() {
       },
     },
     _count: { select: { members: true, leads: true } },
-  } as const
+  } satisfies Prisma.TeamSelect
 }
 
 async function assertTeamOwnership(

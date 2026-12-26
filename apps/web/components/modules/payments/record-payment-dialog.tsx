@@ -62,6 +62,8 @@ export function RecordPaymentDialog({
 
   const [selectedDealId, setSelectedDealId] = useState(dealId ?? '')
   const [submitError, setSubmitError] = useState('')
+  // One key per dialog opening: a resubmit after a lost response cannot pay twice.
+  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID())
   const [form, setForm] = useState({
     amount: defaultAmount?.toString() ?? '',
     method: 'BANK_TRANSFER',
@@ -77,6 +79,7 @@ export function RecordPaymentDialog({
   useEffect(() => {
     if (open) {
       setSubmitError('')
+      setIdempotencyKey(crypto.randomUUID())
       setForm({
         amount: defaultAmount?.toString() ?? '',
         method: 'BANK_TRANSFER',
@@ -103,6 +106,7 @@ export function RecordPaymentDialog({
     setSubmitError('')
     try {
       await record.mutateAsync({
+        idempotencyKey,
         dealId: resolvedDealId,
         installmentId: installmentId ?? undefined,
         amount: Number(form.amount),

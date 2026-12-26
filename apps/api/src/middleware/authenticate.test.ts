@@ -41,6 +41,10 @@ describe('authenticate', () => {
     verify.mockResolvedValue({ id: 'auth-1', email: 'admin@x.test', user_metadata: { role: 'SUPER_ADMIN' } })
     findFirst.mockResolvedValue({ id: 'u1', organizationId: 'org1', role: 'VIEWER' })
     expect((await run('jwt')).user).toMatchObject({ userId: 'u1', role: 'VIEWER' })
-    expect(findFirst.mock.calls[0]![0].where).toEqual({ authUserId: 'auth-1', status: 'ACTIVE' })
+    expect(findFirst.mock.calls[0]![0].where).toEqual({
+      authUserId: 'auth-1',
+      status: 'ACTIVE',
+      organization: { status: { notIn: ['SUSPENDED', 'CANCELLED'] } },
+    })
   })
 })

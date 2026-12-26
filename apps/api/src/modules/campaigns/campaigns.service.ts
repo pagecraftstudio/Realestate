@@ -47,7 +47,7 @@ function campaignSelect() {
     createdAt:     true,
     updatedAt:     true,
     _count: { select: { leads: true } },
-  } as const
+  } satisfies Prisma.CampaignSelect
 }
 
 // ─── Service ─────────────────────────────────────────────────────────────────

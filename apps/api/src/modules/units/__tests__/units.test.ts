@@ -6,6 +6,7 @@
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { buildApp } from '../../../main.js'
+import { register } from '../../../../test/register.js'
 import type { FastifyInstance } from 'fastify'
 
 let app: FastifyInstance
@@ -39,35 +40,27 @@ beforeAll(async () => {
   await app.ready()
 
   // Org A
-  const reg = await app.inject({
-    method: 'POST',
-    url: '/api/v1/auth/register',
-    payload: {
+  const reg = await register(app, {
       orgName: 'Units Test Realty',
       orgSlug: `unit-test-${Date.now()}`,
       firstName: 'Unit',
       lastName: 'Admin',
       email: `unit-admin-${Date.now()}@test.com`,
       password: 'Secret123',
-    },
-  })
+    })
   expect(reg.statusCode).toBe(201)
   adminToken = reg.json().accessToken
   orgId = reg.json().organization.id
 
   // Org B
-  const regB = await app.inject({
-    method: 'POST',
-    url: '/api/v1/auth/register',
-    payload: {
+  const regB = await register(app, {
       orgName: 'Units Other Org',
       orgSlug: `unit-other-${Date.now()}`,
       firstName: 'Other',
       lastName: 'Admin',
       email: `unit-other-${Date.now()}@test.com`,
       password: 'Secret123',
-    },
-  })
+    })
   expect(regB.statusCode).toBe(201)
   orgBToken = regB.json().accessToken
 
@@ -266,7 +259,7 @@ describe('PATCH /api/v1/units/:id', () => {
       payload: { price: 800000, notes: 'Price increased' },
     })
     expect(res.statusCode).toBe(200)
-    expect(res.json().price).toBe(800000)
+    expect(Number(res.json().price)).toBe(800000)
     expect(res.json().notes).toBe('Price increased')
   })
 

@@ -1,0 +1,230 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+
+const { identities, admin } = vi.hoisted(() => ({
+  identities: new Map<string, string>(), // token -> auth uid
+  admin: {
+    inviteUserByEmail: async () => ({ data: { user: { id: crypto.randomUUID() } }, error: null }),
+    updateUserById: async () => ({ error: null }),
+  },
+}))
+// The identity provider is the only thing faked; every database operation is real.
+vi.mock('../src/lib/supabase.js', () => ({
+  getSupabaseAdmin: () => ({ auth: { admin } }),
+  supabaseAdmin: { auth: { admin } },
+  createAuthUser: vi.fn(),
+  deleteAuthUser: vi.fn(async () => undefined),
+  verifySupabaseToken: vi.fn(async (t: string) => (identities.has(t) ? { id: identities.get(t) } : null)),
+}))
+
+import { prisma } from '../src/lib/prisma.js'
+import * as reservations from '../src/modules/reservations/reservations.service.js'
+import * as deals from '../src/modules/deals/deals.service.js'
+import * as payments from '../src/modules/payment-plans/payment-plans.service.js'
+import * as units from '../src/modules/units/units.service.js'
+import * as users from '../src/modules/users/users.service.js'
+import { acceptInvite } from '../src/modules/auth/auth.service.js'
+import type { AuthUser } from '../src/types/auth.js'
+
+const run = Date.now().toString(36)
+let seq = 0
+
+async function makeOrg(name: string) {
+  const org = await prisma.organization.create({ data: { name, slug: `${name}-${run}`, currency: 'EGP' } })
+  const user = await prisma.user.create({
+    data: { organizationId: org.id, email: `${name}-${run}@t.test`, role: 'COMPANY_ADMIN', status: 'ACTIVE', authUserId: crypto.randomUUID() },
+  })
+  const project = await prisma.project.create({ data: { organizationId: org.id, name: 'P' } })
+  const customer = await prisma.customer.create({ data: { organizationId: org.id, fullName: 'C', phone: '1' } })
+  const actor: AuthUser = { id: user.id, userId: user.id, organizationId: org.id, role: 'COMPANY_ADMIN', supabaseUid: user.authUserId! }
+  return { org, project, customer, actor, authUserId: user.authUserId! }
+}
+type Org = Awaited<ReturnType<typeof makeOrg>>
+let a: Org, b: Org
+
+const newUnit = (o: Org, status: 'AVAILABLE' | 'SOLD' | 'RENTED' | 'UNAVAILABLE' | 'CONTRACTED' = 'AVAILABLE') =>
+  prisma.unit.create({ data: { organizationId: o.org.id, projectId: o.project.id, unitNumber: `U${++seq}`, price: 1000, status } })
+const reserve = (o: Org, unitId: string) =>
+  reservations.createReservation(o.actor, { unitId, customerId: o.customer.id } as never)
+const newDeal = (o: Org, unitId: string, extra: object = {}) =>
+  deals.createDeal(o.actor, { unitId, customerId: o.customer.id, salePrice: 1000, discount: 0, ...extra } as never)
+const fulfilled = (r: PromiseSettledResult<unknown>[]) => r.filter((x) => x.status === 'fulfilled').length
+const pay = (o: Org, dealId: string, amount: number, extra: object = {}) =>
+  payments.recordPayment(o.actor, { dealId, amount, method: 'CASH', paidAt: new Date().toISOString(), ...extra } as never)
+
+beforeAll(async () => { a = await makeOrg('alpha'); b = await makeOrg('beta') })
+afterAll(async () => { await prisma.$disconnect() })
+
+describe('reservations', () => {
+  it('lets exactly one of five concurrent requests win', async () => {
+    const unit = await newUnit(a)
+    const results = await Promise.allSettled(Array.from({ length: 5 }, () => reserve(a, unit.id)))
+    expect(fulfilled(results)).toBe(1)
+    expect(await prisma.reservation.count({ where: { unitId: unit.id } })).toBe(1)
+  })
+
+  it.each(['SOLD', 'RENTED', 'UNAVAILABLE', 'CONTRACTED'] as const)('refuses a %s unit', async (status) => {
+    const unit = await newUnit(a, status)
+    await expect(reserve(a, unit.id)).rejects.toThrow('not available')
+  })
+
+  it('keeps history: cancel releases the unit and it can be reserved again', async () => {
+    const unit = await newUnit(a)
+    const first = await reserve(a, unit.id)
+    await reservations.cancelReservation(a.actor, first.id, {} as never)
+    await expect(reservations.cancelReservation(a.actor, first.id, {} as never)).rejects.toThrow('already')
+    await reserve(a, unit.id)
+    expect(await prisma.reservation.count({ where: { unitId: unit.id } })).toBe(2)
+  })
+
+  it('expires overdue reservations once and frees only their units', async () => {
+    const [due, live] = [await newUnit(a), await newUnit(a)]
+    const old = await reserve(a, due.id)
+    await reserve(a, live.id)
+    await prisma.reservation.update({ where: { id: old.id }, data: { expiresAt: new Date(0) } })
+    expect(await reservations.expireReservations()).toBe(1)
+    expect(await reservations.expireReservations()).toBe(0)
+    expect((await prisma.unit.findUnique({ where: { id: due.id } }))!.status).toBe('AVAILABLE')
+    expect((await prisma.unit.findUnique({ where: { id: live.id } }))!.status).toBe('RESERVED')
+  })
+
+  it('writes an audit record with actor and organization', async () => {
+    const r = await reserve(a, (await newUnit(a)).id)
+    const log = await prisma.auditLog.findFirst({ where: { entityType: 'Reservation', entityId: r.id } })
+    expect(log).toMatchObject({ organizationId: a.org.id, actorId: a.actor.userId, action: 'CREATE' })
+  })
+
+  it('blocks putting a reserved unit back on the market by hand', async () => {
+    const unit = await newUnit(a)
+    await reserve(a, unit.id)
+    await expect(units.updateUnit(a.actor, unit.id, { status: 'AVAILABLE' } as never)).rejects.toThrow('Cancel the active')
+  })
+})
+
+describe('deals', () => {
+  it('lets one of two concurrent deals win', async () => {
+    const unit = await newUnit(a)
+    expect(fulfilled(await Promise.allSettled([newDeal(a, unit.id), newDeal(a, unit.id)]))).toBe(1)
+  })
+
+  it('allocates distinct numbers to concurrent deals', async () => {
+    const made = await Promise.all((await Promise.all([1, 2, 3, 4].map(() => newUnit(a)))).map((u) => newDeal(a, u.id)))
+    expect(new Set(made.map((d) => d.dealNumber)).size).toBe(4)
+  })
+
+  it('allows a new deal after cancellation and forbids moving backwards', async () => {
+    const unit = await newUnit(a)
+    const first = await newDeal(a, unit.id)
+    await deals.updateDealStatus(a.actor, first.id, { status: 'CONTRACTED' })
+    await expect(deals.updateDealStatus(a.actor, first.id, { status: 'DRAFT' })).rejects.toThrow('Cannot move')
+    await deals.updateDealStatus(a.actor, first.id, { status: 'CANCELLED' })
+    expect((await prisma.unit.findUnique({ where: { id: unit.id } }))!.status).toBe('AVAILABLE')
+    await newDeal(a, unit.id)
+  })
+
+  it('will not bypass another customer\'s reservation', async () => {
+    const unit = await newUnit(a)
+    const r = await reserve(a, unit.id)
+    await expect(newDeal(a, unit.id)).rejects.toThrow('convert it')
+    await newDeal(a, unit.id, { reservationId: r.id })
+  })
+})
+
+describe('payments', () => {
+  async function planned() {
+    const deal = await newDeal(a, (await newUnit(a)).id)
+    await payments.createPaymentPlan(a.actor, {
+      dealId: deal.id, totalAmount: 1000, downPayment: 100, handoverAmount: 0,
+      installmentCount: 7, frequencyMonths: 1, startDate: new Date().toISOString(),
+    })
+    const installments = await prisma.installment.findMany({ where: { dealId: deal.id }, orderBy: { dueDate: 'asc' } })
+    return { deal, installments }
+  }
+
+  it('splits a plan without losing a cent', async () => {
+    const { installments } = await planned()
+    expect(installments.reduce((s, i) => s + Math.round(Number(i.amount) * 100), 0)).toBe(90_000)
+  })
+
+  it('cannot be overpaid by concurrent requests', async () => {
+    const { deal, installments } = await planned()
+    const first = installments[0]!
+    const results = await Promise.allSettled(
+      [1, 2, 3].map(() => pay(a, deal.id, Number(first.amount), { installmentId: first.id })),
+    )
+    expect(fulfilled(results)).toBe(1)
+    const after = await prisma.installment.findUnique({ where: { id: first.id } })
+    expect(after!.remainingAmount.toString()).toBe('0')
+  })
+
+  it('records a retried request once, even when concurrent', async () => {
+    const { deal } = await planned()
+    const key = `key-${run}-${++seq}`
+    const [x, y] = await Promise.all([pay(a, deal.id, 50, { idempotencyKey: key }), pay(a, deal.id, 50, { idempotencyKey: key })])
+    expect(x.id).toBe(y.id)
+    expect(x.currency).toBe('EGP')
+    expect(await prisma.payment.count({ where: { dealId: deal.id } })).toBe(1)
+    await expect(pay(a, deal.id, 60, { idempotencyKey: key })).rejects.toThrow('already used')
+  })
+
+  it('completes only when the down payment is in too, and reopens on void', async () => {
+    const { deal, installments } = await planned()
+    let last = ''
+    for (const i of installments) last = (await pay(a, deal.id, Number(i.amount), { installmentId: i.id })).id
+    expect((await prisma.deal.findUnique({ where: { id: deal.id } }))!.status).not.toBe('COMPLETED')
+    const down = await pay(a, deal.id, 100)
+    expect((await prisma.deal.findUnique({ where: { id: deal.id } }))!.status).toBe('COMPLETED')
+    const voids = await Promise.allSettled([1, 2].map(() => payments.voidPayment(a.actor, down.id, 'bounced')))
+    expect(fulfilled(voids)).toBe(1)
+    expect((await prisma.deal.findUnique({ where: { id: deal.id } }))!.status).toBe('PARTIALLY_PAID')
+    expect(last).not.toBe('')
+  })
+})
+
+describe('tenant isolation', () => {
+  it('rejects another organization\'s unit, deal and user', async () => {
+    const unit = await newUnit(a)
+    const deal = await newDeal(a, (await newUnit(a)).id)
+    await expect(reserve(b, unit.id)).rejects.toThrow('not found')
+    await expect(pay(b, deal.id, 1)).rejects.toThrow('not found')
+    await expect(deals.getDeal(b.actor, deal.id)).rejects.toThrow('not found')
+    await expect(users.getUser(b.actor, a.actor.userId)).rejects.toThrow('Cross-tenant')
+  })
+
+  it('enforces row level security for browser roles', async () => {
+    await newUnit(a)
+    const seen = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT set_config('request.jwt.claim.sub', ${b.authUserId}, true)`
+      await tx.$executeRawUnsafe('SET LOCAL ROLE authenticated')
+      return tx.unit.count({ where: { organizationId: a.org.id } })
+    })
+    expect(seen).toBe(0)
+    await expect(prisma.$transaction(async (tx) => {
+      await tx.$executeRawUnsafe('SET LOCAL ROLE authenticated')
+      await tx.organization.update({ where: { id: a.org.id }, data: { name: 'x' } })
+    })).rejects.toThrow()
+  })
+})
+
+describe('invitations', () => {
+  const input = (email: string) => ({ email, role: 'SALES_AGENT', firstName: 'N', lastName: 'M' }) as never
+
+  it('invites through the provider, then activates exactly once', async () => {
+    const email = `invitee-${run}@t.test`
+    const user = await users.inviteUser(a.actor, input(email))
+    expect(user.status).toBe('INVITED')
+    const { authUserId } = (await prisma.user.findUnique({ where: { id: user.id } }))!
+    identities.set('tok', authUserId!)
+    await expect(users.setUserStatus(a.actor, user.id, 'ACTIVE')).rejects.toThrow('accepting')
+    await expect(users.inviteUser(b.actor, input(email))).rejects.toThrow('already registered')
+    await acceptInvite('tok', 'Passw0rd!')
+    expect((await prisma.user.findUnique({ where: { id: user.id } }))!.status).toBe('ACTIVE')
+    await expect(acceptInvite('tok', 'Passw0rd!')).rejects.toThrow('No pending invitation')
+  })
+
+  it('refuses an expired invitation', async () => {
+    const user = await users.inviteUser(a.actor, input(`late-${run}@t.test`))
+    const row = await prisma.user.update({ where: { id: user.id }, data: { invitedAt: new Date(Date.now() - 8 * 86_400_000) } })
+    identities.set('late', row.authUserId!)
+    await expect(acceptInvite('late', 'Passw0rd!')).rejects.toThrow('expired')
+  })
+})

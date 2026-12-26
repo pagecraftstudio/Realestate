@@ -97,7 +97,7 @@ function commissionSelect() {
         profile: { select: { firstName: true, lastName: true } },
       },
     },
-  }
+  } satisfies Prisma.CommissionSelect
 }
 
 function ruleSelect() {
@@ -111,7 +111,7 @@ function ruleSelect() {
     conditions:    true,
     createdAt:     true,
     updatedAt:     true,
-  }
+  } satisfies Prisma.CommissionRuleSelect
 }
 
 // ─── Commission Rules ─────────────────────────────────────────────────────────

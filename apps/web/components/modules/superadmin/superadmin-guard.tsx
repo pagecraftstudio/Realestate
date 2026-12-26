@@ -10,6 +10,8 @@ import { useAuthStore } from '@/stores/auth.store'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/loading'
 
+import { isDemoSessionEnabled } from '@/lib/demo-mode'
+
 const SIMULATE_KEY = 'malaky_superadmin_simulated'
 
 export function SuperadminGuard({ children }: { children: React.ReactNode }) {
@@ -72,7 +74,8 @@ export function SuperadminGuard({ children }: { children: React.ReactNode }) {
 
   const authorized = canAccessSuperadmin(user?.role)
 
-  if (!authorized && !simulated) {
+  // Role simulation only exists in demo builds.
+  if (!authorized && !(simulated && isDemoSessionEnabled)) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background p-6">
         <div className="w-full max-w-md space-y-5 rounded-xl border border-border bg-card p-8 text-center">
@@ -101,10 +104,12 @@ export function SuperadminGuard({ children }: { children: React.ReactNode }) {
                 {t('accessDenied.backToWorkspace')}
               </Link>
             </Button>
+            {isDemoSessionEnabled && (
             <Button type="button" variant="outline" onClick={enableSimulation}>
               <Eye className="h-4 w-4" aria-hidden="true" />
               {t('switchRoleSimulate')}
             </Button>
+            )}
           </div>
         </div>
       </div>

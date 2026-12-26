@@ -6,6 +6,7 @@
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { buildApp } from '../../../main.js'
+import { register } from '../../../../test/register.js'
 import type { FastifyInstance } from 'fastify'
 
 let app: FastifyInstance
@@ -29,35 +30,27 @@ beforeAll(async () => {
   await app.ready()
 
   // Org A
-  const reg = await app.inject({
-    method: 'POST',
-    url: '/api/v1/auth/register',
-    payload: {
+  const reg = await register(app, {
       orgName: 'Buildings Test Realty',
       orgSlug: `bldg-test-${Date.now()}`,
       firstName: 'Bldg',
       lastName: 'Admin',
       email: `bldg-admin-${Date.now()}@test.com`,
       password: 'Secret123',
-    },
-  })
+    })
   expect(reg.statusCode).toBe(201)
   adminToken = reg.json().accessToken
   orgId = reg.json().organization.id
 
   // Org B
-  const regB = await app.inject({
-    method: 'POST',
-    url: '/api/v1/auth/register',
-    payload: {
+  const regB = await register(app, {
       orgName: 'Bldg Other Org',
       orgSlug: `bldg-other-${Date.now()}`,
       firstName: 'Other',
       lastName: 'Admin',
       email: `bldg-other-${Date.now()}@test.com`,
       password: 'Secret123',
-    },
-  })
+    })
   expect(regB.statusCode).toBe(201)
   orgBToken = regB.json().accessToken
 

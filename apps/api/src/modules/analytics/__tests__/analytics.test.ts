@@ -14,6 +14,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 // ─── Mock Prisma ──────────────────────────────────────────────────────────────
 
+const { mockDeals, mockPayments, mockLeads, mockAgents } = vi.hoisted(() => {
 const mockDeals = [
   { netSaleValue: '1000000', probability: 80, status: 'COMPLETED', pipelineStage: 'CLOSED_WON', agentId: 'agent1', createdAt: new Date('2025-03-01') },
   { netSaleValue: '500000',  probability: 60, status: 'RESERVED',  pipelineStage: 'RESERVATION', agentId: 'agent1', createdAt: new Date('2025-03-15') },
@@ -36,6 +37,8 @@ const mockAgents = [
   { id: 'agent1', role: 'SALES_AGENT', status: 'ACTIVE', profile: { firstName: 'John', lastName: 'Doe' } },
   { id: 'agent2', role: 'SALES_AGENT', status: 'ACTIVE', profile: { firstName: 'Jane', lastName: 'Smith' } },
 ]
+return { mockDeals, mockPayments, mockLeads, mockAgents }
+})
 
 vi.mock('../../../lib/prisma.js', () => ({
   prisma: {
@@ -43,9 +46,9 @@ vi.mock('../../../lib/prisma.js', () => ({
       count:    vi.fn().mockResolvedValue(42),
       findMany: vi.fn().mockResolvedValue(mockLeads),
       groupBy:  vi.fn().mockResolvedValue([
-        { source: 'FACEBOOK', _count: { _all: 20 } },
-        { source: 'WEBSITE',  _count: { _all: 12 } },
-        { source: 'INSTAGRAM', _count: { _all: 10 } },
+        { source: 'FACEBOOK', _count: { id: 20 } },
+        { source: 'WEBSITE',  _count: { id: 12 } },
+        { source: 'INSTAGRAM', _count: { id: 10 } },
       ]),
     },
     viewing: {
@@ -62,8 +65,8 @@ vi.mock('../../../lib/prisma.js', () => ({
       findMany: vi.fn().mockResolvedValue(mockDeals),
       aggregate: vi.fn().mockResolvedValue({ _sum: { netSaleValue: '6000000' } }),
       groupBy:  vi.fn().mockResolvedValue([
-        { pipelineStage: 'RESERVATION', _count: { _all: 2 }, _sum: { netSaleValue: '500000' } },
-        { pipelineStage: 'NEGOTIATION', _count: { _all: 3 }, _sum: { netSaleValue: '1500000' } },
+        { pipelineStage: 'RESERVATION', _count: { id: 2 }, _sum: { netSaleValue: '500000' } },
+        { pipelineStage: 'NEGOTIATION', _count: { id: 3 }, _sum: { netSaleValue: '1500000' } },
       ]),
     },
     payment: {
@@ -87,9 +90,9 @@ vi.mock('../../../lib/prisma.js', () => ({
           id: 'proj1',
           name: 'Palm Heights',
           units: [
-            { id: 'u1', status: 'SOLD',      price: '800000', deal: { netSaleValue: '790000', status: 'COMPLETED', createdAt: new Date('2025-01-01') } },
-            { id: 'u2', status: 'AVAILABLE', price: '900000', deal: null },
-            { id: 'u3', status: 'RESERVED',  price: '700000', deal: { netSaleValue: '695000', status: 'RESERVED',  createdAt: new Date('2025-02-01') } },
+            { id: 'u1', status: 'SOLD',      price: '800000', deals: [{ netSaleValue: '790000', status: 'COMPLETED', createdAt: new Date('2025-01-01') }] },
+            { id: 'u2', status: 'AVAILABLE', price: '900000', deals: [] },
+            { id: 'u3', status: 'RESERVED',  price: '700000', deals: [{ netSaleValue: '695000', status: 'RESERVED',  createdAt: new Date('2025-02-01') }] },
           ],
         },
       ]),

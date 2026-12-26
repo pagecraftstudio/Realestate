@@ -1,4 +1,4 @@
-import bcrypt from 'bcryptjs'
+import type { Prisma } from '@prisma/client'
 import { prisma } from '../../lib/prisma.js'
 import { UserRole, UserStatus } from '@prisma/client'
 import type {
@@ -7,9 +7,9 @@ import type {
   UpdateMyProfileInput,
   ListUsersQuery,
 } from './users.schema.js'
+import { writeAudit } from '../../lib/audit.js'
+import { deleteAuthUser, getSupabaseAdmin } from '../../lib/supabase.js'
 import type { AuthUser } from '../../types/auth.js'
-
-const BCRYPT_ROUNDS = 12
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -53,7 +53,7 @@ function userSelect() {
         team: { select: { id: true, name: true } },
       },
     },
-  } as const
+  } satisfies Prisma.UserSelect
 }
 
 function assertSameOrg(actor: AuthUser, targetOrgId: string): void {
@@ -132,55 +132,80 @@ export async function inviteUser(actor: AuthUser, input: InviteUserInput) {
     throw new ForbiddenError('Only COMPANY_ADMIN can invite users')
   }
 
-  // Check email unique within org
+  const email = input.email.toLowerCase()
+
+  // One sign-in identity per email: never link an address another organization owns.
   const existing = await prisma.user.findFirst({
-    where: { email: input.email.toLowerCase(), organizationId: actor.organizationId },
-    select: { id: true, organizationId: true },
+    where: { email },
+    select: { id: true, organizationId: true, status: true, authUserId: true },
   })
-  if (existing) {
-    throw new ConflictError('Email already registered')
+  const resend = existing?.organizationId === actor.organizationId && existing.status === UserStatus.INVITED
+  if (existing && !resend) throw new ConflictError('Email already registered')
+
+  if (input.teamId) {
+    const team = await prisma.team.findFirst({
+      where: { id: input.teamId, organizationId: actor.organizationId },
+      select: { id: true },
+    })
+    if (!team) throw new NotFoundError('Team not found')
   }
 
-  const passwordHash = await bcrypt.hash(input.temporaryPassword, BCRYPT_ROUNDS)
+  const auth = getSupabaseAdmin().auth.admin
+  // Re-inviting replaces the unaccepted identity, which invalidates the old link.
+  if (resend && existing.authUserId) await deleteAuthUser(existing.authUserId)
 
-  const user = await prisma.$transaction(async (tx) => {
-    const newUser = await tx.user.create({
-      data: {
-        organizationId: actor.organizationId,
-        email: input.email,
-        passwordHash,
-        role: input.role,
-        status: UserStatus.INVITED,
-        profile: {
-          create: {
-            firstName: input.firstName,
-            lastName: input.lastName,
-            phone: input.phone ?? null,
-            title: input.title ?? null,
-          },
-        },
-      },
-      select: userSelect(),
-    })
+  const { data, error } = await auth.inviteUserByEmail(email, { redirectTo: inviteRedirectUrl() })
+  if (error || !data.user) {
+    throw new ConflictError(`Invitation could not be sent: ${error?.message ?? 'no user returned'}`)
+  }
+  const authUserId = data.user.id
 
-    if (input.teamId) {
-      // Verify team belongs to org
-      const team = await tx.team.findUnique({
-        where: { id: input.teamId },
-        select: { organizationId: true },
-      })
-      if (!team || team.organizationId !== actor.organizationId) {
-        throw new NotFoundError('Team not found')
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const profile = {
+        firstName: input.firstName,
+        lastName: input.lastName,
+        phone: input.phone ?? null,
+        title: input.title ?? null,
       }
-      await tx.teamMember.create({
-        data: { teamId: input.teamId, userId: newUser.id, isLead: false },
-      })
-    }
+      const user = resend
+        ? await tx.user.update({
+            where: { id: existing.id },
+            data: { authUserId, role: input.role, invitedAt: new Date(), profile: { update: profile } },
+            select: userSelect(),
+          })
+        : await tx.user.create({
+            data: {
+              organizationId: actor.organizationId,
+              authUserId,
+              email,
+              role: input.role,
+              status: UserStatus.INVITED,
+              invitedAt: new Date(),
+              profile: { create: profile },
+            },
+            select: userSelect(),
+          })
 
-    return newUser
-  })
+      if (input.teamId) {
+        await tx.teamMember.upsert({
+          where: { teamId_userId: { teamId: input.teamId, userId: user.id } },
+          create: { teamId: input.teamId, userId: user.id, isLead: false },
+          update: {},
+        })
+      }
+      await writeAudit(tx, actor, resend ? 'UPDATE' : 'CREATE', 'UserInvitation', user.id, undefined, { email, role: input.role })
+      return user
+    })
+  } catch (err) {
+    await deleteAuthUser(authUserId).catch(() => undefined)
+    throw err
+  }
+}
 
-  return user
+function inviteRedirectUrl() {
+  const base = process.env['NEXT_PUBLIC_APP_URL'] || process.env['APP_URL'] || 'http://localhost:3000'
+  return `${base.replace(/\/$/, '')}/accept-invite`
 }
 
 // ─── Update User (admin) ──────────────────────────────────────────────────────
@@ -192,7 +217,7 @@ export async function updateUser(
 ) {
   const target = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, organizationId: true, role: true },
+    select: { id: true, organizationId: true, role: true, status: true },
   })
   if (!target) throw new NotFoundError('User not found')
   assertSameOrg(actor, target.organizationId)
@@ -222,7 +247,12 @@ export async function updateUser(
 
   const { firstName, lastName, phone, whatsapp, title, bio, ...userFields } = input
 
-  const updated = await prisma.user.update({
+  if (userFields.status && target.status === UserStatus.INVITED && userFields.status === UserStatus.ACTIVE) {
+    throw new ConflictError('An invited user becomes active by accepting the invitation')
+  }
+
+  const updated = await prisma.$transaction(async (tx) => {
+    const user = await tx.user.update({
     where: { id: userId },
     data: {
       ...userFields,
@@ -238,6 +268,12 @@ export async function updateUser(
       },
     },
     select: userSelect(),
+    })
+    if (userFields.role || userFields.status) {
+      await writeAudit(tx, actor, 'UPDATE', 'User', userId,
+        { role: target.role, status: target.status }, { role: user.role, status: user.status })
+    }
+    return user
   })
 
   return updated
@@ -284,15 +320,21 @@ export async function setUserStatus(
 
   const target = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, organizationId: true },
+    select: { id: true, organizationId: true, role: true, status: true },
   })
   if (!target) throw new NotFoundError('User not found')
   assertSameOrg(actor, target.organizationId)
+  if (target.role === UserRole.SUPER_ADMIN && actor.role !== UserRole.SUPER_ADMIN) {
+    throw new ForbiddenError('Cannot modify a platform administrator')
+  }
+  if (status === UserStatus.ACTIVE && target.status === UserStatus.INVITED) {
+    throw new ConflictError('An invited user becomes active by accepting the invitation')
+  }
 
-  return prisma.user.update({
-    where: { id: userId },
-    data: { status },
-    select: userSelect(),
+  return prisma.$transaction(async (tx) => {
+    const user = await tx.user.update({ where: { id: userId }, data: { status }, select: userSelect() })
+    await writeAudit(tx, actor, 'STATUS_CHANGE', 'User', userId, { status: target.status }, { status })
+    return user
   })
 }
 
@@ -305,14 +347,18 @@ export async function adminResetPassword(
 ) {
   const target = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, organizationId: true },
+    select: { id: true, organizationId: true, role: true, authUserId: true },
   })
   if (!target) throw new NotFoundError('User not found')
   assertSameOrg(actor, target.organizationId)
+  if (target.role === UserRole.SUPER_ADMIN && actor.role !== UserRole.SUPER_ADMIN) {
+    throw new ForbiddenError('Cannot modify a platform administrator')
+  }
+  if (!target.authUserId) throw new ConflictError('User has no sign-in account; send an invitation')
 
-  const hash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS)
-  await prisma.user.update({
-    where: { id: userId },
-    data: { passwordHash: hash, status: UserStatus.ACTIVE },
-  })
+  // Supabase owns credentials. Account status is deliberately left unchanged.
+  const { error } = await getSupabaseAdmin().auth.admin.updateUserById(target.authUserId, { password: newPassword })
+  if (error) throw new ConflictError(`Password reset failed: ${error.message}`)
+
+  await prisma.$transaction((tx) => writeAudit(tx, actor, 'UPDATE', 'UserPassword', userId))
 }

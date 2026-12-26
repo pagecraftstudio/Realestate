@@ -1,3 +1,4 @@
+import { PreviewOnly } from '@/components/shared/preview-only'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
@@ -85,7 +86,7 @@ export default async function ContactPage({ params }: PageProps) {
 
           {/* Form column */}
           <div className="lg:col-span-7">
-            <DemoForm />
+            <PreviewOnly><DemoForm /></PreviewOnly>
           </div>
         </div>
       </div>

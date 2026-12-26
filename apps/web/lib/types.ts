@@ -229,7 +229,7 @@ export interface Contract {
     project:  { id: string; name: string }
     building: { id: string; name: string }
   }
-  agent: { id: string; userProfile: { firstName: string | null; lastName: string | null } | null }
+  agent: { id: string; profile: { firstName: string | null; lastName: string | null } | null }
 }
 
 // ─── Property Matching ────────────────────────────────────────────────────────
@@ -270,6 +270,6 @@ export interface PropertyMatchRequest {
   updatedAt:         string
   lead:     { id: string; fullName: string; status: LeadStatus; source: LeadSource } | null
   customer: { id: string; fullName: string; phone: string | null; email: string | null } | null
-  agent: { id: string; userProfile: { firstName: string | null; lastName: string | null } | null }
+  agent: { id: string; profile: { firstName: string | null; lastName: string | null } | null }
   results: PropertyMatchResult[]
 }

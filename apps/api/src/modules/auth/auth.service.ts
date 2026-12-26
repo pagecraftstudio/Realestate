@@ -34,7 +34,8 @@
 
 import { nanoid } from 'nanoid'
 import { prisma } from '../../lib/prisma.js'
-import { supabaseAdmin, getSupabaseAdmin, createAuthUser } from '../../lib/supabase.js'
+import { supabaseAdmin, getSupabaseAdmin, createAuthUser, verifySupabaseToken } from '../../lib/supabase.js'
+import { writeAudit } from '../../lib/audit.js'
 import { createClient } from '@supabase/supabase-js'
 import type {
   RegisterOrgInput,
@@ -308,6 +309,41 @@ export async function getMe(userId: string) {
     throw new NotFoundError('User not found')
   }
   return user
+}
+
+// ─── Accept staff invitation ──────────────────────────────────────────────────
+
+const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000
+
+/** The access token comes from the emailed invite link; it proves mailbox control. */
+export async function acceptInvite(accessToken: string, password: string) {
+  const identity = await verifySupabaseToken(accessToken)
+  if (!identity) throw new UnauthorizedError('Invitation link is invalid or expired')
+
+  const user = await prisma.user.findFirst({
+    where: { authUserId: identity.id, status: UserStatus.INVITED },
+    select: { id: true, organizationId: true, email: true, invitedAt: true },
+  })
+  if (!user) throw new NotFoundError('No pending invitation for this account')
+  if (!user.invitedAt || Date.now() - user.invitedAt.getTime() > INVITE_TTL_MS) {
+    throw new UnauthorizedError('Invitation expired. Ask your administrator to send a new one.')
+  }
+
+  const { error } = await getSupabaseAdmin().auth.admin.updateUserById(identity.id, { password })
+  if (error) throw new BadRequestError(`Could not set password: ${error.message}`)
+
+  await prisma.$transaction(async (tx) => {
+    // Conditional on INVITED so the invitation is consumed exactly once.
+    const claimed = await tx.user.updateMany({
+      where: { id: user.id, status: UserStatus.INVITED },
+      data: { status: UserStatus.ACTIVE, emailVerified: true, invitedAt: null },
+    })
+    if (claimed.count === 0) throw new ConflictError('Invitation already used')
+    await writeAudit(tx, { userId: user.id, organizationId: user.organizationId },
+      'STATUS_CHANGE', 'UserInvitation', user.id, { status: 'INVITED' }, { status: 'ACTIVE' })
+  })
+
+  return { email: user.email }
 }
 
 // ─── Change password ──────────────────────────────────────────────────────────

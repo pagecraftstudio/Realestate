@@ -91,7 +91,7 @@ export class CloudApiProvider implements WhatsAppProvider {
       .update(rawBody)
       .digest('hex')
 
-    return crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))
+    return sig.length === expected.length && crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))
   }
 
   parseWebhookPayload(body: unknown): WhatsAppMessage[] {

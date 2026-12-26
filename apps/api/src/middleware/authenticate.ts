@@ -50,7 +50,11 @@ export async function authenticate(
     // Staff identity is the explicit auth_user_id link only. Email and user_metadata
     // are controlled by whoever signs up, so neither may grant membership or a role.
     const appUser = await prisma.user.findFirst({
-      where:  { authUserId: supabaseUser.id, status: 'ACTIVE' },
+      where:  {
+        authUserId: supabaseUser.id,
+        status: 'ACTIVE',
+        organization: { status: { notIn: ['SUSPENDED', 'CANCELLED'] } },
+      },
       select: { id: true, organizationId: true, role: true },
     })
 

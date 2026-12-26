@@ -1,3 +1,4 @@
+import { PreviewOnly } from '@/components/shared/preview-only'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -109,7 +110,7 @@ export default async function PropertyDetailPage({ params }: PageProps) {
         </Link>
         <div className="flex items-center gap-2">
           <PropertyShareButton />
-          <FavoriteButton
+          <PreviewOnly notice={false}><FavoriteButton
             variant="badge"
             property={{
               unitId: listing.id,
@@ -125,7 +126,7 @@ export default async function PropertyDetailPage({ params }: PageProps) {
               area: listing.areaSqm,
               coverImageUrl: listing.images[0],
             }}
-          />
+          /></PreviewOnly>
         </div>
       </div>
 
@@ -270,7 +271,7 @@ export default async function PropertyDetailPage({ params }: PageProps) {
 
         {/* Sticky Sidebar: Inquiry + Public Org Card */}
         <aside className="space-y-5 lg:sticky lg:top-24 lg:self-start">
-          <InquiryViewingPanel subjectTitle={title} />
+          <PreviewOnly><InquiryViewingPanel subjectTitle={title} /></PreviewOnly>
 
           {org && (
             <div className="rounded-xl border border-border bg-card p-5 space-y-3">

@@ -429,6 +429,7 @@ model User {
   status         UserStatus @default(INVITED)
   emailVerified  Boolean    @default(false) @map("email_verified")
   lastLoginAt    DateTime?  @map("last_login_at")
+  invitedAt      DateTime?  @map("invited_at")
   createdAt      DateTime   @default(now()) @map("created_at")
   updatedAt      DateTime   @updatedAt @map("updated_at")
 
@@ -817,8 +818,8 @@ model Unit {
 
   viewings       Viewing[]
   offers         Offer[]
-  reservation    Reservation?
-  deal           Deal?
+  reservations   Reservation[]
+  deals          Deal[]
   leadSaved      LeadSavedUnit[]
   customerSaved  CustomerSavedUnit[]
   contracts      Contract[]
@@ -931,7 +932,8 @@ model Offer {
 model Reservation {
   id                String            @id @default(cuid())
   organizationId    String            @map("organization_id")
-  unitId            String            @unique @map("unit_id")
+  // One ACTIVE reservation per unit: partial unique index in migration 1_integrity.
+  unitId            String            @map("unit_id")
   customerId        String            @map("customer_id")
   agentId           String            @map("agent_id")
   dealId            String?           @unique @map("deal_id")
@@ -955,6 +957,7 @@ model Reservation {
   deal             Deal?             @relation(fields: [dealId], references: [id])
 
   @@index([organizationId])
+  @@index([unitId])
   @@map("reservations")
 }
 
@@ -966,7 +969,8 @@ model Deal {
   id              String        @id @default(cuid())
   organizationId  String        @map("organization_id")
   customerId      String        @map("customer_id")
-  unitId          String        @unique @map("unit_id")
+  // One open deal per unit: partial unique index in migration 1_integrity.
+  unitId          String        @map("unit_id")
   agentId         String        @map("agent_id")
   managerId       String?       @map("manager_id")
 
@@ -1005,6 +1009,8 @@ model Deal {
   @@index([organizationId])
   @@index([organizationId, agentId])
   @@index([organizationId, status])
+  @@index([unitId])
+  @@unique([organizationId, dealNumber])
   @@map("deals")
 }
 
@@ -1078,6 +1084,7 @@ model Payment {
   method          PaymentMethod @default(BANK_TRANSFER)
   status          PaymentStatus @default(COMPLETED)
 
+  idempotencyKey  String?       @map("idempotency_key")
   referenceNumber String?       @map("reference_number")
   receiptUrl      String?       @map("receipt_url")
   paidAt          DateTime      @map("paid_at")
@@ -1092,6 +1099,7 @@ model Payment {
 
   @@index([organizationId])
   @@index([dealId])
+  @@unique([organizationId, idempotencyKey])
   @@map("payments")
 }
 

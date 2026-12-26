@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client'
 import { prisma } from '../../lib/prisma.js'
 import type { AuthUser } from '../../types/auth.js'
 import { TaskPriority, TaskStatus, UserRole } from '@prisma/client'
@@ -41,16 +42,16 @@ function taskSelect() {
     assignee: {
       select: {
         id: true,
-        userProfile: { select: { firstName: true, lastName: true } },
+        profile: { select: { firstName: true, lastName: true } },
       },
     },
     createdBy: {
       select: {
         id: true,
-        userProfile: { select: { firstName: true, lastName: true } },
+        profile: { select: { firstName: true, lastName: true } },
       },
     },
-  } as const
+  } satisfies Prisma.TaskSelect
 }
 
 // ─── Service ──────────────────────────────────────────────────────────────────

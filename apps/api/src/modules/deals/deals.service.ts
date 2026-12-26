@@ -1,6 +1,7 @@
 import { prisma } from '../../lib/prisma.js'
+import { writeAudit } from '../../lib/audit.js'
 import type { AuthUser } from '../../types/auth.js'
-import { DealStatus, PipelineStage, ReservationStatus, UnitStatus, UserRole } from '@prisma/client'
+import { DealStatus, PipelineStage, Prisma, ReservationStatus, UnitStatus, UserRole } from '@prisma/client'
 import type {
   CreateDealInput,
   UpdateDealInput,
@@ -30,6 +31,8 @@ export class ConflictError extends Error {
 
 const TERMINAL_STATUSES: DealStatus[] = [DealStatus.COMPLETED, DealStatus.CANCELLED]
 
+const DEALABLE: UnitStatus[] = [UnitStatus.AVAILABLE, UnitStatus.ON_HOLD, UnitStatus.RESERVED]
+
 function assertEditable(status: DealStatus) {
   if (TERMINAL_STATUSES.includes(status)) {
     throw new ConflictError(`Deal is ${status} and cannot be modified.`)
@@ -40,32 +43,21 @@ function agentScope(actor: AuthUser) {
   return actor.role === UserRole.SALES_AGENT ? { agentId: actor.id } : {}
 }
 
-/** Generate a sequential deal number: DEAL-YYYYMM-XXXXX */
+// Forward-only; CANCELLED is reachable from any open status.
+const STATUS_ORDER: DealStatus[] = [
+  DealStatus.DRAFT, DealStatus.RESERVED, DealStatus.CONTRACTED, DealStatus.PARTIALLY_PAID, DealStatus.COMPLETED,
+]
+
 /**
- * Concurrency-safe deal number using a DB-level atomic counter.
- *
- * Uses Postgres advisory locks scoped to the org to prevent two simultaneous
- * deal creations from reading the same count and producing duplicate numbers.
- *
- * Format: DEAL-YYYYMM-#####  e.g. DEAL-202506-00042
+ * DEAL-YYYYMM-##### , allocated inside the creating transaction: the per-org
+ * advisory lock is held until that transaction commits.
  */
-async function generateDealNumber(orgId: string): Promise<string> {
+async function nextDealNumber(tx: Prisma.TransactionClient, orgId: string): Promise<string> {
   const now    = new Date()
   const yyyymm = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`
-  const prefix = `DEAL-${yyyymm}`
-
-  // Use Postgres advisory lock scoped to this org's hash to serialise counter reads
-  // bigint required by pg_advisory_xact_lock — derive from orgId chars
-  const lockKey = BigInt('0x' + Buffer.from(orgId).toString('hex').slice(0, 15))
-
-  const result = await prisma.$transaction(async (tx) => {
-    // Acquire advisory lock for this org (released automatically at tx end)
-    await tx.$executeRawUnsafe(`SELECT pg_advisory_xact_lock(${lockKey})`)
-    const count = await tx.deal.count({ where: { organizationId: orgId } })
-    return count
-  })
-
-  return `${prefix}-${String(result + 1).padStart(5, '0')}`
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${orgId}))`
+  const count = await tx.deal.count({ where: { organizationId: orgId } })
+  return `DEAL-${yyyymm}-${String(count + 1).padStart(5, '0')}`
 }
 
 // ─── Select shape ─────────────────────────────────────────────────────────────
@@ -103,22 +95,21 @@ function dealSelect() {
       },
     },
     agent: {
-      select: { id: true, userProfile: { select: { firstName: true, lastName: true } } },
+      select: { id: true, profile: { select: { firstName: true, lastName: true } } },
     },
     manager: {
-      select: { id: true, userProfile: { select: { firstName: true, lastName: true } } },
+      select: { id: true, profile: { select: { firstName: true, lastName: true } } },
     },
     reservation: { select: { id: true, status: true, reservationAmount: true } },
-    paymentPlan:  { select: { id: true, totalAmount: true, installmentCount: true, status: true } },
-  } as const
+    paymentPlan:  { select: { id: true, totalAmount: true, installmentCount: true } },
+  } satisfies Prisma.DealSelect
 }
 
 // ─── Service ──────────────────────────────────────────────────────────────────
 
 /**
- * Create a deal.
- * If reservationId provided: marks reservation CONVERTED, unit stays RESERVED.
- * Otherwise: unit must be AVAILABLE or RESERVED; sets unit → RESERVED.
+ * Create a deal. An active reservation on the unit must be the one converted
+ * (same customer). The unit ends up RESERVED.
  */
 export async function createDeal(actor: AuthUser, input: CreateDealInput) {
   return prisma.$transaction(async (tx) => {
@@ -128,58 +119,60 @@ export async function createDeal(actor: AuthUser, input: CreateDealInput) {
     })
     if (!customer) throw new NotFoundError('Customer not found')
 
-    // Verify unit
+    // Row lock: serialises deal and reservation changes on this unit.
+    await tx.$queryRaw`SELECT id FROM units WHERE id = ${input.unitId} FOR UPDATE`
     const unit = await tx.unit.findFirst({
       where: { id: input.unitId, organizationId: actor.organizationId },
     })
     if (!unit) throw new NotFoundError('Unit not found')
 
-    if (unit.status === UnitStatus.SOLD) {
-      throw new ConflictError('Unit is already SOLD.')
+    if (!DEALABLE.includes(unit.status)) {
+      throw new ConflictError(`Unit is ${unit.status} and cannot take a new deal.`)
     }
 
-    // Check no existing active deal for this unit
     const existingDeal = await tx.deal.findFirst({
       where: {
         unitId: input.unitId,
         organizationId: actor.organizationId,
-        status: { notIn: [DealStatus.CANCELLED] },
+        status: { notIn: [DealStatus.CANCELLED, DealStatus.COMPLETED] },
       },
     })
     if (existingDeal) {
       throw new ConflictError(`Unit already has an active deal (${existingDeal.id}).`)
     }
 
-    // Handle reservation conversion
+    const held = await tx.reservation.findFirst({
+      where: { unitId: input.unitId, organizationId: actor.organizationId, status: ReservationStatus.ACTIVE },
+      select: { id: true, customerId: true },
+    })
     if (input.reservationId) {
-      const reservation = await tx.reservation.findFirst({
-        where: {
-          id:             input.reservationId,
-          organizationId: actor.organizationId,
-          unitId:         input.unitId,
-          status:         ReservationStatus.ACTIVE,
-        },
-      })
-      if (!reservation) throw new NotFoundError('Active reservation not found for this unit.')
-
+      if (held?.id !== input.reservationId) {
+        throw new NotFoundError('Active reservation not found for this unit.')
+      }
+      if (held.customerId !== input.customerId) {
+        throw new ConflictError('Reservation belongs to a different customer.')
+      }
       await tx.reservation.update({
         where: { id: input.reservationId },
         data:  { status: ReservationStatus.CONVERTED },
       })
-    } else if (unit.status === UnitStatus.AVAILABLE) {
-      // No reservation — lock unit now
+    } else if (held) {
+      throw new ConflictError('Unit has an active reservation; convert it instead.')
+    }
+
+    if (unit.status !== UnitStatus.RESERVED) {
       await tx.unit.update({
         where: { id: input.unitId },
         data:  { status: UnitStatus.RESERVED },
       })
     }
-    // If RESERVED without a reservationId, allow — deal creation assumes agent knows what they're doing
 
-    const salePrice    = input.salePrice
-    const discount     = input.discount ?? 0
-    const netSaleValue = salePrice - discount
+    const salePrice    = new Prisma.Decimal(input.salePrice)
+    const discount     = new Prisma.Decimal(input.discount ?? 0)
+    const netSaleValue = salePrice.minus(discount)
+    if (netSaleValue.lte(0)) throw new ConflictError('Discount must be below the sale price.')
 
-    const dealNumber = await generateDealNumber(actor.organizationId)
+    const dealNumber = await nextDealNumber(tx, actor.organizationId)
 
     const deal = await tx.deal.create({
       data: {
@@ -200,6 +193,10 @@ export async function createDeal(actor: AuthUser, input: CreateDealInput) {
         notes:             input.notes,
       },
       select: dealSelect(),
+    })
+
+    await writeAudit(tx, actor, 'CREATE', 'Deal', deal.id, undefined, {
+      unitId: input.unitId, netSaleValue: netSaleValue.toFixed(2),
     })
 
     // Back-link reservation → deal if converted
@@ -261,14 +258,18 @@ export async function updateDeal(actor: AuthUser, id: string, input: UpdateDealI
     throw new ForbiddenError('Agents cannot modify deal pricing.')
   }
 
-  let netSaleValue = Number(existing.netSaleValue)
-  if (input.salePrice !== undefined || input.discount !== undefined) {
-    const sp  = input.salePrice ?? Number(existing.salePrice)
-    const dis = input.discount  ?? Number(existing.discount)
-    netSaleValue = sp - dis
+  const netSaleValue = new Prisma.Decimal(input.salePrice ?? existing.salePrice)
+    .minus(input.discount ?? existing.discount)
+  if ((input.salePrice !== undefined || input.discount !== undefined) && netSaleValue.lte(0)) {
+    throw new ConflictError('Discount must be below the sale price.')
   }
 
-  return prisma.deal.update({
+  return prisma.$transaction(async (tx) => {
+    if (input.salePrice !== undefined || input.discount !== undefined) {
+      await writeAudit(tx, actor, 'UPDATE', 'Deal', id,
+        { netSaleValue: String(existing.netSaleValue) }, { netSaleValue: netSaleValue.toFixed(2) })
+    }
+    return tx.deal.update({
     where: { id },
     data: {
       ...(input.managerId         !== undefined && { managerId: input.managerId }),
@@ -282,6 +283,7 @@ export async function updateDeal(actor: AuthUser, id: string, input: UpdateDealI
       ...(input.notes             !== undefined && { notes: input.notes }),
     },
     select: dealSelect(),
+    })
   })
 }
 
@@ -301,6 +303,7 @@ export async function updateDealStatus(
   }
 
   return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM deals WHERE id = ${id} FOR UPDATE`
     const existing = await tx.deal.findFirst({
       where: { id, organizationId: actor.organizationId },
     })
@@ -308,23 +311,30 @@ export async function updateDealStatus(
     assertEditable(existing.status)
 
     const newStatus = input.status as DealStatus
+    if (newStatus !== DealStatus.CANCELLED && STATUS_ORDER.indexOf(newStatus) <= STATUS_ORDER.indexOf(existing.status)) {
+      throw new ConflictError(`Cannot move a deal from ${existing.status} to ${newStatus}.`)
+    }
 
     // Unit side-effects
-    if (newStatus === DealStatus.COMPLETED) {
-      await tx.unit.update({
-        where: { id: existing.unitId },
-        data:  { status: UnitStatus.SOLD },
-      })
-    } else if (newStatus === DealStatus.CANCELLED) {
-      // Only revert if unit isn't SOLD (could be multi-deal edge case)
-      const unit = await tx.unit.findUnique({ where: { id: existing.unitId } })
-      if (unit && unit.status !== UnitStatus.SOLD) {
-        await tx.unit.update({
-          where: { id: existing.unitId },
-          data:  { status: UnitStatus.AVAILABLE },
-        })
-      }
+    const unitStatus: Partial<Record<DealStatus, UnitStatus>> = {
+      CONTRACTED:     UnitStatus.CONTRACTED,
+      PARTIALLY_PAID: UnitStatus.CONTRACTED,
+      COMPLETED:      UnitStatus.SOLD,
+      CANCELLED:      UnitStatus.AVAILABLE,
     }
+    const nextUnitStatus = unitStatus[newStatus]
+    if (nextUnitStatus) {
+      await tx.unit.updateMany({
+        where: {
+          id: existing.unitId,
+          // Cancelling never releases a unit that is already sold.
+          ...(newStatus === DealStatus.CANCELLED && { status: { not: UnitStatus.SOLD } }),
+        },
+        data: { status: nextUnitStatus },
+      })
+    }
+
+    await writeAudit(tx, actor, 'STATUS_CHANGE', 'Deal', id, { status: existing.status }, { status: newStatus })
 
     return tx.deal.update({
       where: { id },

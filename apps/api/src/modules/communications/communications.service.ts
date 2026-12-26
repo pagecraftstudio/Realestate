@@ -38,7 +38,7 @@ function commSelect() {
     attachmentUrls: true,
     metadata:       true,
     sentAt:         true,
-  } as const
+  } satisfies Prisma.CommunicationSelect
 }
 
 // ─── Manual log ───────────────────────────────────────────────────────────────

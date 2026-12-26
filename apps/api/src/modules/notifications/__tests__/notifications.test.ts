@@ -60,7 +60,7 @@ describe('Notifications Service', () => {
 
       expect(prisma.notification.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ id: 'user-1', userId: 'user-1', supabaseUid: 'sb-test' }),
+          where: expect.objectContaining({ userId: 'user-1' }),
         }),
       )
     })
@@ -81,7 +81,7 @@ describe('Notifications Service', () => {
       const result = await markRead(mockUser, { ids: ['notif-1', 'notif-2'] })
       expect(prisma.notification.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ id: 'user-1', userId: 'user-1', supabaseUid: 'sb-test', isRead: false }),
+          where: expect.objectContaining({ userId: 'user-1', isRead: false }),
         }),
       )
       expect(result.updated).toBe(2)

@@ -1,5 +1,6 @@
 'use client'
 
+import { PreviewOnly } from '@/components/shared/preview-only'
 import { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -469,7 +470,7 @@ export function MarketplaceSearchClient({ locale }: MarketplaceSearchClientProps
       </RadixDialog.Root>
 
       {/* Save Search Dialog */}
-      <SaveSearchDialog
+      <PreviewOnly notice={false}><SaveSearchDialog
         open={saveOpen}
         onOpenChange={setSaveOpen}
         currentCriteria={{
@@ -478,7 +479,7 @@ export function MarketplaceSearchClient({ locale }: MarketplaceSearchClientProps
           priceMax: maxPrice ? Number(maxPrice) : undefined,
           bedrooms: bedrooms ? Number(bedrooms) : undefined,
         }}
-      />
+      /></PreviewOnly>
     </div>
   )
 }

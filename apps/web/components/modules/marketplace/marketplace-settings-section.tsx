@@ -1,5 +1,6 @@
 'use client'
 
+import { PreviewOnly } from '@/components/shared/preview-only'
 import { useState, useEffect } from 'react'
 import { useTranslations } from 'next-intl'
 import {
@@ -20,7 +21,7 @@ import { Button } from '@/components/ui/button'
 import { badgeStyles } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 
-export function MarketplaceSettingsSection({ canManage }: { canManage: boolean }) {
+function MarketplaceSettingsSectionScreen({ canManage }: { canManage: boolean }) {
   const t = useTranslations('publishing')
   const tCommon = useTranslations('common')
   const tNotif = useTranslations('notifications')
@@ -426,5 +427,13 @@ export function MarketplaceSettingsSection({ canManage }: { canManage: boolean }
         }}
       />
     </div>
+  )
+}
+
+export function MarketplaceSettingsSection(props: { canManage: boolean }) {
+  return (
+    <PreviewOnly>
+      <MarketplaceSettingsSectionScreen {...props} />
+    </PreviewOnly>
   )
 }

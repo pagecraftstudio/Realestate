@@ -1,3 +1,4 @@
+import { PreviewOnly } from '@/components/shared/preview-only'
 import type { Metadata } from 'next'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { SuperadminGuard } from '@/components/modules/superadmin/superadmin-guard'
@@ -18,7 +19,9 @@ export default function SuperadminLayout({ children }: { children: React.ReactNo
   return (
     <SuperadminGuard>
       <TooltipProvider delayDuration={180}>
-        <AdminShell>{children}</AdminShell>
+        <AdminShell>
+          <PreviewOnly>{children}</PreviewOnly>
+        </AdminShell>
       </TooltipProvider>
     </SuperadminGuard>
   )

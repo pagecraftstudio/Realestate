@@ -9,6 +9,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Eye, EyeOff } from 'lucide-react'
 import { login } from '@/lib/auth'
+import { isDemoSessionEnabled } from '@/lib/demo-mode'
 import { useAuthStore } from '@/stores/auth.store'
 import { getErrorMessage } from '@/lib/api'
 import { Alert } from '@/components/ui/alert'
@@ -47,8 +48,8 @@ function LoginForm() {
   } = useForm<FormData>({
     resolver: zodResolver(schema),
     defaultValues: {
-      email: 'admin@demo-prestige.com',
-      password: 'Demo@1234',
+      email: isDemoSessionEnabled ? 'admin@demo-prestige.com' : '',
+      password: isDemoSessionEnabled ? 'Demo@1234' : '',
     },
   })
 
@@ -73,9 +74,11 @@ function LoginForm() {
         <p className="typo-body-secondary">{t('signInSubtitle')}</p>
       </div>
 
-      <Alert tone="info" className="mb-6 py-2.5">
-        <p className="text-xs leading-relaxed">{t('demoNotice')}</p>
-      </Alert>
+      {isDemoSessionEnabled && (
+        <Alert tone="info" className="mb-6 py-2.5">
+          <p className="text-xs leading-relaxed">{t('demoNotice')}</p>
+        </Alert>
+      )}
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         <FormField

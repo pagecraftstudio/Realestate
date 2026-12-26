@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client'
 import { prisma } from '../../lib/prisma.js'
 import type { AuthUser } from '../../types/auth.js'
 import { OfferStatus, UserRole, UnitStatus } from '@prisma/client'
@@ -93,10 +94,10 @@ function offerSelect() {
     agent: {
       select: {
         id: true,
-        userProfile: { select: { firstName: true, lastName: true } },
+        profile: { select: { firstName: true, lastName: true } },
       },
     },
-  } as const
+  } satisfies Prisma.OfferSelect
 }
 
 // ─── Service ──────────────────────────────────────────────────────────────────

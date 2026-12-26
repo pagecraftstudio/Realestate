@@ -1,5 +1,12 @@
 {
   "auth": {
+    "invite": {
+      "title": "Accept your invitation",
+      "subtitle": "Set a password to activate your account.",
+      "passwordHint": "At least 8 characters.",
+      "submit": "Activate account",
+      "invalidLink": "This invitation link is invalid or has expired."
+    },
     "login": "Sign in",
     "logout": "Sign out",
     "register": "Create organization",
@@ -124,6 +131,7 @@
     "backToDashboard": "Back to dashboard"
   },
   "common": {
+    "notAvailableYet": "This feature is not available yet. Nothing entered here is sent or saved.",
     "loading": "Loading…",
     "error": "Something went wrong",
     "retry": "Try again",

@@ -15,46 +15,29 @@ import {
   ForbiddenError,
   ValidationError,
 } from '../payment-plans.service.js'
-import { DealStatus, InstallmentStatus, UserRole } from '@prisma/client'
+import { DealStatus, InstallmentStatus, Prisma, UserRole } from '@prisma/client'
 
 // ─── Prisma mock ──────────────────────────────────────────────────────────────
 
-const mockTx = {
-  paymentPlan:  { create: vi.fn(), findUnique: vi.fn(), update: vi.fn() },
-  installment:  { createMany: vi.fn(), findUnique: vi.fn(), count: vi.fn(), update: vi.fn() },
-  deal:         { findFirst: vi.fn(), update: vi.fn() },
-  payment:      { create: vi.fn(), update: vi.fn() },
-}
+const { mockTx, mockPrisma } = vi.hoisted(() => {
+  const fns = (...names: string[]): any => Object.fromEntries(names.map((n) => [n, vi.fn()]))
+  const paymentPlan = fns('findFirst', 'findUnique', 'create', 'update')
+  const installment = fns('findMany', 'findFirst', 'findUnique', 'findUniqueOrThrow', 'update', 'count', 'createMany')
+  const payment = fns('findMany', 'findFirst', 'findUniqueOrThrow', 'create', 'update', 'count', 'aggregate')
+  const deal = fns('findFirst', 'update')
+  const shared = { paymentPlan, installment, payment, deal }
+  const mockTx: any = {
+    ...shared,
+    unit: fns('update'),
+    organization: fns('findUniqueOrThrow'),
+    auditLog: fns('create'),
+    $queryRaw: vi.fn(),
+    $executeRaw: vi.fn(),
+  }
+  return { mockTx, mockPrisma: { ...shared, $transaction: vi.fn((fn: any) => fn(mockTx)) } }
+})
 
-vi.mock('../../../lib/prisma.js', () => ({
-  prisma: {
-    $transaction: vi.fn((fn: any) => fn(mockTx)),
-    paymentPlan: {
-      findFirst:  vi.fn(),
-      findUnique: vi.fn(),
-      create:     vi.fn(),
-      update:     vi.fn(),
-    },
-    installment: {
-      findMany:   vi.fn(),
-      findFirst:  vi.fn(),
-      findUnique: vi.fn(),
-      update:     vi.fn(),
-      count:      vi.fn(),
-      createMany: vi.fn(),
-    },
-    payment: {
-      findMany:  vi.fn(),
-      findFirst: vi.fn(),
-      create:    vi.fn(),
-      update:    vi.fn(),
-      count:     vi.fn(),
-    },
-    deal: {
-      findFirst: vi.fn(),
-    },
-  },
-}))
+vi.mock('../../../lib/prisma.js', () => ({ prisma: mockPrisma }))
 
 import { prisma } from '../../../lib/prisma.js'
 
@@ -75,8 +58,10 @@ const baseDeal = {
   id:             DEAL_ID,
   organizationId: ORG_ID,
   status:         DealStatus.RESERVED,
-  netSaleValue:   1_000_000,
+  netSaleValue:   new Prisma.Decimal(1_000_000),
   customerId:     CUST_ID,
+  unitId:         'unit_1',
+  paymentPlan:    { totalAmount: new Prisma.Decimal(1_000_000) },
 }
 
 const basePlan = {
@@ -138,9 +123,11 @@ const basePayment = {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  Object.values(mockTx).forEach((model) =>
-    Object.values(model).forEach((fn: any) => fn.mockReset()),
+  Object.values(mockTx).forEach((model: any) =>
+    typeof model === 'function' ? model.mockReset() : Object.values(model).forEach((fn: any) => fn.mockReset()),
   )
+  mockTx.payment.aggregate.mockResolvedValue({ _sum: { amount: null } })
+  mockTx.organization.findUniqueOrThrow.mockResolvedValue({ currency: 'AED' })
 })
 
 // ─── createPaymentPlan ────────────────────────────────────────────────────────
@@ -148,10 +135,9 @@ beforeEach(() => {
 describe('createPaymentPlan', () => {
   it('creates plan and generates installments', async () => {
     ;(prisma.deal.findFirst as any).mockResolvedValue(baseDeal)
-    ;(prisma.paymentPlan.findUnique as any).mockResolvedValue(null)
+    ;(prisma.paymentPlan.findUnique as any).mockResolvedValueOnce(null).mockResolvedValue(basePlan)
     mockTx.paymentPlan.create.mockResolvedValue({ id: PLAN_ID })
     mockTx.installment.createMany.mockResolvedValue({ count: 8 })
-    ;(prisma.paymentPlan.findUnique as any).mockResolvedValue(basePlan)
 
     const result = await createPaymentPlan(adminActor, {
       dealId:           DEAL_ID,
@@ -273,7 +259,7 @@ describe('recordPayment', () => {
     ;(prisma.deal.findFirst as any).mockResolvedValue(baseDeal)
     ;(prisma.installment.findFirst as any).mockResolvedValue({
       ...baseInstallment,
-      amount: 100_000, paidAmount: 0, remainingAmount: 100_000,
+      amount: new Prisma.Decimal(100_000), paidAmount: new Prisma.Decimal(0),
     })
     mockTx.payment.create.mockResolvedValue(basePayment)
     mockTx.installment.update.mockResolvedValue({ ...baseInstallment, status: InstallmentStatus.PAID })
@@ -294,12 +280,15 @@ describe('recordPayment', () => {
   it('marks deal COMPLETED when all installments paid', async () => {
     ;(prisma.deal.findFirst as any).mockResolvedValue(baseDeal)
     ;(prisma.installment.findFirst as any).mockResolvedValue({
-      ...baseInstallment, amount: 100_000, paidAmount: 0, remainingAmount: 100_000,
+      ...baseInstallment, amount: new Prisma.Decimal(100_000), paidAmount: new Prisma.Decimal(0),
     })
     mockTx.payment.create.mockResolvedValue(basePayment)
     mockTx.installment.update.mockResolvedValue({})
     mockTx.paymentPlan.findUnique.mockResolvedValue({ id: PLAN_ID })
-    mockTx.installment.count.mockResolvedValue(0)
+    // 900,000 already received; this payment settles the plan total.
+    mockTx.payment.aggregate
+      .mockResolvedValueOnce({ _sum: { amount: new Prisma.Decimal(900_000) } })
+      .mockResolvedValue({ _sum: { amount: new Prisma.Decimal(1_000_000) } })
     mockTx.deal.update.mockResolvedValue({})
 
     await recordPayment(accountant, input)
@@ -319,7 +308,7 @@ describe('recordPayment', () => {
     ;(prisma.deal.findFirst as any).mockResolvedValue(baseDeal)
     ;(prisma.installment.findFirst as any).mockResolvedValue({
       ...baseInstallment,
-      amount: 100_000, paidAmount: 100_000, remainingAmount: 0,
+      amount: new Prisma.Decimal(100_000), paidAmount: new Prisma.Decimal(100_000),
       status: InstallmentStatus.PAID,
     })
     await expect(recordPayment(accountant, input)).rejects.toThrow(ConflictError)
@@ -331,11 +320,15 @@ describe('recordPayment', () => {
 describe('voidPayment', () => {
   it('voids a COMPLETED payment and reverses installment', async () => {
     ;(prisma.payment.findFirst as any).mockResolvedValue({
-      id: PAY_ID, status: 'COMPLETED', amount: 100_000, installmentId: INST_ID,
+      dealId: DEAL_ID,
+    })
+    mockTx.deal.findFirst.mockResolvedValue(baseDeal)
+    mockTx.payment.findUniqueOrThrow.mockResolvedValue({
+      status: 'COMPLETED', amount: new Prisma.Decimal(100_000), installmentId: INST_ID, notes: null,
     })
     mockTx.payment.update.mockResolvedValue({ ...basePayment, status: 'REFUNDED' })
-    mockTx.installment.findUnique.mockResolvedValue({
-      paidAmount: 100_000, amount: 100_000,
+    mockTx.installment.findUniqueOrThrow.mockResolvedValue({
+      paidAmount: new Prisma.Decimal(100_000), amount: new Prisma.Decimal(100_000),
     })
     mockTx.installment.update.mockResolvedValue({})
 
@@ -350,8 +343,10 @@ describe('voidPayment', () => {
 
   it('throws if payment is not COMPLETED', async () => {
     ;(prisma.payment.findFirst as any).mockResolvedValue({
-      id: PAY_ID, status: 'REFUNDED', amount: 100_000, installmentId: null,
+      dealId: DEAL_ID,
     })
+    mockTx.deal.findFirst.mockResolvedValue(baseDeal)
+    mockTx.payment.findUniqueOrThrow.mockResolvedValue({ status: 'REFUNDED', installmentId: null })
     await expect(voidPayment(accountant, PAY_ID, 'x')).rejects.toThrow(ConflictError)
   })
 

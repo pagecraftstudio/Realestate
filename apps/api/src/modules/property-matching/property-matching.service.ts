@@ -176,7 +176,7 @@ function matchRequestSelect() {
     lead:     { select: { id: true, fullName: true, status: true, source: true } },
     customer: { select: { id: true, fullName: true, phone: true, email: true } },
     agent: {
-      select: { id: true, userProfile: { select: { firstName: true, lastName: true } } },
+      select: { id: true, profile: { select: { firstName: true, lastName: true } } },
     },
     results: {
       select: {
@@ -192,7 +192,7 @@ function matchRequestSelect() {
       },
       orderBy: { score: 'desc' },
     },
-  } as const
+  } satisfies Prisma.PropertyMatchRequestSelect
 }
 
 // ─── Service ─────────────────────────────────────────────────────────────────

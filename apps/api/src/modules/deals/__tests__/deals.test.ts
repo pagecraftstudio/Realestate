@@ -16,9 +16,12 @@ import { DealStatus, PipelineStage, ReservationStatus, UnitStatus, UserRole } fr
 
 const mockTx = {
   customer:    { findFirst: vi.fn() },
-  unit:        { findFirst: vi.fn(), findUnique: vi.fn(), update: vi.fn() },
+  unit:        { findFirst: vi.fn(), findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
   deal:        { findFirst: vi.fn(), create: vi.fn(), update: vi.fn(), count: vi.fn() },
   reservation: { findFirst: vi.fn(), update: vi.fn() },
+  auditLog:    { create: vi.fn() },
+  $queryRaw:   vi.fn(),
+  $executeRaw: vi.fn(),
 }
 
 vi.mock('../../../lib/prisma.js', () => ({
@@ -69,8 +72,8 @@ const baseDeal = {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  Object.values(mockTx).forEach(model =>
-    Object.values(model).forEach((fn: any) => fn.mockReset()),
+  Object.values(mockTx).forEach((model: any) =>
+    typeof model === 'function' ? model.mockReset() : Object.values(model).forEach((fn: any) => fn.mockReset()),
   )
 })
 
@@ -100,7 +103,7 @@ describe('createDeal', () => {
   })
 
   it('converts active reservation when reservationId provided', async () => {
-    const reservation = { id: RES_ID, organizationId: ORG_ID, unitId: UNIT_ID, status: ReservationStatus.ACTIVE }
+    const reservation = { id: RES_ID, organizationId: ORG_ID, unitId: UNIT_ID, customerId: CUST_ID, status: ReservationStatus.ACTIVE }
     mockTx.customer.findFirst.mockResolvedValue(baseCustomer)
     mockTx.unit.findFirst.mockResolvedValue({ ...baseUnit, status: UnitStatus.RESERVED })
     mockTx.deal.findFirst.mockResolvedValue(null)
@@ -160,7 +163,7 @@ describe('updateDealStatus', () => {
 
     const result = await updateDealStatus(managerActor as any, DEAL_ID, { status: 'COMPLETED' })
 
-    expect(mockTx.unit.update).toHaveBeenCalledWith({
+    expect(mockTx.unit.updateMany).toHaveBeenCalledWith({
       where: { id: UNIT_ID },
       data:  { status: UnitStatus.SOLD },
     })
@@ -175,8 +178,8 @@ describe('updateDealStatus', () => {
 
     const result = await updateDealStatus(managerActor as any, DEAL_ID, { status: 'CANCELLED' })
 
-    expect(mockTx.unit.update).toHaveBeenCalledWith({
-      where: { id: UNIT_ID },
+    expect(mockTx.unit.updateMany).toHaveBeenCalledWith({
+      where: { id: UNIT_ID, status: { not: UnitStatus.SOLD } },
       data:  { status: UnitStatus.AVAILABLE },
     })
     expect(result.status).toBe(DealStatus.CANCELLED)
@@ -208,7 +211,7 @@ describe('updateDeal', () => {
 
   it('manager can update notes', async () => {
     vi.mocked(prisma.deal.findFirst).mockResolvedValue(baseDeal as any)
-    vi.mocked(prisma.deal.update).mockResolvedValue({ ...baseDeal, notes: 'updated' } as any)
+    mockTx.deal.update.mockResolvedValue({ ...baseDeal, notes: 'updated' })
 
     const result = await updateDeal(managerActor as any, DEAL_ID, { notes: 'updated' })
     expect(result.notes).toBe('updated')

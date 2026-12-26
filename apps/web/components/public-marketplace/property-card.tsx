@@ -1,5 +1,6 @@
 'use client'
 
+import { PreviewOnly } from '@/components/shared/preview-only'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { BedDouble, Bath, Maximize2, MapPin, ShieldCheck, Star } from 'lucide-react'
@@ -94,7 +95,7 @@ export function PropertyCard({
         </div>
 
         <div className="absolute end-3 top-3">
-          <FavoriteButton property={favoritePayload} />
+          <PreviewOnly notice={false}><FavoriteButton property={favoritePayload} /></PreviewOnly>
         </div>
       </Link>
 

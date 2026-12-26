@@ -1,6 +1,7 @@
 import { prisma } from '../../lib/prisma.js'
+import { writeAudit } from '../../lib/audit.js'
 import type { AuthUser } from '../../types/auth.js'
-import { ReservationStatus, UnitStatus, UserRole } from '@prisma/client'
+import { Prisma, ReservationStatus, UnitStatus, UserRole } from '@prisma/client'
 import type {
   CreateReservationInput,
   UpdateReservationInput,
@@ -57,42 +58,68 @@ function reservationSelect() {
     agent: {
       select: {
         id: true,
-        userProfile: { select: { firstName: true, lastName: true } },
+        profile: { select: { firstName: true, lastName: true } },
       },
     },
-  } as const
+  } satisfies Prisma.ReservationSelect
+}
+
+const RESERVABLE: UnitStatus[] = [UnitStatus.AVAILABLE, UnitStatus.ON_HOLD]
+
+/** Move an ACTIVE reservation to a final state and release its unit, atomically. */
+async function closeReservation(
+  tx: Prisma.TransactionClient,
+  existing: { id: string; unitId: string; status: ReservationStatus },
+  data: { status: ReservationStatus; notes?: string | null },
+) {
+  const closed = await tx.reservation.updateMany({
+    where: { id: existing.id, status: ReservationStatus.ACTIVE },
+    data,
+  })
+  if (closed.count === 0) throw new ConflictError(`Reservation is already ${existing.status}.`)
+
+  await tx.unit.updateMany({
+    where: { id: existing.unitId, status: UnitStatus.RESERVED },
+    data:  { status: UnitStatus.AVAILABLE },
+  })
+
+  return tx.reservation.findUniqueOrThrow({ where: { id: existing.id }, select: reservationSelect() })
+}
+
+/** Cron: expire overdue reservations and release their units. Safe to run repeatedly or concurrently. */
+export async function expireReservations(now = new Date()) {
+  const due = await prisma.reservation.findMany({
+    where:  { status: ReservationStatus.ACTIVE, expiresAt: { lt: now } },
+    select: { id: true, unitId: true, status: true },
+  })
+  let expired = 0
+  for (const reservation of due) {
+    try {
+      await prisma.$transaction((tx) => closeReservation(tx, reservation, { status: ReservationStatus.EXPIRED }))
+      expired++
+    } catch (err) {
+      if (!(err instanceof ConflictError)) throw err // converted or cancelled meanwhile
+    }
+  }
+  return expired
 }
 
 // ─── Service ──────────────────────────────────────────────────────────────────
 
 /**
- * Reserve a unit.
- * Uses a DB transaction to:
- *  1. Check unit is AVAILABLE (or HOLD)
- *  2. Check no ACTIVE reservation exists for this unit
- *  3. Set unit status → RESERVED
- *  4. Insert reservation row
- *
- * The @unique constraint on reservations.unitId prevents double-reservation
- * at the DB level even under concurrent requests.
+ * Reserve a unit. Only AVAILABLE or ON_HOLD units are reservable; a partial
+ * unique index also guarantees one ACTIVE reservation per unit.
  */
 export async function createReservation(
   actor: AuthUser,
   input: CreateReservationInput,
 ) {
   return prisma.$transaction(async (tx) => {
-    // Lock unit row for update
     const unit = await tx.unit.findFirst({
       where: { id: input.unitId, organizationId: actor.organizationId },
+      select: { id: true },
     })
     if (!unit) throw new NotFoundError('Unit not found')
-
-    if (unit.status === UnitStatus.SOLD) {
-      throw new ConflictError('Unit is already SOLD and cannot be reserved.')
-    }
-    if (unit.status === UnitStatus.RESERVED) {
-      throw new ConflictError('Unit is already RESERVED.')
-    }
 
     // Verify customer belongs to org
     const customer = await tx.customer.findFirst({
@@ -100,11 +127,12 @@ export async function createReservation(
     })
     if (!customer) throw new NotFoundError('Customer not found')
 
-    // Set unit RESERVED
-    await tx.unit.update({
-      where: { id: input.unitId },
+    // Conditional update is the lock: of two concurrent requests only one matches.
+    const claimed = await tx.unit.updateMany({
+      where: { id: input.unitId, organizationId: actor.organizationId, status: { in: RESERVABLE } },
       data:  { status: UnitStatus.RESERVED },
     })
+    if (claimed.count === 0) throw new ConflictError('Unit is not available for reservation.')
 
     // Create reservation
     const reservation = await tx.reservation.create({
@@ -121,6 +149,9 @@ export async function createReservation(
         status:            ReservationStatus.ACTIVE,
       },
       select: reservationSelect(),
+    })
+    await writeAudit(tx, actor, 'CREATE', 'Reservation', reservation.id, undefined, {
+      unitId: input.unitId, customerId: input.customerId,
     })
 
     return reservation
@@ -217,22 +248,12 @@ export async function cancelReservation(
       throw new ConflictError(`Reservation is already ${existing.status}.`)
     }
 
-    // Revert unit to AVAILABLE
-    await tx.unit.update({
-      where: { id: existing.unitId },
-      data:  { status: UnitStatus.AVAILABLE },
-    })
-
-    // Mark cancelled (store reason in notes)
-    return tx.reservation.update({
-      where: { id },
-      data: {
-        status: ReservationStatus.CANCELLED,
-        notes: input.reason
-          ? `${existing.notes ? existing.notes + '\n' : ''}CANCELLED: ${input.reason}`
-          : existing.notes,
-      },
-      select: reservationSelect(),
+    await writeAudit(tx, actor, 'STATUS_CHANGE', 'Reservation', id, { status: existing.status }, { status: 'CANCELLED' })
+    return closeReservation(tx, existing, {
+      status: ReservationStatus.CANCELLED,
+      notes: input.reason
+        ? `${existing.notes ? existing.notes + '\n' : ''}CANCELLED: ${input.reason}`
+        : existing.notes,
     })
   })
 }
@@ -252,15 +273,7 @@ export async function expireReservation(actor: AuthUser, id: string) {
       throw new ConflictError(`Reservation is already ${existing.status}.`)
     }
 
-    await tx.unit.update({
-      where: { id: existing.unitId },
-      data:  { status: UnitStatus.AVAILABLE },
-    })
-
-    return tx.reservation.update({
-      where: { id },
-      data: { status: ReservationStatus.EXPIRED },
-      select: reservationSelect(),
-    })
+    await writeAudit(tx, actor, 'STATUS_CHANGE', 'Reservation', id, { status: existing.status }, { status: 'EXPIRED' })
+    return closeReservation(tx, existing, { status: ReservationStatus.EXPIRED })
   })
 }

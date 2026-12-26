@@ -1,5 +1,6 @@
 'use client'
 
+import { PreviewOnly } from '@/components/shared/preview-only'
 import { useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
@@ -22,7 +23,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import type { Unit } from '@/lib/types-20b'
 
-export function UnitPublishingPanel({ unit }: { unit: Partial<Unit> }) {
+function UnitPublishingPanelScreen({ unit }: { unit: Partial<Unit> }) {
   const t = useTranslations('publishing')
   const tCommon = useTranslations('common')
   const [previewOpen, setPreviewOpen] = useState(false)
@@ -271,5 +272,13 @@ export function UnitPublishingPanel({ unit }: { unit: Partial<Unit> }) {
         }}
       />
     </div>
+  )
+}
+
+export function UnitPublishingPanel(props: { unit: Partial<Unit> }) {
+  return (
+    <PreviewOnly>
+      <UnitPublishingPanelScreen {...props} />
+    </PreviewOnly>
   )
 }

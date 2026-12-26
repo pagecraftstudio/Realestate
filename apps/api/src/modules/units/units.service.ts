@@ -1,4 +1,6 @@
+import type { Prisma } from '@prisma/client'
 import { prisma } from '../../lib/prisma.js'
+import { writeAudit } from '../../lib/audit.js'
 import type { AuthUser } from '../../types/auth.js'
 import { UnitStatus } from '@prisma/client'
 import type {
@@ -35,6 +37,18 @@ function assertStatusTransition(from: UnitStatus, to: UnitStatus) {
   }
 }
 
+/** A unit held by a reservation or open deal cannot be put back on the market by hand. */
+async function assertNoLiveTransaction(unitIds: string[], to: UnitStatus) {
+  if (to !== UnitStatus.AVAILABLE && to !== UnitStatus.ON_HOLD) return
+  const [reservations, deals] = await Promise.all([
+    prisma.reservation.count({ where: { unitId: { in: unitIds }, status: 'ACTIVE' } }),
+    prisma.deal.count({ where: { unitId: { in: unitIds }, status: { notIn: ['CANCELLED', 'COMPLETED'] } } }),
+  ])
+  if (reservations || deals) {
+    throw new ConflictError('Cancel the active reservation or deal before changing the unit status.')
+  }
+}
+
 // ─── Select shape ─────────────────────────────────────────────────────────────
 
 function unitSelect() {
@@ -67,7 +81,7 @@ function unitSelect() {
     project: { select: { id: true, name: true } },
     building: { select: { id: true, name: true } },
     floor: { select: { id: true, floorNumber: true, label: true } },
-  } as const
+  } satisfies Prisma.UnitSelect
 }
 
 // ─── Service ──────────────────────────────────────────────────────────────────
@@ -192,7 +206,9 @@ export async function getUnit(actor: AuthUser, unitId: string) {
     where: { id: unitId, organizationId: actor.organizationId },
     select: {
       ...unitSelect(),
-      reservation: {
+      reservations: {
+        orderBy: { createdAt: 'desc' },
+        take: 1,
         select: {
           id: true,
           status: true,
@@ -201,9 +217,12 @@ export async function getUnit(actor: AuthUser, unitId: string) {
           customer: { select: { id: true, fullName: true, phone: true } },
         },
       },
-      deal: {
+      deals: {
+        orderBy: { createdAt: 'desc' },
+        take: 1,
         select: {
           id: true,
+          dealNumber: true,
           status: true,
           netSaleValue: true,
           pipelineStage: true,
@@ -230,27 +249,36 @@ export async function getUnit(actor: AuthUser, unitId: string) {
     },
   })
   if (!unit) throw new NotFoundError('Unit not found')
-  return unit
+  // Response keeps the single latest record under the original keys.
+  const { reservations, deals, ...rest } = unit
+  return { ...rest, reservation: reservations[0] ?? null, deal: deals[0] ?? null }
 }
 
 export async function updateUnit(actor: AuthUser, unitId: string, data: UpdateUnitInput) {
   const existing = await prisma.unit.findFirst({
     where: { id: unitId, organizationId: actor.organizationId },
-    select: { id: true, status: true },
+    select: { id: true, status: true, price: true },
   })
   if (!existing) throw new NotFoundError('Unit not found')
 
-  if (data.status) {
+  if (data.status && data.status !== existing.status) {
     assertStatusTransition(existing.status, data.status)
+    await assertNoLiveTransaction([unitId], data.status)
   }
 
-  return prisma.unit.update({
-    where: { id: unitId },
-    data: {
-      ...data,
-      deliveryDate: data.deliveryDate ? new Date(data.deliveryDate) : undefined,
-    },
-    select: unitSelect(),
+  return prisma.$transaction(async (tx) => {
+    const unit = await tx.unit.update({
+      where: { id: unitId },
+      data: {
+        ...data,
+        deliveryDate: data.deliveryDate ? new Date(data.deliveryDate) : undefined,
+      },
+      select: unitSelect(),
+    })
+    await writeAudit(tx, actor, 'UPDATE', 'Unit', unitId,
+      { status: existing.status, price: String(existing.price) },
+      { status: unit.status, price: String(unit.price) })
+    return unit
   })
 }
 
@@ -260,21 +288,23 @@ export async function deleteUnit(actor: AuthUser, unitId: string) {
     select: {
       id: true,
       status: true,
-      reservation: { select: { id: true } },
-      deal: { select: { id: true } },
+      _count: { select: { reservations: true, deals: true } },
     },
   })
   if (!existing) throw new NotFoundError('Unit not found')
 
-  if (existing.reservation || existing.deal) {
-    throw new ConflictError('Cannot delete unit with active reservation or deal.')
+  if (existing._count.reservations || existing._count.deals) {
+    throw new ConflictError('Cannot delete a unit with reservation or deal history.')
   }
 
   if (([UnitStatus.RESERVED, UnitStatus.SOLD, UnitStatus.CONTRACTED, UnitStatus.ON_HOLD] as string[]).includes(existing.status)) {
     throw new ConflictError('Cannot delete reserved, contracted, or sold unit.')
   }
 
-  await prisma.unit.delete({ where: { id: unitId } })
+  await prisma.$transaction(async (tx) => {
+    await tx.unit.delete({ where: { id: unitId } })
+    await writeAudit(tx, actor, 'DELETE', 'Unit', unitId, { status: existing.status })
+  })
   return { success: true }
 }
 
@@ -296,13 +326,20 @@ export async function bulkUpdateStatus(actor: AuthUser, data: BulkUpdateStatusIn
   for (const unit of units) {
     assertStatusTransition(unit.status, data.status)
   }
+  await assertNoLiveTransaction(units.filter((u) => u.status !== data.status).map((u) => u.id), data.status)
 
-  const updated = await prisma.unit.updateMany({
-    where: {
-      id: { in: data.unitIds },
-      organizationId: actor.organizationId,
-    },
-    data: { status: data.status },
+  const updated = await prisma.$transaction(async (tx) => {
+    const result = await tx.unit.updateMany({
+      where: {
+        id: { in: data.unitIds },
+        organizationId: actor.organizationId,
+      },
+      data: { status: data.status },
+    })
+    for (const unit of units) {
+      await writeAudit(tx, actor, 'STATUS_CHANGE', 'Unit', unit.id, { status: unit.status }, { status: data.status })
+    }
+    return result
   })
 
   return { updated: updated.count }
@@ -318,7 +355,7 @@ export async function checkAvailability(actor: AuthUser, unitId: string) {
       unitNumber: true,
       status: true,
       price: true,
-      reservation: {
+      reservations: {
         where: { status: 'ACTIVE' },
         select: { id: true, expiresAt: true },
       },
@@ -332,6 +369,6 @@ export async function checkAvailability(actor: AuthUser, unitId: string) {
     status: unit.status,
     price: unit.price,
     isAvailable: unit.status === UnitStatus.AVAILABLE,
-    activeReservation: unit.reservation ?? null,
+    activeReservation: unit.reservations[0] ?? null,
   }
 }

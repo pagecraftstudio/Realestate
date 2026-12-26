@@ -79,7 +79,7 @@ function leadSelect() {
     team: { select: { id: true, name: true } },
     campaign: { select: { id: true, name: true } },
     customer: { select: { id: true } },
-  } as const
+  } satisfies Prisma.LeadSelect
 }
 
 // ─── CRUD ─────────────────────────────────────────────────────────────────────

@@ -27,6 +27,7 @@ vi.mock('../../../lib/storage.js', () => ({
 
 // ─── Mock Prisma ──────────────────────────────────────────────────────────────
 
+const { mockDoc, mockDocMeta } = vi.hoisted(() => {
 const mockDoc = {
   id:             'doc1',
   organizationId: 'org1',
@@ -53,6 +54,8 @@ const mockDocMeta = {
   notes:          null,
   createdAt:      new Date('2025-01-01'),
 }
+return { mockDoc, mockDocMeta }
+})
 
 vi.mock('../../../lib/prisma.js', () => ({
   prisma: {

@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client'
 import { prisma } from '../../lib/prisma.js'
 import {
   uploadFile,
@@ -50,7 +51,7 @@ function docSelect() {
     notes:          true,
     createdAt:      true,
     // storageKey intentionally excluded from list responses
-  } as const
+  } satisfies Prisma.DocumentSelect
 }
 
 // ─── Ownership check ──────────────────────────────────────────────────────────

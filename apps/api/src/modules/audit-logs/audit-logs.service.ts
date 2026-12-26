@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client'
 import { prisma } from '../../lib/prisma.js'
 import type { AuthUser } from '../../types/auth.js'
 import { UserRole } from '@prisma/client'
@@ -17,7 +18,7 @@ export class NotFoundError extends Error {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-const ADMIN_ROLES: UserRole[] = [UserRole.SUPER_ADMIN, UserRole.COMPANY_ADMIN, UserRole.SALES_MANAGER]
+const ADMIN_ROLES: UserRole[] = [UserRole.SUPER_ADMIN, UserRole.COMPANY_ADMIN]
 
 function assertAdmin(actor: AuthUser) {
   if (!ADMIN_ROLES.includes(actor.role as UserRole)) {
@@ -46,7 +47,7 @@ function auditSelect() {
         profile: { select: { firstName: true, lastName: true } },
       },
     },
-  } as const
+  } satisfies Prisma.AuditLogSelect
 }
 
 // ─── Service ──────────────────────────────────────────────────────────────────

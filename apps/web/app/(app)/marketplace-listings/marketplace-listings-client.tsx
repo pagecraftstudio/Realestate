@@ -1,5 +1,6 @@
 'use client'
 
+import { PreviewOnly } from '@/components/shared/preview-only'
 import { useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
@@ -43,7 +44,7 @@ import type {
 
 type FilterTab = 'all' | 'published' | 'pending' | 'actionRequired' | 'draft' | 'archived'
 
-export function MarketplaceListingsClient() {
+function MarketplaceListingsClientScreen() {
   const t = useTranslations('publishing')
   const tCommon = useTranslations('common')
   const tUnits = useTranslations('units')
@@ -423,5 +424,13 @@ export function MarketplaceListingsClient() {
         />
       )}
     </div>
+  )
+}
+
+export function MarketplaceListingsClient() {
+  return (
+    <PreviewOnly>
+      <MarketplaceListingsClientScreen />
+    </PreviewOnly>
   )
 }

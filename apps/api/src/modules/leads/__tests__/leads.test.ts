@@ -6,6 +6,7 @@
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { buildApp } from '../../../main.js'
+import { createAgent, register } from '../../../../test/register.js'
 import type { FastifyInstance } from 'fastify'
 
 let app: FastifyInstance
@@ -32,49 +33,22 @@ beforeAll(async () => {
   await app.ready()
 
   // Register org + admin
-  const reg = await app.inject({
-    method: 'POST',
-    url: '/api/v1/auth/register',
-    payload: {
+  const reg = await register(app, {
       orgName: 'Leads Test Realty',
       orgSlug: `leads-test-${Date.now()}`,
       firstName: 'Lead',
       lastName: 'Admin',
       email: `lead-admin-${Date.now()}@test.com`,
       password: 'Secret123',
-    },
-  })
+    })
   expect(reg.statusCode).toBe(201)
   adminToken = reg.json().accessToken
   orgId = reg.json().organization.id
 
   // Create a sales agent
-  const agentReg = await app.inject({
-    method: 'POST',
-    url: '/api/v1/users',
-    headers: await headers(adminToken),
-    payload: {
-      firstName: 'Sales',
-      lastName: 'Agent',
-      email: `agent-${Date.now()}@test.com`,
-      password: 'Secret123',
-      role: 'SALES_AGENT',
-    },
-  })
-  expect(agentReg.statusCode).toBe(201)
-  agentId = agentReg.json().id
-
-  // Login as agent
-  const agentLogin = await app.inject({
-    method: 'POST',
-    url: '/api/v1/auth/login',
-    payload: {
-      email: agentReg.json().email,
-      password: 'Secret123',
-    },
-  })
-  expect(agentLogin.statusCode).toBe(200)
-  agentToken = agentLogin.json().accessToken
+  const agent = await createAgent(app, orgId, `agent-${Date.now()}@test.com`)
+  agentId = agent.id
+  agentToken = agent.token
 
   // Create a project + unit for saved-units tests
   const proj = await app.inject({

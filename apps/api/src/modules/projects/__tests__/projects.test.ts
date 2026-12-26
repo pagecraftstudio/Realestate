@@ -6,6 +6,7 @@
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { buildApp } from '../../../main.js'
+import { register } from '../../../../test/register.js'
 import type { FastifyInstance } from 'fastify'
 
 let app: FastifyInstance
@@ -29,18 +30,14 @@ beforeAll(async () => {
   await app.ready()
 
   // Register fresh org + admin
-  const reg = await app.inject({
-    method: 'POST',
-    url: '/api/v1/auth/register',
-    payload: {
+  const reg = await register(app, {
       orgName: 'Property Test Realty',
       orgSlug: `prop-test-${Date.now()}`,
       firstName: 'Admin',
       lastName: 'Tester',
       email: `prop-admin-${Date.now()}@test.com`,
       password: 'Secret123',
-    },
-  })
+    })
   expect(reg.statusCode).toBe(201)
   const body = reg.json()
   accessToken = body.accessToken
@@ -355,18 +352,14 @@ describe('Tenant isolation', () => {
   let otherToken: string
 
   beforeAll(async () => {
-    const reg = await app.inject({
-      method: 'POST',
-      url: '/api/v1/auth/register',
-      payload: {
+    const reg = await register(app, {
         orgName: 'Rogue Realty',
         orgSlug: `rogue-${Date.now()}`,
         firstName: 'Rogue',
         lastName: 'User',
         email: `rogue-${Date.now()}@test.com`,
         password: 'Secret123',
-      },
-    })
+      })
     otherToken = reg.json().accessToken
   })
 

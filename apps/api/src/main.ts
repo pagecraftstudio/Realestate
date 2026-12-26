@@ -1,10 +1,10 @@
 import Fastify from 'fastify'
-import fastifyJwt from '@fastify/jwt'
 import fastifyCookie from '@fastify/cookie'
 import fastifyCors from '@fastify/cors'
 import fastifyHelmet from '@fastify/helmet'
 import { getRatelimiter } from './lib/upstash.js'
 import { registerRateLimitHook } from './lib/rate-limit.js'
+import { expireReservations } from './modules/reservations/reservations.service.js'
 import { authRoutes } from './modules/auth/auth.routes.js'
 import { usersRoutes } from './modules/users/users.routes.js'
 import { teamsRoutes } from './modules/teams/teams.routes.js'
@@ -35,6 +35,8 @@ import fastifyRawBody from 'fastify-raw-body'
 import { prisma } from './lib/prisma.js'
 
 // ─── Build app ────────────────────────────────────────────────────────────────
+
+export { expireReservations }
 
 export async function buildApp() {
   // Run env validation in serverless context too (not just start())
@@ -85,12 +87,6 @@ export async function buildApp() {
   // ─── Cookies ────────────────────────────────────────────────────────────
   await fastify.register(fastifyCookie as any, {
     secret: process.env['COOKIE_SECRET'] ?? 'dev-cookie-secret-change-in-prod',
-  })
-
-  // ─── JWT ────────────────────────────────────────────────────────────────
-  await fastify.register(fastifyJwt, {
-    secret: process.env['JWT_SECRET'] ?? process.env['SUPABASE_JWT_SECRET'] ?? 'dev-jwt-secret-change-in-prod',
-    cookie: { cookieName: 'refreshToken', signed: false },
   })
 
   // ─── Raw body (Phase 14 — WhatsApp webhook HMAC verification) ─────────

@@ -1,5 +1,6 @@
 'use client'
 
+import { PreviewOnly } from '@/components/shared/preview-only'
 import { useState } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
@@ -39,7 +40,7 @@ const PREVIEW_SLUG_BY_UNIT_ID: Record<string, string> = {
   'unit-201': 'full-floor-sky-penthouse-dubai-marina',
 }
 
-export function CustomerPortalClient() {
+function CustomerPortalClientScreen() {
   const locale = useLocale() === 'ar' ? 'ar' : 'en'
   const t = useTranslations('customerPortal')
   const tCommon = useTranslations('common')
@@ -387,5 +388,13 @@ export function CustomerPortalClient() {
         </form>
       )}
     </div>
+  )
+}
+
+export function CustomerPortalClient() {
+  return (
+    <PreviewOnly>
+      <CustomerPortalClientScreen />
+    </PreviewOnly>
   )
 }

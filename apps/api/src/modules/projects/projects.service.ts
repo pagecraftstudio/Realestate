@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client'
 import { prisma } from '../../lib/prisma.js'
 import type { AuthUser } from '../../types/auth.js'
 import type {
@@ -45,7 +46,7 @@ function projectSelect() {
         units: true,
       },
     },
-  } as const
+  } satisfies Prisma.ProjectSelect
 }
 
 // ─── Service ──────────────────────────────────────────────────────────────────

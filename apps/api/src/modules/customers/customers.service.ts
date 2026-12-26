@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client'
 import { prisma } from '../../lib/prisma.js'
 import type { AuthUser } from '../../types/auth.js'
 import { UserRole } from '@prisma/client'
@@ -71,7 +72,7 @@ function customerSelect() {
       },
     },
     lead: { select: { id: true, source: true, temperature: true } },
-  } as const
+  } satisfies Prisma.CustomerSelect
 }
 
 // ─── CRUD ─────────────────────────────────────────────────────────────────────
