@@ -21,7 +21,7 @@ export const updateTaskSchema = z.object({
 
 export const listTasksQuerySchema = z.object({
   page:        z.coerce.number().int().positive().default(1),
-  limit:       z.coerce.number().int().min(1).max(100).default(20),
+  limit:       z.coerce.number().int().min(1).max(200).default(20),
   assigneeId:  z.string().cuid().optional(),
   status:      z.enum(['TODO', 'IN_PROGRESS', 'DONE', 'CANCELLED']).optional(),
   priority:    z.enum(['LOW', 'MEDIUM', 'HIGH', 'URGENT']).optional(),

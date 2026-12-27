@@ -145,7 +145,7 @@ function paymentSelect() {
     notes: true,
     createdAt: true,
     updatedAt: true,
-    deal: { select: { id: true, dealNumber: true } },
+    deal: { select: { id: true, dealNumber: true, customer: { select: { fullName: true } } } },
     installment: { select: { id: true, dueDate: true, amount: true } },
   } satisfies Prisma.PaymentSelect
 }
@@ -287,7 +287,10 @@ export async function listInstallments(
   const [items, total] = await Promise.all([
     prisma.installment.findMany({
       where,
-      select: installmentSelect(),
+      select: {
+        ...installmentSelect(),
+        paymentPlan: { select: { installments: { select: { id: true }, orderBy: { dueDate: 'asc' } } } },
+      },
       orderBy: { dueDate: 'asc' },
       skip,
       take: query.limit,
@@ -295,7 +298,11 @@ export async function listInstallments(
     prisma.installment.count({ where }),
   ])
 
-  return { data: items, total, page: query.page, limit: query.limit }
+  const data = items.map(({ paymentPlan, ...i }) => ({
+    ...i,
+    installmentNumber: paymentPlan.installments.findIndex((p) => p.id === i.id) + 1,
+  }))
+  return { data, total, page: query.page, limit: query.limit }
 }
 
 export async function getInstallment(actor: AuthUser, id: string) {

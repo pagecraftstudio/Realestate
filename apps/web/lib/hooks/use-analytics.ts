@@ -160,8 +160,8 @@ export function usePipelineSummary() {
   return useQuery<PipelineStage[]>({
     queryKey: ['analytics', 'pipeline'],
     queryFn:  async () => {
-      const res = await api.get('/api/v1/analytics/pipeline')
-      return res.data
+      const res = await api.get<{ stages: { stage: string; count: number; totalValue: number }[] }>('/api/v1/analytics/pipeline')
+      return res.data.stages.map((s) => ({ stage: s.stage, dealCount: s.count, totalValue: s.totalValue }))
     },
   })
 }

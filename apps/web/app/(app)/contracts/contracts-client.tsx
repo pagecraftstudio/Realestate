@@ -89,7 +89,7 @@ function CreateContractDialog({
         value: d.id,
         label: d.customer.fullName,
         subtitle: `${d.unit.project.name} · ${d.unit.unitNumber}`,
-        meta: formatAmount(d.dealValue),
+        meta: formatAmount(d.netSaleValue),
       })),
     [dealsData, formatAmount],
   )
@@ -97,8 +97,8 @@ function CreateContractDialog({
   function handleDealSelect(nextId: string) {
     setDealId(nextId)
     const found = dealsData?.data?.find((d) => d.id === nextId)
-    if (found?.dealValue != null) {
-      setValue('totalValue', String(found.dealValue))
+    if (found?.netSaleValue != null) {
+      setValue('totalValue', String(found.netSaleValue))
     }
   }
 

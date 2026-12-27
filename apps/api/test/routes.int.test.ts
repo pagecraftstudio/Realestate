@@ -37,12 +37,21 @@ const LISTS = [
   '/viewings', '/offers', '/reservations', '/deals', '/contracts', '/installments', '/payments',
   '/documents', '/tasks', '/notifications', '/campaigns', '/communications', '/commissions',
   '/commissions/rules', '/audit-logs', '/property-matching', '/analytics/dashboard', '/analytics/funnel',
+  '/leads/stats', '/settings/org', '/settings/lead-scoring-rules',
 ]
 
 describe('every read route runs against the real schema', () => {
   it.each(LISTS)('GET %s', async (url) => {
     const res = await get(url, 'admin')
     expect([200, 404], `${url}: ${res.body.slice(0, 300)}`).toContain(res.statusCode)
+  })
+})
+
+describe('paginated lists share the shape the web reads', () => {
+  it.each(LISTS.filter((u) => !/auth|analytics|rules|property-matching|stats|settings/.test(u)))('GET %s', async (url) => {
+    const body = (await get(url, 'admin')).json()
+    expect(Array.isArray(body.data), url).toBe(true)
+    expect(body.meta, url).toMatchObject({ total: expect.any(Number), pages: expect.any(Number) })
   })
 })
 
@@ -56,5 +65,22 @@ describe('access control over HTTP', () => {
   it('forbids a viewer from recording money', async () => {
     const res = await app.inject({ method: 'POST', url: '/api/v1/payments', headers: { authorization: 'Bearer viewer' }, payload: {} })
     expect(res.statusCode).toBe(403)
+  })
+})
+
+describe('organization settings', () => {
+  const send = (method: 'POST' | 'PATCH', url: string, token: string, payload: object) =>
+    app.inject({ method, url: `/api/v1/settings${url}`, headers: { authorization: `Bearer ${token}` }, payload })
+
+  it('saves for an admin and refuses a viewer', async () => {
+    expect((await send('PATCH', '/org', 'viewer', { name: 'x' })).statusCode).toBe(403)
+    const res = await send('PATCH', '/org', 'admin', { settings: { currency: 'EGP', notificationEmail: true } })
+    expect(res.json().settings).toMatchObject({ currency: 'EGP', notificationEmail: true })
+  })
+
+  it('cannot edit another organization\'s scoring rule', async () => {
+    const other = await prisma.organization.create({ data: { name: 'o', slug: `${run}-o` } })
+    const rule = await prisma.leadScoringRule.create({ data: { organizationId: other.id, signal: 's', points: 1 } })
+    expect((await send('PATCH', `/lead-scoring-rules/${rule.id}`, 'admin', { points: 99 })).statusCode).toBe(404)
   })
 })

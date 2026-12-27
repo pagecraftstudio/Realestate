@@ -138,7 +138,7 @@ export interface Customer {
 export interface CustomerDetail extends Customer {
   lead: { id: string; source: LeadSource; status: LeadStatus } | null
   deals: Array<{
-    id: string; status: DealStatus; dealValue: string; pipelineStage: PipelineStage
+    id: string; status: DealStatus; netSaleValue: string; pipelineStage: PipelineStage
     unit: { id: string; unitNumber: string; project: { name: string } }
   }>
 }
@@ -151,7 +151,7 @@ export interface Deal {
   customerId: string
   unitId: string
   assignedAgentId: string | null
-  dealValue: string
+  netSaleValue: string
   status: DealStatus
   pipelineStage: PipelineStage
   createdAt: string

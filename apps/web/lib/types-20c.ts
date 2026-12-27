@@ -71,7 +71,7 @@ export interface Commission {
   paidAt: string | null
   notes: string | null
   createdAt: string
-  deal: { id: string; dealNumber: string; dealValue: string; customer: { fullName: string } }
+  deal: { id: string; dealNumber: string; netSaleValue: string; customer: { fullName: string } }
   agent: { id: string; profile: { firstName: string | null; lastName: string | null; avatarUrl: string | null } | null }
   manager?: { id: string; profile: { firstName: string | null; lastName: string | null } | null } | null
 }
@@ -83,7 +83,7 @@ export interface DealDetail {
   customerId: string
   unitId: string
   agentId: string | null
-  dealValue: string
+  netSaleValue: string
   status: DealStatus
   pipelineStage: PipelineStage
   signedAt: string | null

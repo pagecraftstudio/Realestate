@@ -71,7 +71,7 @@ function customerSelect() {
         profile: { select: { firstName: true, lastName: true } },
       },
     },
-    lead: { select: { id: true, source: true, temperature: true } },
+    lead: { select: { id: true, source: true, temperature: true, status: true } },
   } satisfies Prisma.CustomerSelect
 }
 
@@ -226,7 +226,7 @@ export async function getCustomer(actor: AuthUser, customerId: string) {
           netSaleValue: true,
           status: true,
           pipelineStage: true,
-          unit: { select: { id: true, unitNumber: true } },
+          unit: { select: { id: true, unitNumber: true, project: { select: { name: true } } } },
         },
         orderBy: { createdAt: 'desc' },
         take: 5,

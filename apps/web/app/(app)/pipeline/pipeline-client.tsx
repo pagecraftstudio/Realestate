@@ -13,7 +13,7 @@ export function PipelineClient() {
   const { data, isLoading, isError, refetch } = usePipeline()
   const deals = data?.data ?? []
 
-  const totalValue = deals.reduce((sum, d) => sum + Number(d.dealValue), 0)
+  const totalValue = deals.reduce((sum, d) => sum + Number(d.netSaleValue), 0)
 
   return (
     <div className="space-y-5">

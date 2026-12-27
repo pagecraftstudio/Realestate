@@ -19,6 +19,7 @@ import {
   assignLead,
   addActivity,
   getTimeline,
+  getLeadStats,
   recalculateScore,
   convertToCustomer,
   saveUnit,
@@ -52,6 +53,10 @@ export async function leadsRoutes(fastify: FastifyInstance): Promise<void> {
     const query = ListLeadsQuerySchema.parse(request.query)
     return reply.send(await listLeads(auth(request), query))
   })
+
+  fastify.get('/stats', { preHandler: preRead }, async (request, reply) =>
+    reply.send(await getLeadStats(auth(request))),
+  )
 
   // ─── POST /leads ──────────────────────────────────────────────────────────
   fastify.post('/', { preHandler: preCreate }, async (request, reply) => {

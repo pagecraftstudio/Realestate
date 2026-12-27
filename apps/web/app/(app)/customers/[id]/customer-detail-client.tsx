@@ -159,7 +159,7 @@ export function CustomerDetailClient({ id }: { id: string }) {
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                       <span className="text-sm font-medium text-foreground tabular-nums">
-                        {formatAmount(d.dealValue)}
+                        {formatAmount(d.netSaleValue)}
                       </span>
                       <StatusBadge value={d.status} />
                     </div>

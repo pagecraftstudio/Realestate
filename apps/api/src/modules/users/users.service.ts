@@ -95,7 +95,7 @@ export async function listUsers(actor: AuthUser, query: ListUsersQuery) {
   const [users, total] = await Promise.all([
     prisma.user.findMany({
       where,
-      select: userSelect(),
+      select: { ...userSelect(), _count: { select: { assignedLeads: true } } },
       orderBy: { createdAt: 'desc' },
       skip,
       take: limit,
@@ -104,7 +104,7 @@ export async function listUsers(actor: AuthUser, query: ListUsersQuery) {
   ])
 
   return {
-    data: users,
+    data: users.map((u) => ({ ...u, team: u.teamMemberships[0]?.team ?? null })),
     meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
   }
 }

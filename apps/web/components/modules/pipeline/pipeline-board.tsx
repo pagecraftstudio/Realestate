@@ -64,7 +64,7 @@ export function PipelineBoard({ deals }: Props) {
   const stageTotals = new Map(
     PIPELINE_STAGES.map((stage) => [
       stage,
-      (byStage.get(stage) ?? []).reduce((sum, d) => sum + Number(d.dealValue), 0),
+      (byStage.get(stage) ?? []).reduce((sum, d) => sum + Number(d.netSaleValue), 0),
     ]),
   )
 
@@ -190,7 +190,7 @@ export function PipelineBoard({ deals }: Props) {
                     </p>
                     <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-border/60 pt-2">
                       <span className="text-xs font-semibold text-foreground tabular-nums">
-                        {formatAmount(deal.dealValue)}
+                        {formatAmount(deal.netSaleValue)}
                       </span>
                       {deal.agent?.profile && (
                         <span className="truncate text-[10px] text-muted-foreground">

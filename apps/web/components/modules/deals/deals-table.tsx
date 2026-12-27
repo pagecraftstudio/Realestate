@@ -137,7 +137,7 @@ export function DealsTable({ initialFilter = {} }: DealsTableProps) {
                     <span className="text-muted-foreground/80 text-xs ms-1">· {deal.unit.project.name}</span>
                   </td>
                   <td className="px-4 py-3 font-semibold text-foreground tabular-nums">
-                    {formatAmount(deal.dealValue)}
+                    {formatAmount(deal.netSaleValue)}
                   </td>
                   <td className="px-4 py-3">
                     <span className={cn(badgeStyles({ tone: 'neutral' }), getPipelineStageBadgeClass(deal.pipelineStage))}>

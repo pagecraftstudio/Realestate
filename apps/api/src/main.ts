@@ -5,6 +5,7 @@ import fastifyHelmet from '@fastify/helmet'
 import { getRatelimiter } from './lib/upstash.js'
 import { registerRateLimitHook } from './lib/rate-limit.js'
 import { expireReservations } from './modules/reservations/reservations.service.js'
+import { listEnvelope } from './utils/list-envelope.js'
 import { authRoutes } from './modules/auth/auth.routes.js'
 import { usersRoutes } from './modules/users/users.routes.js'
 import { teamsRoutes } from './modules/teams/teams.routes.js'
@@ -29,6 +30,7 @@ import { auditLogsRoutes } from './modules/audit-logs/audit-logs.routes.js'
 import { campaignsRoutes } from './modules/campaigns/campaigns.routes.js'
 import { contractsRoutes } from './modules/contracts/contracts.routes.js'
 import { propertyMatchingRoutes } from './modules/property-matching/property-matching.routes.js'
+import { settingsRoutes } from './modules/settings/settings.routes.js'
 import { errorHandler } from './utils/errors.js'
 import fastifyMultipart from '@fastify/multipart'
 import fastifyRawBody from 'fastify-raw-body'
@@ -111,6 +113,7 @@ export async function buildApp() {
 
   // ─── Global error handler ───────────────────────────────────────────────
   fastify.setErrorHandler(errorHandler)
+  fastify.addHook('preSerialization', async (_request, _reply, payload) => listEnvelope(payload))
 
   // ─── Health check ───────────────────────────────────────────────────────
   fastify.get('/health', async (_request, reply) => {
@@ -195,6 +198,7 @@ export async function buildApp() {
       await api.register(contractsRoutes, { prefix: '/contracts' })
       // Phase 20 — Property Matching
       await api.register(propertyMatchingRoutes, { prefix: '/property-matching' })
+      await api.register(settingsRoutes, { prefix: '/settings' })
       // Future phases register here:
     },
     { prefix: '/api/v1' },

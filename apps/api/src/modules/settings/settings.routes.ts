@@ -1,0 +1,67 @@
+import type { FastifyInstance } from 'fastify'
+import { z } from 'zod'
+import { authenticate } from '../../middleware/authenticate.js'
+import { requirePermission } from '../../middleware/rbac.js'
+import { prisma } from '../../lib/prisma.js'
+import { writeAudit } from '../../lib/audit.js'
+
+const OrgSchema = z.object({
+  name: z.string().trim().min(1).max(120).optional(),
+  settings: z.object({
+    currency: z.string().regex(/^[A-Z]{3}$/),
+    timezone: z.string().max(64),
+    notificationEmail: z.boolean(),
+    notificationWhatsApp: z.boolean(),
+  }).partial().optional(),
+})
+const RuleSchema = z.object({ signal: z.string().trim().min(1).max(120), points: z.number().int().min(-100).max(100) })
+
+const orgSelect = { id: true, name: true, slug: true, plan: true, status: true, currency: true, timezone: true, settings: true } as const
+const ruleSelect = { id: true, signal: true, points: true } as const
+
+export async function settingsRoutes(fastify: FastifyInstance): Promise<void> {
+  const preHandler = [authenticate, requirePermission('settings', 'manage')]
+
+  const getOrg = async (id: string) => {
+    const { currency, timezone, settings, ...org } = await prisma.organization.findUniqueOrThrow({ where: { id }, select: orgSelect })
+    return { ...org, settings: { ...(settings as object), currency, timezone } }
+  }
+
+  fastify.get('/org', { preHandler }, async (request) => getOrg(request.authUser!.organizationId))
+
+  fastify.patch('/org', { preHandler }, async (request) => {
+    const actor = request.authUser!
+    const { name, settings } = OrgSchema.parse(request.body)
+    const { currency, timezone, ...rest } = settings ?? {}
+    const current = await prisma.organization.findUniqueOrThrow({ where: { id: actor.organizationId }, select: { settings: true } })
+    await prisma.organization.update({
+      where: { id: actor.organizationId },
+      data: { name, currency, timezone, settings: { ...(current.settings as object), ...rest } },
+    })
+    await writeAudit(prisma, actor, 'UPDATE', 'organization', actor.organizationId)
+    return getOrg(actor.organizationId)
+  })
+
+  fastify.get('/lead-scoring-rules', { preHandler }, async (request) =>
+    prisma.leadScoringRule.findMany({
+      where: { organizationId: request.authUser!.organizationId },
+      select: ruleSelect,
+      orderBy: { createdAt: 'asc' },
+    }),
+  )
+
+  fastify.post('/lead-scoring-rules', { preHandler }, async (request, reply) => {
+    const data = RuleSchema.parse(request.body)
+    return reply.status(201).send(
+      await prisma.leadScoringRule.create({ data: { ...data, organizationId: request.authUser!.organizationId }, select: ruleSelect }),
+    )
+  })
+
+  fastify.patch<{ Params: { id: string } }>('/lead-scoring-rules/:id', { preHandler }, async (request, reply) => {
+    const data = RuleSchema.partial().parse(request.body)
+    const where = { id: request.params.id, organizationId: request.authUser!.organizationId }
+    const { count } = await prisma.leadScoringRule.updateMany({ where, data })
+    if (!count) return reply.status(404).send({ message: 'Rule not found' })
+    return prisma.leadScoringRule.findFirst({ where, select: ruleSelect })
+  })
+}

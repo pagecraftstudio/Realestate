@@ -82,6 +82,7 @@ function commissionSelect() {
     deal: {
       select: {
         id: true, dealNumber: true, netSaleValue: true, status: true,
+        customer: { select: { fullName: true } },
         unit: { select: { id: true, unitNumber: true } },
       },
     },

@@ -55,7 +55,7 @@ export function RecordPaymentDialog({
         value: d.id,
         label: `${d.customer?.fullName ?? d.id.slice(0, 8)} — ${d.unit?.unitNumber ?? ''}`.trim(),
         subtitle: d.unit?.project?.name,
-        meta: formatAmount(d.dealValue),
+        meta: formatAmount(d.netSaleValue),
       })),
     [dealsQuery.data, formatAmount],
   )

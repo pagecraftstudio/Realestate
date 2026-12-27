@@ -241,8 +241,19 @@ export async function getLead(actor: AuthUser, leadId: string) {
     },
     select: {
       ...leadSelect(),
+      customer: { select: { id: true, fullName: true, phone: true, email: true } },
       duplicateOfId: true,
       duplicates: { select: { id: true, fullName: true, phone: true } },
+      activities: {
+        select: {
+          id: true,
+          type: true,
+          payload: true,
+          createdAt: true,
+          actor: { select: { id: true, role: true, profile: { select: { firstName: true, lastName: true } } } },
+        },
+        orderBy: { createdAt: 'desc' },
+      },
       savedUnits: {
         select: {
           id: true,
@@ -252,6 +263,8 @@ export async function getLead(actor: AuthUser, leadId: string) {
               unitNumber: true,
               status: true,
               price: true,
+              unitType: true,
+              area: true,
               project: { select: { id: true, name: true } },
             },
           },
@@ -263,7 +276,7 @@ export async function getLead(actor: AuthUser, leadId: string) {
           scheduledAt: true,
           status: true,
           outcome: true,
-          unit: { select: { id: true, unitNumber: true } },
+          unit: { select: { id: true, unitNumber: true, project: { select: { name: true } } } },
         },
         orderBy: { scheduledAt: 'desc' },
         take: 10,
@@ -274,7 +287,8 @@ export async function getLead(actor: AuthUser, leadId: string) {
           offeredPrice: true,
           status: true,
           expiresAt: true,
-          unit: { select: { id: true, unitNumber: true } },
+          createdAt: true,
+          unit: { select: { id: true, unitNumber: true, project: { select: { name: true } } } },
         },
         orderBy: { createdAt: 'desc' },
         take: 10,
@@ -434,6 +448,22 @@ export async function assignLead(actor: AuthUser, leadId: string, data: AssignLe
   })
 
   return updated
+}
+
+export async function getLeadStats(actor: AuthUser) {
+  const where = { organizationId: actor.organizationId, isArchived: false, ...agentWhere(actor) }
+  const [total, overdue, statuses, sources] = await Promise.all([
+    prisma.lead.count({ where }),
+    prisma.lead.count({ where: { ...where, nextFollowupAt: { lt: new Date() }, status: { notIn: ['WON', 'LOST'] } } }),
+    prisma.lead.groupBy({ by: ['status'], where, _count: { id: true } }),
+    prisma.lead.groupBy({ by: ['source'], where, _count: { id: true } }),
+  ])
+  return {
+    total,
+    overdue,
+    byStatus: Object.fromEntries(statuses.map((g) => [g.status, g._count.id])),
+    bySource: Object.fromEntries(sources.map((g) => [g.source, g._count.id])),
+  }
 }
 
 // ─── Activity timeline ────────────────────────────────────────────────────────

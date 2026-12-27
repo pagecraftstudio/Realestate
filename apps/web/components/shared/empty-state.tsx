@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { createElement, isValidElement } from 'react'
 import { cn } from '@/lib/utils'
 import type { LucideIcon } from 'lucide-react'
 
@@ -11,12 +11,10 @@ interface Props {
 }
 
 export function EmptyState({ icon, title, description, action, className }: Props) {
-  // Support both LucideIcon components and pre-rendered ReactNode
-  const iconNode = icon
-    ? typeof icon === 'function'
-      ? (() => { const Icon = icon as LucideIcon; return <Icon className="h-6 w-6 text-muted-foreground" /> })()
-      : icon
-    : null
+  // Lucide icons are forwardRef objects, not functions, so test for an element instead.
+  const iconNode = !icon || isValidElement(icon)
+    ? icon
+    : createElement(icon as LucideIcon, { className: 'h-6 w-6 text-muted-foreground' })
 
   return (
     <div

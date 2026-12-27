@@ -74,7 +74,7 @@ export function DealDetailPanel({ dealId }: Props) {
   if (!deal) return null
 
   const totalPaid = deal.payments.reduce((s, p) => s + Number(p.amount), 0)
-  const totalDue = Number(deal.dealValue)
+  const totalDue = Number(deal.netSaleValue)
   const paidPct = totalDue > 0 ? Math.min(100, Math.round((totalPaid / totalDue) * 100)) : 0
 
   const unitTypeLabel = KNOWN_UNIT_TYPES.has(deal.unit.unitType)
@@ -94,7 +94,7 @@ export function DealDetailPanel({ dealId }: Props) {
           <div className="text-end tabular-nums">
             <p className="text-xs uppercase tracking-wider text-muted-foreground">{t('value')}</p>
             <p className="text-2xl font-semibold text-foreground">
-              {formatAmount(deal.dealValue)}
+              {formatAmount(deal.netSaleValue)}
             </p>
           </div>
         </div>

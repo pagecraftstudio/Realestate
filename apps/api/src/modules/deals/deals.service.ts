@@ -239,10 +239,29 @@ export async function getDeal(actor: AuthUser, id: string) {
   const scope = agentScope(actor)
   const deal = await prisma.deal.findFirst({
     where: { id, organizationId: actor.organizationId, ...scope },
-    select: dealSelect(),
+    select: {
+      ...dealSelect(),
+      paymentPlan: { include: { installments: { orderBy: { dueDate: 'asc' } } } },
+      payments: { orderBy: { paidAt: 'desc' } },
+      commissions: { orderBy: { createdAt: 'desc' }, take: 1 },
+    },
   })
   if (!deal) throw new NotFoundError('Deal not found')
-  return deal
+
+  const { commissions, paymentPlan, ...rest } = deal
+  const { installments = [], ...plan } = paymentPlan ?? {}
+  return {
+    ...rest,
+    paymentPlan: paymentPlan && {
+      ...plan,
+      downPaymentPct: Number(paymentPlan.totalAmount) > 0
+        ? (Number(paymentPlan.downPayment) / Number(paymentPlan.totalAmount)) * 100
+        : 0,
+      frequency: ({ 1: 'MONTHLY', 3: 'QUARTERLY', 6: 'SEMI_ANNUAL', 12: 'ANNUAL' } as Record<number, string>)[paymentPlan.frequencyMonths] ?? 'CUSTOM',
+    },
+    installments: installments.map((i, n) => ({ ...i, installmentNumber: n + 1 })),
+    commission: commissions[0] ?? null,
+  }
 }
 
 export async function updateDeal(actor: AuthUser, id: string, input: UpdateDealInput) {
