@@ -239,9 +239,9 @@ describe('updatePipelineStage', () => {
 
 describe('getDeal', () => {
   it('returns deal for manager', async () => {
-    vi.mocked(prisma.deal.findFirst).mockResolvedValue(baseDeal as any)
+    vi.mocked(prisma.deal.findFirst).mockResolvedValue({ ...baseDeal, paymentPlan: null, commissions: [] } as any)
     const result = await getDeal(managerActor as any, DEAL_ID)
-    expect(result).toEqual(baseDeal)
+    expect(result).toEqual({ ...baseDeal, paymentPlan: null, installments: [], commission: null })
   })
 
   it('throws NotFoundError when missing', async () => {

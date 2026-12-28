@@ -1,11 +1,12 @@
-name: API Tests
+name: Checks
 
 on:
   pull_request:
     branches:
       - main
     paths:
-      - "apps/api/**"
+      - "apps/**"
+      - "packages/**"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
       - "package.json"
@@ -16,7 +17,8 @@ on:
       - main
       - "experiments/vercel-dist-js-entrypoints"
     paths:
-      - "apps/api/**"
+      - "apps/**"
+      - "packages/**"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
       - "package.json"
@@ -63,3 +65,23 @@ jobs:
       - run: pnpm --filter api test
       - run: apps/api/test/setup-db.sh
       - run: pnpm --filter api test:integration
+
+  web:
+    name: Web type check and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter web exec tsc --noEmit
+      - run: pnpm build:web
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
