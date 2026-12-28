@@ -93,7 +93,8 @@
       "operations": "Operations",
       "marketing": "Marketing",
       "admin": "Administration"
-    }
+    },
+    "importData": "Import data"
   },
   "shell": {
     "brandName": "ABLAJ",
@@ -2471,5 +2472,57 @@
       "validationError": "Please fill in all required fields with valid information."
     },
     "portalNotice": "Buyer portal preview — data shown here is stored locally in your browser until live customer APIs (17.2 & 17.3) are connected."
+  },
+  "importData": {
+    "title": "Import from Excel",
+    "subtitle": "Bring in projects, units and clients from one file.",
+    "template": "Download template",
+    "howTo": "Fill the template, then check the file. Nothing is saved until you press Import. Records you already have are skipped, not changed.",
+    "choose": "Excel file (.xlsx, up to 2 MB)",
+    "check": "Check file",
+    "import": "Import",
+    "done": "Import complete",
+    "ready": "The file is ready to import",
+    "nothingNew": "Everything in this file is already saved",
+    "hasErrors": "{count, plural, one {# problem to fix} other {# problems to fix}}",
+    "nothingSaved": "Nothing was saved. Fix these rows and check the file again.",
+    "skipped": "{count, plural, one {# row will be skipped} other {# rows will be skipped}}",
+    "where": "{sheet}, row {row}:",
+    "more": "and {count} more",
+    "totalValue": "Total unit prices",
+    "sheets": {
+      "projects": "Projects",
+      "units": "Units",
+      "clients": "Clients"
+    },
+    "counts": {
+      "projects": "New projects",
+      "buildings": "New buildings",
+      "units": "New units",
+      "clients": "New clients"
+    },
+    "codes": {
+      "nameRequired": "Name is missing",
+      "projectRequired": "Project is missing",
+      "unknownProject": "No project has this name",
+      "unitNumberRequired": "Unit number is missing",
+      "badPrice": "Price must be a number above zero",
+      "badNumber": "This number is not valid",
+      "floorNeedsBuilding": "A floor needs a building",
+      "unknownType": "Unknown unit type",
+      "unknownStatus": "Status must be Available, Sold or Unavailable",
+      "contactRequired": "Add a phone or an email",
+      "badPhone": "This phone number is too short",
+      "badEmail": "This email is not valid",
+      "exists": "Already saved or repeated"
+    },
+    "failures": {
+      "invalidFile": "This is not a readable .xlsx file",
+      "tooLarge": "The file is larger than 2 MB",
+      "tooManyRows": "A sheet has more than 5,000 rows",
+      "noSheets": "The file has no Projects, Units or Clients sheet",
+      "empty": "The file has no rows",
+      "generic": "Something went wrong. Please try again."
+    }
   }
 }

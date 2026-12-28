@@ -24,6 +24,7 @@ export default function robots(): MetadataRoute.Robots {
           '/projects',
           '/buildings',
           '/units',
+          '/import',
           '/property-matching',
           '/payments',
           '/installments',

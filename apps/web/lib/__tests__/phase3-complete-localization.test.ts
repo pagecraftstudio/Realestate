@@ -47,11 +47,11 @@ function extractPlaceholders(text: string): string[] {
 }
 
 describe('Phase 3 complete dictionary parity & remaining module enum coverage', () => {
-  it('has identical top-level namespace set across en.json and ar.json (40 namespaces)', () => {
+  it('has identical top-level namespace set across en.json and ar.json (41 namespaces)', () => {
     const enNs = Object.keys(enMessages).sort()
     const arNs = Object.keys(arMessages).sort()
     expect(enNs).toEqual(arNs)
-    expect(enNs).toHaveLength(40)
+    expect(enNs).toHaveLength(41)
   })
 
   it.each([

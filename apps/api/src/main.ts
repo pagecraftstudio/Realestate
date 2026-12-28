@@ -31,6 +31,7 @@ import { campaignsRoutes } from './modules/campaigns/campaigns.routes.js'
 import { contractsRoutes } from './modules/contracts/contracts.routes.js'
 import { propertyMatchingRoutes } from './modules/property-matching/property-matching.routes.js'
 import { settingsRoutes } from './modules/settings/settings.routes.js'
+import { importRoutes } from './modules/import/import.routes.js'
 import { errorHandler } from './utils/errors.js'
 import fastifyMultipart from '@fastify/multipart'
 import fastifyRawBody from 'fastify-raw-body'
@@ -199,6 +200,7 @@ export async function buildApp() {
       // Phase 20 — Property Matching
       await api.register(propertyMatchingRoutes, { prefix: '/property-matching' })
       await api.register(settingsRoutes, { prefix: '/settings' })
+      await api.register(importRoutes, { prefix: '/import' })
       // Future phases register here:
     },
     { prefix: '/api/v1' },

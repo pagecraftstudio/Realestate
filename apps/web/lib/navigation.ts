@@ -24,6 +24,7 @@ import {
   UsersRound,
   Settings,
   Share2,
+  Upload,
 } from 'lucide-react'
 import { can, canAny, type PermissionRequirement } from './rbac'
 
@@ -148,6 +149,13 @@ export const NAV_GROUPS: NavGroupConfig[] = [
         permission: { resource: 'units', action: 'read' },
       },
       {
+        id: 'import',
+        labelKey: 'importData',
+        href: '/import',
+        icon: Upload,
+        permission: { resource: 'units', action: 'create' },
+      },
+      {
         id: 'property-matching',
         labelKey: 'propertyMatching',
         href: '/property-matching',
@@ -265,6 +273,7 @@ export const NAV_GROUPS: NavGroupConfig[] = [
 ]
 
 export const ROUTE_LABEL_KEYS: Record<string, string> = {
+  import: 'importData',
   dashboard: 'dashboard',
   analytics: 'analytics',
   leads: 'leads',
