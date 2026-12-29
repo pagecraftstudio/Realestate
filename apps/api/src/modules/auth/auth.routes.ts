@@ -12,6 +12,7 @@
  * These routes exist for API/mobile consumers and server-side flows.
  */
 
+import { defaultPermissions } from '../../lib/rbac.js'
 import type { FastifyInstance } from 'fastify'
 import { authenticate } from '../../middleware/authenticate.js'
 import {
@@ -82,7 +83,7 @@ export async function authRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.get('/me', { preHandler: [authenticate] }, async (request, reply) => {
     const actor = (request as typeof request & { authUser: AuthUser }).authUser
     try {
-      return getMe(actor.userId)
+      return { ...(await getMe(actor.userId)), permissions: actor.permissions ?? defaultPermissions(actor.role) }
     } catch (err) {
       if (err instanceof NotFoundError) return reply.status(404).send({ error: err.message })
       throw err

@@ -35,7 +35,7 @@ function SidebarNav({ collapsed, onNavigate }: NavContentProps) {
   const tShell = useTranslations('shell')
   const user = useAuthStore((s) => s.user) as AuthUserWithOrg | null
 
-  const groups = getVisibleNavGroups(user?.role)
+  const groups = getVisibleNavGroups(user?.role, user?.permissions)
   const tooltipSide = locale === 'ar' ? 'left' : 'right'
 
   return (

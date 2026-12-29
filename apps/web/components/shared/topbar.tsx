@@ -70,7 +70,7 @@ export function Topbar() {
       })()
     : ''
 
-  const canAccessSettings = can(user?.role, 'settings', 'read')
+  const canAccessSettings = can(user?.role, 'settings', 'read', user?.permissions)
 
   async function handleLogout() {
     await logout()

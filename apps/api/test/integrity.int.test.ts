@@ -22,6 +22,9 @@ import * as deals from '../src/modules/deals/deals.service.js'
 import * as payments from '../src/modules/payment-plans/payment-plans.service.js'
 import * as units from '../src/modules/units/units.service.js'
 import * as users from '../src/modules/users/users.service.js'
+import * as perms from '../src/modules/settings/permissions.service.js'
+import { permissionsFor } from '../src/lib/permissions.js'
+import { can } from '../src/lib/rbac.js'
 import { collectionsSummary } from '../src/modules/payment-plans/collections.service.js'
 import * as cheques from '../src/modules/payment-plans/cheques.service.js'
 import { acceptInvite } from '../src/modules/auth/auth.service.js'
@@ -255,6 +258,45 @@ describe('one payment over several installments', () => {
     await pay(a, deal!.id, 500, { spread: true })
     expect((await rows()).every((i) => i.status === 'PAID')).toBe(true)
     expect((await prisma.deal.findUniqueOrThrow({ where: { id: deal!.id } })).status).toBe('COMPLETED')
+  })
+})
+
+describe('company role permissions', () => {
+  it('lets the owner decide, and nobody reach above themselves', async () => {
+    const org = await makeOrg('perms')
+    const person = async (role: 'SALES_MANAGER' | 'SALES_AGENT' | 'COMPANY_ADMIN') => {
+      const u = await prisma.user.create({ data: { organizationId: org.org.id, email: `${role}-${run}@perms.test`, role, status: 'ACTIVE' } })
+      return { ...org.actor, id: u.id, userId: u.id, role }
+    }
+    const [manager, agent, owner2] = [await person('SALES_MANAGER'), await person('SALES_AGENT'), await person('COMPANY_ADMIN')]
+    const settings = async () => (await prisma.organization.findUniqueOrThrow({ where: { id: org.org.id } })).settings
+    const signedIn = async <T extends { role: typeof manager.role }>(a: T) => ({ ...a, permissions: permissionsFor(a.role, await settings()) })
+
+    expect(can(await signedIn(agent), 'payments', 'manage')).toBe(false)
+    await perms.setRolePermissions(org.actor, 'SALES_AGENT', ['leads.read', 'collections.manage'])
+    expect(can(await signedIn(agent), 'payments', 'manage')).toBe(true)
+    expect(can(await signedIn(agent), 'leads', 'create')).toBe(false)
+    await expect(perms.setRolePermissions(org.actor, 'COMPANY_ADMIN', [])).rejects.toThrow('owner')
+
+    await perms.setRolePermissions(org.actor, 'SALES_MANAGER', ['leads.read', 'users.manage', 'permissions.manage'])
+    const boss = await signedIn(manager)
+    await expect(perms.setRolePermissions(boss, 'SALES_MANAGER', ['settings.manage'])).rejects.toThrow('own role')
+    await expect(perms.setRolePermissions(boss, 'VIEWER', ['settings.manage'])).rejects.toThrow('do not have')
+    await perms.setRolePermissions(boss, 'VIEWER', ['leads.read'])
+
+    // User management must not be a way up.
+    await expect(users.updateUser(boss, owner2.userId, { status: 'INACTIVE' })).rejects.toThrow('COMPANY_ADMIN')
+    await expect(users.adminResetPassword(boss, owner2.userId, 'password-123')).rejects.toThrow('more access')
+    await expect(users.setUserStatus(boss, owner2.userId, 'INACTIVE')).rejects.toThrow('more access')
+    await expect(users.updateUser(boss, agent.userId, { role: 'COMPANY_ADMIN' })).rejects.toThrow('more access')
+    await expect(users.updateUser(boss, manager.userId, { role: 'VIEWER' })).rejects.toThrow('own role')
+    await expect(users.inviteUser(boss, { email: `x-${run}@perms.test`, role: 'ACCOUNTANT', firstName: 'a', lastName: 'b' })).rejects.toThrow('more access')
+
+    // Back to defaults, and another company never notices.
+    await perms.setRolePermissions(org.actor, 'SALES_AGENT', null)
+    expect(can(await signedIn(agent), 'leads', 'create')).toBe(true)
+    const other = await makeOrg('perms2')
+    expect((await perms.getPermissions(other.actor)).roles.every((r) => !r.custom)).toBe(true)
   })
 })
 

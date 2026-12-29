@@ -43,6 +43,7 @@ export type Resource =
   | 'campaigns'
   | 'contracts'
   | 'settings'
+  | 'permissions'
 
 export type Action = 'create' | 'read' | 'update' | 'delete' | 'manage'
 
@@ -51,7 +52,7 @@ export interface PermissionRequirement {
   action:   Action
 }
 
-type PermissionMap = Partial<Record<Resource, Action[]>>
+export type PermissionMap = Partial<Record<Resource, Action[]>>
 
 const PERMISSIONS: Record<UserRole, PermissionMap> = {
   SUPER_ADMIN: {
@@ -88,6 +89,7 @@ const PERMISSIONS: Record<UserRole, PermissionMap> = {
     campaigns: ['manage'],
     contracts: ['manage'],
     settings: ['manage'],
+    permissions: ['manage'],
   },
 
   SALES_MANAGER: {
@@ -172,13 +174,15 @@ function hasAction(allowed: Action[], requested: Action): boolean {
   return allowed.includes(requested)
 }
 
+/** `permissions` is what the company actually gave this user (from /auth/me); without it, the defaults apply. */
 export function can(
-  role:     string | null | undefined,
-  resource: Resource,
-  action:   Action,
+  role:         string | null | undefined,
+  resource:     Resource,
+  action:       Action,
+  permissions?: PermissionMap,
 ): boolean {
   if (!isKnownRole(role)) return false
-  const resourcePerms = PERMISSIONS[role][resource]
+  const resourcePerms = (permissions ?? PERMISSIONS[role])[resource]
   if (!resourcePerms) return false
   return hasAction(resourcePerms, action)
 }
@@ -186,7 +190,8 @@ export function can(
 export function canAny(
   role:         string | null | undefined,
   requirements: PermissionRequirement[],
+  permissions?: PermissionMap,
 ): boolean {
   if (requirements.length === 0) return true
-  return requirements.some((req) => can(role, req.resource, req.action))
+  return requirements.some((req) => can(role, req.resource, req.action, permissions))
 }

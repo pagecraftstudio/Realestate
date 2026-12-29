@@ -95,7 +95,8 @@
       "admin": "Administration"
     },
     "importData": "Import data",
-    "cheques": "Cheques"
+    "cheques": "Cheques",
+    "permissions": "Permissions"
   },
   "shell": {
     "brandName": "ABLAJ",
@@ -2622,6 +2623,48 @@
       "dealCancelled": "This deal is cancelled.",
       "cannotClear": "This cheque is more than what is still owed on the installment or deal.",
       "wrongStatus": "This cheque has already changed. Refresh and try again."
+    }
+  },
+  "permissions": {
+    "title": "Roles and permissions",
+    "subtitle": "Choose what each role in your company can do. The owner always has full access.",
+    "role": "Role",
+    "save": "Save changes",
+    "saved": "Saved. People with this role get the change on their next page load.",
+    "reset": "Back to defaults",
+    "custom": "Changed from default",
+    "default": "Default",
+    "ownRole": "This is your own role. Only the owner can change it.",
+    "notYours": "You can only give rights that you have yourself.",
+    "saveFailed": "Could not save the changes.",
+    "modules": {
+      "leads": "Leads",
+      "customers": "Customers",
+      "viewings": "Viewings",
+      "offers": "Offers",
+      "reservations": "Reservations",
+      "deals": "Deals",
+      "contracts": "Contracts",
+      "inventory": "Projects and units",
+      "tasks": "Tasks",
+      "documents": "Documents",
+      "communications": "Communication",
+      "campaigns": "Marketing campaigns",
+      "collections": "Payments, installments and cheques",
+      "commissions": "Commissions",
+      "analytics": "Analytics",
+      "audit-logs": "Activity log",
+      "users": "Team members",
+      "teams": "Teams",
+      "settings": "Company settings",
+      "permissions": "Roles and permissions"
+    },
+    "actions": {
+      "read": "View",
+      "create": "Add",
+      "update": "Edit",
+      "delete": "Delete",
+      "manage": "Manage"
     }
   }
 }

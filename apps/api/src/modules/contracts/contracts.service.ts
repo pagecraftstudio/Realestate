@@ -1,4 +1,5 @@
 import { prisma } from '../../lib/prisma.js'
+import { can } from '../../lib/rbac.js'
 import type { AuthUser } from '../../types/auth.js'
 import { ContractStatus, UserRole, Prisma } from '@prisma/client'
 import type {
@@ -26,10 +27,6 @@ export class ConflictError extends Error {
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
-
-const ADMIN_ROLES: UserRole[] = [
-  UserRole.SUPER_ADMIN, UserRole.COMPANY_ADMIN, UserRole.SALES_MANAGER,
-]
 
 function agentScope(actor: AuthUser) {
   return actor.role === UserRole.SALES_AGENT ? { agentId: actor.id } : {}
@@ -225,7 +222,7 @@ export async function updateContractStatus(
   if (!contract) throw new NotFoundError('Contract not found')
 
   // Only admin roles can change status
-  if (!ADMIN_ROLES.includes(actor.role as UserRole)) {
+  if (!can(actor, 'contracts', 'update')) {
     throw new ForbiddenError('Only managers or admins can change contract status')
   }
 
@@ -244,7 +241,7 @@ export async function updateContractStatus(
 }
 
 export async function deleteContract(actor: AuthUser, id: string) {
-  if (!ADMIN_ROLES.includes(actor.role as UserRole)) {
+  if (!can(actor, 'contracts', 'delete')) {
     throw new ForbiddenError('Only admins can delete contracts')
   }
 

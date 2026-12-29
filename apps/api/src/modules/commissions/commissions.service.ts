@@ -1,4 +1,5 @@
 import { prisma } from '../../lib/prisma.js'
+import { can } from '../../lib/rbac.js'
 import { CommissionStatus, DealStatus, UserRole, Prisma } from '@prisma/client'
 import type { AuthUser } from '../../types/auth.js'
 import type {
@@ -30,16 +31,14 @@ export class ConflictError extends Error {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-const ADMIN_ROLES: UserRole[] = [UserRole.SUPER_ADMIN, UserRole.COMPANY_ADMIN, UserRole.SALES_MANAGER]
-
 function assertAdmin(actor: AuthUser) {
-  if (!ADMIN_ROLES.includes(actor.role as UserRole) && actor.role !== UserRole.ACCOUNTANT) {
+  if (!can(actor, 'commissions', 'manage')) {
     throw new ForbiddenError('Insufficient permissions')
   }
 }
 
 function assertApproverOrAdmin(actor: AuthUser) {
-  if (!ADMIN_ROLES.includes(actor.role as UserRole) && actor.role !== UserRole.ACCOUNTANT) {
+  if (!can(actor, 'commissions', 'manage')) {
     throw new ForbiddenError('Only admins or accountants can change commission status')
   }
 }

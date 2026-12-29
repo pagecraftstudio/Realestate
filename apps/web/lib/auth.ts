@@ -9,12 +9,14 @@
 import { getSupabaseBrowserClient } from './supabase/client'
 import { api } from './api'
 import { isDemoSessionEnabled } from './demo-mode'
+import type { PermissionMap } from './rbac'
 
 export interface AuthUser {
   id: string
   email: string
   role: string
   organizationId: string
+  permissions?: PermissionMap
   profile?: {
     firstName: string | null
     lastName: string | null

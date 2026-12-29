@@ -1,4 +1,5 @@
 import { prisma } from '../../lib/prisma.js'
+import { can } from '../../lib/rbac.js'
 import type { AuthUser } from '../../types/auth.js'
 import { UserRole, Prisma } from '@prisma/client'
 import type {
@@ -21,13 +22,8 @@ export class ForbiddenError extends Error {
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-const MARKETING_ROLES: UserRole[] = [
-  UserRole.SUPER_ADMIN, UserRole.COMPANY_ADMIN,
-  UserRole.SALES_MANAGER, UserRole.MARKETING_MANAGER,
-]
-
-function assertMarketing(actor: AuthUser) {
-  if (!MARKETING_ROLES.includes(actor.role as UserRole)) {
+function assertMarketing(actor: AuthUser, action: 'create' | 'update' | 'delete') {
+  if (!can(actor, 'campaigns', action)) {
     throw new ForbiddenError('Insufficient permissions to manage campaigns')
   }
 }
@@ -101,7 +97,7 @@ export async function getCampaign(actor: AuthUser, id: string) {
 }
 
 export async function createCampaign(actor: AuthUser, data: CreateCampaignInput) {
-  assertMarketing(actor)
+  assertMarketing(actor, 'create')
   return prisma.campaign.create({
     data: {
       organizationId: actor.organizationId,
@@ -119,7 +115,7 @@ export async function createCampaign(actor: AuthUser, data: CreateCampaignInput)
 }
 
 export async function updateCampaign(actor: AuthUser, id: string, data: UpdateCampaignInput) {
-  assertMarketing(actor)
+  assertMarketing(actor, 'update')
   const existing = await prisma.campaign.findFirst({
     where: { id, organizationId: actor.organizationId },
     select: { id: true },
@@ -143,7 +139,7 @@ export async function updateCampaign(actor: AuthUser, id: string, data: UpdateCa
 }
 
 export async function deleteCampaign(actor: AuthUser, id: string) {
-  assertMarketing(actor)
+  assertMarketing(actor, 'delete')
   const existing = await prisma.campaign.findFirst({
     where: { id, organizationId: actor.organizationId },
     select: { id: true, _count: { select: { leads: true } } },

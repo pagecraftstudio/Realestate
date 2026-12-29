@@ -30,10 +30,11 @@ export type Resource =
   | 'campaigns'
   | 'contracts'
   | 'settings'
+  | 'permissions'
 
 export type Action = 'create' | 'read' | 'update' | 'delete' | 'manage'
 
-type PermissionMap = Partial<Record<Resource, Action[]>>
+export type PermissionMap = Partial<Record<Resource, Action[]>>
 
 const PERMISSIONS: Record<UserRole, PermissionMap> = {
   SUPER_ADMIN: {
@@ -70,6 +71,7 @@ const PERMISSIONS: Record<UserRole, PermissionMap> = {
     campaigns: ['manage'],
     contracts: ['manage'],
     settings: ['manage'],
+    permissions: ['manage'],
   },
 
   SALES_MANAGER: {
@@ -149,17 +151,20 @@ function hasAction(allowed: Action[], requested: Action): boolean {
   return allowed.includes(requested)
 }
 
-export function can(role: UserRole, resource: Resource, action: Action): boolean {
-  const perms = PERMISSIONS[role]
-  if (!perms) return false
-  const resourcePerms = perms[resource]
-  if (!resourcePerms) return false
-  return hasAction(resourcePerms, action)
+/** The built-in rights of a role, before the company's own choices. */
+export function defaultPermissions(role: UserRole): PermissionMap {
+  return PERMISSIONS[role] ?? {}
 }
 
-export function assertCan(role: UserRole, resource: Resource, action: Action): void {
-  if (!can(role, resource, action)) {
-    throw new ForbiddenError(`Role ${role} cannot ${action} ${resource}`)
+/** `permissions` is set at sign-in with the company's choices; without it the defaults apply. */
+export function can(actor: { role: UserRole; permissions?: PermissionMap }, resource: Resource, action: Action): boolean {
+  const allowed = (actor.permissions ?? defaultPermissions(actor.role))[resource]
+  return !!allowed && hasAction(allowed, action)
+}
+
+export function assertCan(actor: { role: UserRole; permissions?: PermissionMap }, resource: Resource, action: Action): void {
+  if (!can(actor, resource, action)) {
+    throw new ForbiddenError(`Role ${actor.role} cannot ${action} ${resource}`)
   }
 }
 

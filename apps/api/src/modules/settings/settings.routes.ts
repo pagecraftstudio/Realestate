@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { authenticate } from '../../middleware/authenticate.js'
 import { requirePermission } from '../../middleware/rbac.js'
 import { prisma } from '../../lib/prisma.js'
+import { lockOrgSettings } from '../../lib/org-settings.js'
 import { writeAudit } from '../../lib/audit.js'
 
 const OrgSchema = z.object({
@@ -33,10 +34,12 @@ export async function settingsRoutes(fastify: FastifyInstance): Promise<void> {
     const actor = request.authUser!
     const { name, settings } = OrgSchema.parse(request.body)
     const { currency, timezone, ...rest } = settings ?? {}
-    const current = await prisma.organization.findUniqueOrThrow({ where: { id: actor.organizationId }, select: { settings: true } })
-    await prisma.organization.update({
-      where: { id: actor.organizationId },
-      data: { name, currency, timezone, settings: { ...(current.settings as object), ...rest } },
+    await prisma.$transaction(async (tx) => {
+      const current = await lockOrgSettings(tx, actor.organizationId)
+      await tx.organization.update({
+        where: { id: actor.organizationId },
+        data: { name, currency, timezone, settings: { ...current, ...rest } },
+      })
     })
     await writeAudit(prisma, actor, 'UPDATE', 'organization', actor.organizationId)
     return getOrg(actor.organizationId)

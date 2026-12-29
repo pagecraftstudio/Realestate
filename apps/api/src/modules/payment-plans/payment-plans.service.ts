@@ -1,4 +1,5 @@
 import { prisma } from '../../lib/prisma.js'
+import { can } from '../../lib/rbac.js'
 import { DealStatus, InstallmentStatus, PaymentStatus, Prisma, UnitStatus, UserRole } from '@prisma/client'
 import type { AuthUser } from '../../types/auth.js'
 import { writeAudit } from '../../lib/audit.js'
@@ -34,20 +35,6 @@ export class ValidationError extends Error {
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-
-function isAccountant(actor: AuthUser) {
-  return actor.role === UserRole.ACCOUNTANT
-}
-
-const ADMIN_OR_MANAGER_ROLES: UserRole[] = [
-  UserRole.COMPANY_ADMIN,
-  UserRole.SALES_MANAGER,
-  UserRole.SUPER_ADMIN,
-]
-
-function isAdminOrManager(actor: AuthUser) {
-  return ADMIN_OR_MANAGER_ROLES.includes(actor.role)
-}
 
 /**
  * Generate installment schedule from payment plan params.
@@ -262,7 +249,7 @@ export async function updatePaymentPlan(
   })
   if (!plan) throw new NotFoundError('Payment plan not found')
 
-  if (!isAccountant(actor) && !isAdminOrManager(actor)) {
+  if (!can(actor, 'payment-plans', 'manage')) {
     throw new ForbiddenError('Insufficient permissions')
   }
 
@@ -328,7 +315,7 @@ export async function updateInstallment(
   })
   if (!inst) throw new NotFoundError('Installment not found')
 
-  if (!isAccountant(actor) && !isAdminOrManager(actor)) {
+  if (!can(actor, 'installments', 'manage')) {
     throw new ForbiddenError('Insufficient permissions')
   }
 
@@ -605,7 +592,7 @@ export async function getPayment(actor: AuthUser, id: string) {
 
 /** Reverse a payment. The row is kept (REFUNDED) and the reason appended to it. */
 export async function voidPayment(actor: AuthUser, id: string, reason: string) {
-  if (!isAccountant(actor) && !isAdminOrManager(actor)) {
+  if (!can(actor, 'payments', 'manage')) {
     throw new ForbiddenError('Insufficient permissions')
   }
 

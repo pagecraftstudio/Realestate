@@ -10,15 +10,16 @@ import { can, canAny, type Action, type PermissionRequirement, type Resource } f
  */
 export function useCan() {
   const role = useAuthStore((s) => s.user?.role)
+  const permissions = useAuthStore((s) => s.user?.permissions)
 
   const check = useCallback(
-    (resource: Resource, action: Action) => can(role, resource, action),
-    [role],
+    (resource: Resource, action: Action) => can(role, resource, action, permissions),
+    [role, permissions],
   )
 
   const checkAny = useCallback(
-    (requirements: PermissionRequirement[]) => canAny(role, requirements),
-    [role],
+    (requirements: PermissionRequirement[]) => canAny(role, requirements, permissions),
+    [role, permissions],
   )
 
   return {

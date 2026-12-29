@@ -1,6 +1,7 @@
 import type { FastifyRequest, FastifyReply } from 'fastify'
 import { verifySupabaseToken } from '../lib/supabase.js'
 import { prisma } from '../lib/prisma.js'
+import { permissionsFor } from '../lib/permissions.js'
 import type { AuthUser } from '../types/auth.js'
 import type { UserRole } from '@prisma/client'
 
@@ -55,7 +56,7 @@ export async function authenticate(
         status: 'ACTIVE',
         organization: { status: { notIn: ['SUSPENDED', 'CANCELLED'] } },
       },
-      select: { id: true, organizationId: true, role: true },
+      select: { id: true, organizationId: true, role: true, organization: { select: { settings: true } } },
     })
 
     if (!appUser) {
@@ -68,6 +69,7 @@ export async function authenticate(
       organizationId: appUser.organizationId,
       role:           appUser.role as UserRole,
       supabaseUid:    supabaseUser.id,
+      permissions:    permissionsFor(appUser.role as UserRole, appUser.organization?.settings),
     }
 
     prisma.user.update({

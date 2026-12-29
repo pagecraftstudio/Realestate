@@ -7,6 +7,7 @@ import type {
   UpdateMyProfileInput,
   ListUsersQuery,
 } from './users.schema.js'
+import { isOwner, rightsOf } from '../../lib/permissions.js'
 import { writeAudit } from '../../lib/audit.js'
 import { deleteAuthUser, getSupabaseAdmin } from '../../lib/supabase.js'
 import type { AuthUser } from '../../types/auth.js'
@@ -59,6 +60,21 @@ function userSelect() {
 function assertSameOrg(actor: AuthUser, targetOrgId: string): void {
   if (actor.organizationId !== targetOrgId) {
     throw new ForbiddenError('Cross-tenant access denied')
+  }
+}
+
+/**
+ * Someone who is not the owner may manage only people, and hand out only roles,
+ * that hold nothing they do not hold themselves. Otherwise user management would be a way up.
+ */
+async function assertWithinReach(actor: AuthUser, ...roles: UserRole[]): Promise<void> {
+  if (isOwner(actor.role)) return
+  const org = await prisma.organization.findUnique({ where: { id: actor.organizationId }, select: { settings: true } })
+  const mine = new Set(rightsOf(actor.role, org?.settings))
+  for (const role of roles) {
+    if (isOwner(role) || rightsOf(role, org?.settings).some((r) => !mine.has(r))) {
+      throw new ForbiddenError('You cannot manage an account with more access than yours')
+    }
   }
 }
 
@@ -124,14 +140,6 @@ export async function getUser(actor: AuthUser, userId: string) {
 // ─── Invite User ──────────────────────────────────────────────────────────────
 
 export async function inviteUser(actor: AuthUser, input: InviteUserInput) {
-  // Only COMPANY_ADMIN can invite users
-  if (
-    actor.role !== UserRole.COMPANY_ADMIN &&
-    actor.role !== UserRole.SUPER_ADMIN
-  ) {
-    throw new ForbiddenError('Only COMPANY_ADMIN can invite users')
-  }
-
   const email = input.email.toLowerCase()
 
   // One sign-in identity per email: never link an address another organization owns.
@@ -141,6 +149,8 @@ export async function inviteUser(actor: AuthUser, input: InviteUserInput) {
   })
   const resend = existing?.organizationId === actor.organizationId && existing.status === UserStatus.INVITED
   if (existing && !resend) throw new ConflictError('Email already registered')
+  const current = resend ? await prisma.user.findUnique({ where: { id: existing.id }, select: { role: true } }) : null
+  await assertWithinReach(actor, input.role as UserRole, ...(current ? [current.role] : []))
 
   if (input.teamId) {
     const team = await prisma.team.findFirst({
@@ -245,6 +255,11 @@ export async function updateUser(
     throw new ForbiddenError('Cannot demote yourself')
   }
 
+  if (!isOwner(actor.role) && actor.userId === userId && input.role && input.role !== target.role) {
+    throw new ForbiddenError('Cannot change your own role')
+  }
+  await assertWithinReach(actor, target.role, ...(input.role ? [input.role as UserRole] : []))
+
   const { firstName, lastName, phone, whatsapp, title, bio, ...userFields } = input
 
   if (userFields.status && target.status === UserStatus.INVITED && userFields.status === UserStatus.ACTIVE) {
@@ -327,6 +342,7 @@ export async function setUserStatus(
   if (target.role === UserRole.SUPER_ADMIN && actor.role !== UserRole.SUPER_ADMIN) {
     throw new ForbiddenError('Cannot modify a platform administrator')
   }
+  await assertWithinReach(actor, target.role)
   if (status === UserStatus.ACTIVE && target.status === UserStatus.INVITED) {
     throw new ConflictError('An invited user becomes active by accepting the invitation')
   }
@@ -354,6 +370,7 @@ export async function adminResetPassword(
   if (target.role === UserRole.SUPER_ADMIN && actor.role !== UserRole.SUPER_ADMIN) {
     throw new ForbiddenError('Cannot modify a platform administrator')
   }
+  await assertWithinReach(actor, target.role)
   if (!target.authUserId) throw new ConflictError('User has no sign-in account; send an invitation')
 
   // Supabase owns credentials. Account status is deliberately left unchanged.

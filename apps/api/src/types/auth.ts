@@ -32,6 +32,8 @@ export interface JwtRefreshPayload {
 //   supabaseUid    — auth.users UUID (Supabase Auth identity)
 
 export interface AuthUser {
+  /** Effective rights with the company's choices; absent means role defaults. */
+  permissions?: import('../lib/rbac.js').PermissionMap
   id:             string   // canonical — use this in services
   userId:         string   // alias = id (same value)
   organizationId: string

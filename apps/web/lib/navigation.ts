@@ -4,6 +4,7 @@ import {
   TrendingUp,
   Users,
   UserCheck,
+  ShieldCheck,
   GitBranch,
   Wand2,
   DoorOpen,
@@ -27,7 +28,7 @@ import {
   Share2,
   Upload,
 } from 'lucide-react'
-import { can, canAny, type PermissionRequirement } from './rbac'
+import { can, canAny, type PermissionMap, type PermissionRequirement } from './rbac'
 
 export interface NavItemConfig {
   id:         string
@@ -263,6 +264,13 @@ export const NAV_GROUPS: NavGroupConfig[] = [
     labelKey: 'groups.admin',
     items: [
       {
+        id: 'permissions',
+        labelKey: 'permissions',
+        href: '/permissions',
+        icon: ShieldCheck,
+        permission: { resource: 'permissions', action: 'manage' },
+      },
+      {
         id: 'team',
         labelKey: 'team',
         href: '/team',
@@ -306,20 +314,21 @@ export const ROUTE_LABEL_KEYS: Record<string, string> = {
   marketing: 'marketing',
   reports: 'reports',
   team: 'team',
+  permissions: 'permissions',
   settings: 'settings',
 }
 
-export function isNavItemVisible(item: NavItemConfig, role: string | null | undefined): boolean {
-  if (item.anyOf) return canAny(role, item.anyOf)
-  if (item.permission) return can(role, item.permission.resource, item.permission.action)
+export function isNavItemVisible(item: NavItemConfig, role: string | null | undefined, permissions?: PermissionMap): boolean {
+  if (item.anyOf) return canAny(role, item.anyOf, permissions)
+  if (item.permission) return can(role, item.permission.resource, item.permission.action, permissions)
   return true
 }
 
-export function getVisibleNavGroups(role: string | null | undefined): NavGroupConfig[] {
+export function getVisibleNavGroups(role: string | null | undefined, permissions?: PermissionMap): NavGroupConfig[] {
   return NAV_GROUPS
     .map((group) => ({
       ...group,
-      items: group.items.filter((item) => isNavItemVisible(item, role)),
+      items: group.items.filter((item) => isNavItemVisible(item, role, permissions)),
     }))
     .filter((group) => group.items.length > 0)
 }

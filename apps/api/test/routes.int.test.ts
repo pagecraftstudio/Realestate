@@ -34,7 +34,7 @@ afterAll(async () => { await app.close(); await prisma.$disconnect() })
 
 const LISTS = [
   '/auth/me', '/users', '/teams', '/projects', '/buildings', '/units', '/leads', '/customers',
-  '/viewings', '/offers', '/reservations', '/deals', '/contracts', '/installments', '/installments/summary', '/payments', '/cheques',
+  '/viewings', '/offers', '/reservations', '/deals', '/contracts', '/installments', '/installments/summary', '/permissions', '/payments', '/cheques',
   '/documents', '/tasks', '/notifications', '/campaigns', '/communications', '/commissions',
   '/commissions/rules', '/audit-logs', '/property-matching', '/analytics/dashboard', '/analytics/funnel',
   '/leads/stats', '/settings/org', '/settings/lead-scoring-rules',
@@ -48,7 +48,7 @@ describe('every read route runs against the real schema', () => {
 })
 
 describe('paginated lists share the shape the web reads', () => {
-  it.each(LISTS.filter((u) => !/auth|analytics|rules|property-matching|stats|settings|summary/.test(u)))('GET %s', async (url) => {
+  it.each(LISTS.filter((u) => !/auth|analytics|rules|property-matching|stats|settings|summary|permissions/.test(u)))('GET %s', async (url) => {
     const body = (await get(url, 'admin')).json()
     expect(Array.isArray(body.data), url).toBe(true)
     expect(body.meta, url).toMatchObject({ total: expect.any(Number), pages: expect.any(Number) })
