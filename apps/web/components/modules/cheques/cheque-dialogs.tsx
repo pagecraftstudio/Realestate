@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Button } from '@/components/ui/button'
 import { SearchableSelect } from '@/components/shared/searchable-select'
 import { useDeals } from '@/lib/hooks/use-deals'
-import { useInstallments } from '@/lib/hooks/use-installments'
+import { useOpenInstallments } from '@/lib/hooks/use-installments'
 import { useFormatters } from '@/lib/hooks/use-formatters'
 import { useChequeStatus, useCreateCheque, useReplaceCheque, type Cheque } from '@/lib/hooks/use-cheques'
 import { getErrorMessage } from '@/lib/api'
@@ -47,8 +47,7 @@ export function ChequeFormDialog({ replaces, onClose }: { replaces?: Cheque; onC
   const deals = useDeals({ page: 1, limit: 50, search: search.trim() || undefined })
   const [dealId, setDealId] = useState('')
   const [installmentId, setInstallmentId] = useState('')
-  const installments = useInstallments({ dealId: dealId || undefined, limit: 100 })
-  const open = dealId ? (installments.data?.data ?? []).filter((i) => i.status !== 'PAID' && i.status !== 'CANCELLED') : []
+  const open = useOpenInstallments(dealId).data ?? []
 
   const [form, setForm] = useState({
     chequeNumber: '', bankName: replaces?.bankName ?? '', amount: replaces ? String(replaces.amount) : '', dueDate: today(),

@@ -14,6 +14,8 @@ import { Button } from '@/components/ui/button'
 import { SearchableSelect, type SearchableOption } from '@/components/shared/searchable-select'
 import { useRecordPayment } from '@/lib/hooks/use-payments'
 import { useDeals } from '@/lib/hooks/use-deals'
+import { useOpenInstallments } from '@/lib/hooks/use-installments'
+import { spreadPreview } from '@/lib/spread'
 import { useFormatters } from '@/lib/hooks/use-formatters'
 
 const METHODS = ['CASH', 'BANK_TRANSFER', 'CARD', 'CHEQUE', 'OTHER'] as const
@@ -38,7 +40,7 @@ export function RecordPaymentDialog({
   const t = useTranslations('payments')
   const tCommon = useTranslations('common')
   const tErrors = useTranslations('errors')
-  const { formatAmount } = useFormatters()
+  const { formatAmount, formatDate, formatNumber } = useFormatters()
   const record = useRecordPayment()
 
   const needsDealPicker = !dealId
@@ -100,6 +102,15 @@ export function RecordPaymentDialog({
 
   const resolvedDealId = dealId ?? selectedDealId
 
+  // A payment bigger than its installment carries over; without one, the user chooses.
+  const open_ = useOpenInstallments(resolvedDealId).data ?? []
+  const [spreadOpen, setSpreadOpen] = useState(false)
+  const chosen = open_.find((i) => i.id === installmentId)
+  const spread = installmentId
+    ? !!chosen && Number(form.amount) > Number(chosen.remainingAmount)
+    : spreadOpen && open_.length > 0
+  const preview = spread ? spreadPreview(open_, Number(form.amount), installmentId) : null
+
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     if (!resolvedDealId || !form.amount) return
@@ -109,6 +120,7 @@ export function RecordPaymentDialog({
         idempotencyKey,
         dealId: resolvedDealId,
         installmentId: installmentId ?? undefined,
+        spread: spread || undefined,
         amount: Number(form.amount),
         method: form.method,
         referenceNumber: form.referenceNumber || undefined,
@@ -175,6 +187,32 @@ export function RecordPaymentDialog({
               className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           </div>
+
+          {!installmentId && open_.length > 0 && (
+            <label className="flex items-center gap-2 text-sm text-foreground">
+              <input type="checkbox" checked={spreadOpen} onChange={(e) => setSpreadOpen(e.target.checked)} className="h-4 w-4 rounded border-input accent-primary" />
+              {t('spread')}
+            </label>
+          )}
+          {preview && preview.parts.length > 0 && (
+            <div aria-live="polite" className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs">
+              <p className="mb-1 font-medium text-foreground">{t('spreadPreview')}</p>
+              <ul className="max-h-32 space-y-0.5 overflow-y-auto text-muted-foreground tabular-nums">
+                {preview.parts.map((p) => (
+                  <li key={p.id} className="flex justify-between gap-3">
+                    <span>#{formatNumber(p.number)} · {formatDate(p.dueDate)}</span>
+                    <span>{formatAmount(p.amount)}</span>
+                  </li>
+                ))}
+                {preview.left > 0 && (
+                  <li className="flex justify-between gap-3">
+                    <span>{t('spreadRest')}</span>
+                    <span>{formatAmount(preview.left)}</span>
+                  </li>
+                )}
+              </ul>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">

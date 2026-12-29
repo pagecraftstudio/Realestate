@@ -1011,7 +1011,10 @@
     },
     "selectDeal": "اختر صفقة…",
     "searchDealPlaceholder": "ابحث باسم العميل أو رقم الوحدة…",
-    "noDealsFound": "لا توجد صفقات مطابقة"
+    "noDealsFound": "لا توجد صفقات مطابقة",
+    "spread": "توزيع على الأقساط غير المسددة، الأقدم أولاً",
+    "spreadPreview": "سيغطي هذا المبلغ",
+    "spreadRest": "على الصفقة، خارج الأقساط"
   },
   "installments": {
     "title": "الأقساط",

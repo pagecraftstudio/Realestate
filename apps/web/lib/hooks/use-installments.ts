@@ -25,3 +25,20 @@ export function useInstallments(filter: InstallmentsFilter = {}) {
     },
   })
 }
+
+/** Every unpaid installment of a deal, oldest first. A plan can be longer than one page. */
+export function useOpenInstallments(dealId: string) {
+  return useQuery({
+    queryKey: ['installments', 'open', dealId],
+    enabled: !!dealId,
+    queryFn: async () => {
+      const all: Installment[] = []
+      for (let page = 1, pages = 1; page <= pages; page++) {
+        const { data } = await api.get<PaginatedResponse<Installment>>('/api/v1/installments', { params: { dealId, page, limit: 100 } })
+        all.push(...data.data)
+        pages = data.meta.pages
+      }
+      return all.filter((i) => i.status !== 'PAID' && i.status !== 'CANCELLED')
+    },
+  })
+}

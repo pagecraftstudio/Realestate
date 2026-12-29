@@ -54,6 +54,7 @@ export type ListInstallmentsQuery = z.infer<typeof listInstallmentsQuerySchema>
 export const recordPaymentSchema = z.object({
   dealId:          z.string().cuid(),
   installmentId:   z.string().cuid().optional(),
+  spread:          z.boolean().optional(),
   amount:          z.number().positive().multipleOf(0.01).max(9_999_999_999_999),
   idempotencyKey:  z.string().min(8).max(100).optional(),
   method:          z.enum(PAYMENT_METHODS).default('BANK_TRANSFER'),

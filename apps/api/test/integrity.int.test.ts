@@ -230,6 +230,33 @@ describe('invitations', () => {
   })
 })
 
+describe('one payment over several installments', () => {
+  it('fills the chosen one then the oldest, once, or nothing', async () => {
+    const deal = await newDeal(a, (await newUnit(a)).id)
+    await payments.createPaymentPlan(a.actor, {
+      dealId: deal!.id, totalAmount: 1000, downPayment: 100, handoverAmount: 0,
+      installmentCount: 3, frequencyMonths: 1, startDate: new Date().toISOString(),
+    })
+    const rows = () => prisma.installment.findMany({ where: { dealId: deal!.id }, orderBy: { dueDate: 'asc' } })
+    const [, second] = await rows()
+    const key = `split-${run}-0000`
+    const send = () => pay(a, deal!.id, 500, { spread: true, installmentId: second!.id, idempotencyKey: key })
+    await expect(pay(a, deal!.id, 1001, { spread: true })).rejects.toThrow('exceeds')
+    expect(await prisma.payment.count({ where: { dealId: deal!.id } })).toBe(0)
+
+    await Promise.all([send(), send()])
+    await send()
+    expect((await rows()).map((i) => Number(i.paidAmount))).toEqual([200, 300, 0])
+    expect(await prisma.payment.count({ where: { dealId: deal!.id } })).toBe(2)
+    await expect(pay(a, deal!.id, 400, { spread: true, idempotencyKey: key })).rejects.toThrow('already used')
+
+    // What the installments cannot take (the down payment) stays on the deal and completes it.
+    await pay(a, deal!.id, 500, { spread: true })
+    expect((await rows()).every((i) => i.status === 'PAID')).toBe(true)
+    expect((await prisma.deal.findUniqueOrThrow({ where: { id: deal!.id } })).status).toBe('COMPLETED')
+  })
+})
+
 describe('cheque register', () => {
   const today = () => new Date().toISOString()
   const plan = async (o: Org) => {

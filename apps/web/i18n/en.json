@@ -1011,7 +1011,10 @@
     },
     "selectDeal": "Select a deal…",
     "searchDealPlaceholder": "Search by customer or unit…",
-    "noDealsFound": "No matching deals found"
+    "noDealsFound": "No matching deals found",
+    "spread": "Spread over unpaid installments, oldest first",
+    "spreadPreview": "This payment will cover",
+    "spreadRest": "On the deal, not on an installment"
   },
   "installments": {
     "title": "Installments",

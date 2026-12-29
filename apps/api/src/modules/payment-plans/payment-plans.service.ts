@@ -386,8 +386,72 @@ export async function paidTotal(tx: Prisma.TransactionClient, dealId: string) {
 export async function recordPayment(actor: AuthUser, input: RecordPaymentInput) {
   return prisma.$transaction(async (tx) => {
     const deal = await lockDeal(tx, input.dealId, actor.organizationId)
-    return applyPayment(tx, actor, deal, input)
+    return input.spread ? spreadPayment(tx, actor, deal, input) : applyPayment(tx, actor, deal, input)
   })
+}
+
+/**
+ * One receipt over several installments: the chosen one first, then the oldest unpaid.
+ * One payment row per installment, so each stays traceable. Anything left is recorded on the deal.
+ * shortcut: voiding is per row; add a whole-receipt void when receipts get their own record.
+ */
+async function spreadPayment(
+  tx: Prisma.TransactionClient,
+  actor: AuthUser,
+  deal: Awaited<ReturnType<typeof lockDeal>>,
+  input: RecordPaymentInput,
+) {
+  const key = input.idempotencyKey
+  if (key) {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${actor.organizationId + ':' + key}))`
+    const prior = await tx.payment.findMany({
+      where: { organizationId: actor.organizationId, idempotencyKey: { startsWith: `${key}:` } },
+      select: paymentSelect(),
+    })
+    if (prior.length) {
+      const total = prior.reduce((sum, p) => sum.plus(p.amount), new Prisma.Decimal(0))
+      if (!prior.every((p) => p.dealId === deal.id) || !total.equals(input.amount)) {
+        throw new ConflictError('Idempotency key was already used for a different payment')
+      }
+      return prior[0]!
+    }
+  }
+
+  const open = await tx.installment.findMany({
+    where: {
+      dealId: deal.id, organizationId: actor.organizationId,
+      status: { notIn: [InstallmentStatus.PAID, InstallmentStatus.CANCELLED] },
+    },
+    select: { id: true, amount: true, paidAmount: true },
+    orderBy: [{ dueDate: 'asc' }, { id: 'asc' }],
+  })
+  if (input.installmentId) {
+    const i = open.findIndex((x) => x.id === input.installmentId)
+    if (i < 0) throw new NotFoundError('Installment not found')
+    open.unshift(...open.splice(i, 1))
+  }
+
+  const parts: { installmentId?: string; amount: Prisma.Decimal }[] = []
+  let left = new Prisma.Decimal(input.amount)
+  for (const inst of open) {
+    const owed = inst.amount.minus(inst.paidAmount)
+    const amount = left.gt(owed) ? owed : left
+    if (amount.gt(0)) parts.push({ installmentId: inst.id, amount })
+    left = left.minus(amount)
+  }
+  if (left.gt(0)) parts.push({ amount: left })
+
+  let first: Awaited<ReturnType<typeof applyPayment>> | undefined
+  for (const [n, part] of parts.entries()) {
+    const payment = await applyPayment(tx, actor, deal, {
+      ...input,
+      installmentId: part.installmentId,
+      amount: part.amount.toNumber(),
+      idempotencyKey: key && `${key}:${n}`,
+    })
+    first ??= payment
+  }
+  return first!
 }
 
 /** The body of a payment. The caller holds the deal lock. */
