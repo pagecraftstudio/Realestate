@@ -153,6 +153,7 @@ export async function undoImport(actor: AuthUser, importId: string) {
         () => tx.deal.count({ where: otherDeal }),
         () => tx.contract.count({ where: { OR: [unit, customer, own] } }),
         () => tx.commission.count({ where: own }),
+        () => tx.cheque.count({ where: own }),
         () => tx.reservation.count({ where: own }),
         () => tx.installment.count({ where: { ...own, id: { notIn: installments } } }),
         // A new deal by hand on a unit this import had marked sold would be left inconsistent.

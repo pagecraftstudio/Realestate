@@ -265,6 +265,17 @@ enum PaymentStatus {
   @@map("payment_status_enum")
 }
 
+enum ChequeStatus {
+  RECEIVED
+  DEPOSITED
+  CLEARED
+  BOUNCED
+  REPLACED
+  CANCELLED
+
+  @@map("cheque_status_enum")
+}
+
 enum CommissionStatus {
   PENDING
   APPROVED
@@ -411,6 +422,7 @@ model Organization {
   assignmentRules     AssignmentRule[]
   contracts           Contract[]
   matchRequests       PropertyMatchRequest[]
+  cheques Cheque[]
 
   @@map("organizations")
 }
@@ -1005,6 +1017,7 @@ model Deal {
   commissions     Commission[]
   documents       Document[]    @relation("DealDocuments")
   contract        Contract?
+  cheques Cheque[]
 
   @@index([organizationId])
   @@index([organizationId, agentId])
@@ -1062,6 +1075,7 @@ model Installment {
 
   paymentPlan     PaymentPlan @relation(fields: [paymentPlanId], references: [id], onDelete: Cascade)
   payments        Payment[]
+  cheques Cheque[]
 
   @@index([dealId])
   @@index([dueDate])
@@ -1096,6 +1110,7 @@ model Payment {
   organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   deal            Deal         @relation(fields: [dealId], references: [id])
   installment     Installment? @relation(fields: [installmentId], references: [id])
+  cheque Cheque?
 
   @@index([organizationId])
   @@index([dealId])
@@ -1496,4 +1511,38 @@ model PropertyMatchResult {
   @@unique([matchRequestId, unitId])
   @@index([matchRequestId])
   @@map("property_match_results")
+}
+
+/// A post-dated cheque. It counts as money only when it clears, which creates a Payment.
+model Cheque {
+  id             String       @id @default(cuid())
+  organizationId String       @map("organization_id")
+  dealId         String       @map("deal_id")
+  installmentId  String?      @map("installment_id")
+  chequeNumber   String       @map("cheque_number")
+  bankName       String       @map("bank_name")
+  amount         Decimal      @db.Decimal(15, 2)
+  dueDate        DateTime     @map("due_date")
+  status         ChequeStatus @default(RECEIVED)
+  depositedAt    DateTime?    @map("deposited_at")
+  clearedAt      DateTime?    @map("cleared_at")
+  bouncedAt      DateTime?    @map("bounced_at")
+  bounceReason   String?      @map("bounce_reason")
+  replacesId     String?      @unique @map("replaces_id")
+  paymentId      String?      @unique @map("payment_id")
+  notes          String?
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  deal         Deal         @relation(fields: [dealId], references: [id])
+  installment  Installment? @relation(fields: [installmentId], references: [id])
+  payment      Payment?     @relation(fields: [paymentId], references: [id])
+  replaces     Cheque?      @relation("Replacement", fields: [replacesId], references: [id])
+  replacedBy   Cheque?      @relation("Replacement")
+
+  // One live cheque per bank and number: partial unique index in migration 2_cheques.
+  @@index([organizationId, status, dueDate])
+  @@index([dealId])
+  @@map("cheques")
 }

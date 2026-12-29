@@ -358,7 +358,7 @@ export async function markOverdue() {
 // ─── Payments ─────────────────────────────────────────────────────────────────
 
 /** All money movement on a deal takes this row lock, so it runs one request at a time. */
-async function lockDeal(tx: Prisma.TransactionClient, dealId: string, orgId: string) {
+export async function lockDeal(tx: Prisma.TransactionClient, dealId: string, orgId: string) {
   await tx.$queryRaw`SELECT id FROM deals WHERE id = ${dealId} FOR UPDATE`
   const deal = await tx.deal.findFirst({
     where: { id: dealId, organizationId: orgId },
@@ -371,7 +371,7 @@ async function lockDeal(tx: Prisma.TransactionClient, dealId: string, orgId: str
   return deal
 }
 
-async function paidTotal(tx: Prisma.TransactionClient, dealId: string) {
+export async function paidTotal(tx: Prisma.TransactionClient, dealId: string) {
   const sum = await tx.payment.aggregate({
     where: { dealId, status: PaymentStatus.COMPLETED },
     _sum: { amount: true },
@@ -384,10 +384,20 @@ async function paidTotal(tx: Prisma.TransactionClient, dealId: string) {
  * kept as long as the payment) a retry returns the original payment unchanged.
  */
 export async function recordPayment(actor: AuthUser, input: RecordPaymentInput) {
-  const amount = new Prisma.Decimal(input.amount)
-
   return prisma.$transaction(async (tx) => {
     const deal = await lockDeal(tx, input.dealId, actor.organizationId)
+    return applyPayment(tx, actor, deal, input)
+  })
+}
+
+/** The body of a payment. The caller holds the deal lock. */
+export async function applyPayment(
+  tx: Prisma.TransactionClient,
+  actor: AuthUser,
+  deal: Awaited<ReturnType<typeof lockDeal>>,
+  input: RecordPaymentInput,
+) {
+    const amount = new Prisma.Decimal(input.amount)
 
     if (input.idempotencyKey) {
       // Serialises retries that reuse a key across different deals.
@@ -479,7 +489,6 @@ export async function recordPayment(actor: AuthUser, input: RecordPaymentInput) 
     })
 
     return payment
-  })
 }
 
 /**
@@ -561,6 +570,9 @@ export async function voidPayment(actor: AuthUser, id: string, reason: string) {
       },
       select: paymentSelect(),
     })
+
+    // A voided cheque payment puts the cheque back at the bank, to be cleared or bounced.
+    await tx.cheque.updateMany({ where: { paymentId: id }, data: { status: 'DEPOSITED', paymentId: null, clearedAt: null } })
 
     if (payment.installmentId) {
       const inst = await tx.installment.findUniqueOrThrow({

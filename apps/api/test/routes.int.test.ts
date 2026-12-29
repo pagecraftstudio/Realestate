@@ -34,7 +34,7 @@ afterAll(async () => { await app.close(); await prisma.$disconnect() })
 
 const LISTS = [
   '/auth/me', '/users', '/teams', '/projects', '/buildings', '/units', '/leads', '/customers',
-  '/viewings', '/offers', '/reservations', '/deals', '/contracts', '/installments', '/payments',
+  '/viewings', '/offers', '/reservations', '/deals', '/contracts', '/installments', '/payments', '/cheques',
   '/documents', '/tasks', '/notifications', '/campaigns', '/communications', '/commissions',
   '/commissions/rules', '/audit-logs', '/property-matching', '/analytics/dashboard', '/analytics/funnel',
   '/leads/stats', '/settings/org', '/settings/lead-scoring-rules',

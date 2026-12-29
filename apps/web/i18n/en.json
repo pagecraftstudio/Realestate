@@ -94,7 +94,8 @@
       "marketing": "Marketing",
       "admin": "Administration"
     },
-    "importData": "Import data"
+    "importData": "Import data",
+    "cheques": "Cheques"
   },
   "shell": {
     "brandName": "ABLAJ",
@@ -2556,5 +2557,52 @@
     "undone": "Import undone",
     "dealsValue": "Total sales",
     "paidValue": "Already paid"
+  },
+  "cheques": {
+    "title": "Cheques",
+    "subtitle": "Post-dated cheques: received, deposited, cleared or bounced",
+    "add": "Add cheque",
+    "replaceTitle": "Replace cheque {number}",
+    "deal": "Deal",
+    "selectDeal": "Select a deal",
+    "searchDeal": "Search deals",
+    "noDeals": "No deals found",
+    "installment": "Installment",
+    "noInstallment": "Not for a specific installment",
+    "number": "Cheque number",
+    "bank": "Bank",
+    "amount": "Amount",
+    "dueDate": "Cheque date",
+    "client": "Client",
+    "allStatuses": "All statuses",
+    "dueToDeposit": "Ready to deposit",
+    "empty": "No cheques",
+    "emptyDesc": "Add the cheques your clients hand over to track them until they clear.",
+    "clearedOn": "Date the money arrived",
+    "bounceReason": "Reason from the bank",
+    "summary": "Cheque {number} for {amount}",
+    "statuses": {
+      "RECEIVED": "Received",
+      "DEPOSITED": "Deposited",
+      "CLEARED": "Cleared",
+      "BOUNCED": "Bounced",
+      "REPLACED": "Replaced",
+      "CANCELLED": "Cancelled"
+    },
+    "actions": {
+      "DEPOSITED": "Deposit",
+      "CLEARED": "Cleared",
+      "BOUNCED": "Bounced",
+      "REPLACE": "Replace",
+      "CANCELLED": "Cancel cheque"
+    },
+    "failures": {
+      "generic": "Unable to save changes.",
+      "duplicate": "A cheque with this number from this bank is already recorded.",
+      "exceedsBalance": "This is more than is still owed, counting the cheques already in hand.",
+      "dealCancelled": "This deal is cancelled.",
+      "cannotClear": "This cheque is more than what is still owed on the installment or deal.",
+      "wrongStatus": "This cheque has already changed. Refresh and try again."
+    }
   }
 }

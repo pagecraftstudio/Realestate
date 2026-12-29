@@ -22,6 +22,7 @@ import * as deals from '../src/modules/deals/deals.service.js'
 import * as payments from '../src/modules/payment-plans/payment-plans.service.js'
 import * as units from '../src/modules/units/units.service.js'
 import * as users from '../src/modules/users/users.service.js'
+import * as cheques from '../src/modules/payment-plans/cheques.service.js'
 import { acceptInvite } from '../src/modules/auth/auth.service.js'
 import type { AuthUser } from '../src/types/auth.js'
 
@@ -226,5 +227,65 @@ describe('invitations', () => {
     const row = await prisma.user.update({ where: { id: user.id }, data: { invitedAt: new Date(Date.now() - 8 * 86_400_000) } })
     identities.set('late', row.authUserId!)
     await expect(acceptInvite('late', 'Passw0rd!')).rejects.toThrow('expired')
+  })
+})
+
+describe('cheque register', () => {
+  const today = () => new Date().toISOString()
+  const plan = async (o: Org) => {
+    const deal = await newDeal(o, (await newUnit(o)).id)
+    await payments.createPaymentPlan(o.actor, {
+      dealId: deal!.id, totalAmount: 1000, downPayment: 0, handoverAmount: 0,
+      installmentCount: 2, frequencyMonths: 1, startDate: today(),
+    })
+    const [first] = await prisma.installment.findMany({ where: { dealId: deal!.id }, orderBy: { dueDate: 'asc' } })
+    return { dealId: deal!.id, installmentId: first!.id }
+  }
+  const give = (o: Org, ids: { dealId: string; installmentId: string }, chequeNumber: string, amount = 500) =>
+    cheques.createCheque(o.actor, { ...ids, chequeNumber, bankName: 'NBE', amount, dueDate: today() })
+  const move = (o: Org, id: string, status: string, extra: object = {}) =>
+    cheques.setChequeStatus(o.actor, id, { status, ...extra } as never)
+  const paid = async (dealId: string) =>
+    Number((await prisma.payment.aggregate({ where: { dealId, status: 'COMPLETED' }, _sum: { amount: true } }))._sum.amount ?? 0)
+
+  it('counts money only when the cheque clears, and only once', async () => {
+    const ids = await plan(a)
+    const c = await give(a, ids, `1-${run}`)
+    await expect(move(a, c.id, 'CLEARED', { date: today() })).rejects.toThrow('wrongStatus')
+    await move(a, c.id, 'DEPOSITED')
+    expect(await paid(ids.dealId)).toBe(0)
+    const results = await Promise.allSettled([1, 2, 3].map(() => move(a, c.id, 'CLEARED', { date: today() })))
+    expect(fulfilled(results)).toBe(1)
+    expect(await paid(ids.dealId)).toBe(500)
+    const inst = await prisma.installment.findUniqueOrThrow({ where: { id: ids.installmentId } })
+    expect(inst.status).toBe('PAID')
+
+    // Voiding that payment sends the cheque back to the bank.
+    const p = await prisma.payment.findFirstOrThrow({ where: { dealId: ids.dealId } })
+    await payments.voidPayment(a.actor, p.id, 'bank took it back')
+    expect((await prisma.cheque.findUniqueOrThrow({ where: { id: c.id } })).status).toBe('DEPOSITED')
+    await move(a, c.id, 'BOUNCED', { reason: 'no funds' })
+    expect(await paid(ids.dealId)).toBe(0)
+  })
+
+  it('refuses duplicates, more than is owed, and other companies', async () => {
+    const ids = await plan(a)
+    const c = await give(a, ids, `2-${run}`, 300)
+    await expect(give(a, ids, `2-${run}`, 100)).rejects.toThrow('duplicate')
+    await expect(give(a, ids, `3-${run}`, 201)).rejects.toThrow('exceedsBalance')
+    await expect(give(b, ids, `4-${run}`, 100)).rejects.toThrow('not found')
+    await expect(move(b, c.id, 'DEPOSITED')).rejects.toThrow('notFound')
+    expect((await cheques.listCheques(b.actor, { page: 1, limit: 30 })).total).toBe(0)
+  })
+
+  it('replaces a bounced cheque', async () => {
+    const ids = await plan(a)
+    const c = await give(a, ids, `5-${run}`)
+    await move(a, c.id, 'DEPOSITED')
+    await move(a, c.id, 'BOUNCED', { reason: 'signature' })
+    const next = await cheques.replaceCheque(a.actor, c.id, { chequeNumber: `6-${run}`, bankName: 'CIB', amount: 500, dueDate: today() })
+    expect(next.installmentId).toBe(ids.installmentId)
+    expect((await prisma.cheque.findUniqueOrThrow({ where: { id: c.id } })).status).toBe('REPLACED')
+    await expect(move(a, c.id, 'DEPOSITED')).rejects.toThrow('wrongStatus')
   })
 })

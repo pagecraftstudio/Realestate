@@ -94,7 +94,8 @@
       "marketing": "التسويق",
       "admin": "الإدارة"
     },
-    "importData": "استيراد البيانات"
+    "importData": "استيراد البيانات",
+    "cheques": "الشيكات"
   },
   "shell": {
     "brandName": "ABLAJ",
@@ -2556,5 +2557,52 @@
     "undone": "تم التراجع عن الاستيراد",
     "dealsValue": "إجمالي المبيعات",
     "paidValue": "المدفوع بالفعل"
+  },
+  "cheques": {
+    "title": "الشيكات",
+    "subtitle": "الشيكات الآجلة: المستلمة والمودعة والمحصلة والمرتدة",
+    "add": "إضافة شيك",
+    "replaceTitle": "استبدال الشيك {number}",
+    "deal": "الصفقة",
+    "selectDeal": "اختر صفقة",
+    "searchDeal": "ابحث في الصفقات",
+    "noDeals": "لا توجد صفقات",
+    "installment": "القسط",
+    "noInstallment": "غير مرتبط بقسط محدد",
+    "number": "رقم الشيك",
+    "bank": "البنك",
+    "amount": "المبلغ",
+    "dueDate": "تاريخ الشيك",
+    "client": "العميل",
+    "allStatuses": "كل الحالات",
+    "dueToDeposit": "جاهز للإيداع",
+    "empty": "لا توجد شيكات",
+    "emptyDesc": "أضف الشيكات التي يسلمها العملاء لمتابعتها حتى تحصيلها.",
+    "clearedOn": "تاريخ وصول المبلغ",
+    "bounceReason": "سبب الرفض من البنك",
+    "summary": "الشيك {number} بمبلغ {amount}",
+    "statuses": {
+      "RECEIVED": "مستلم",
+      "DEPOSITED": "مودع",
+      "CLEARED": "محصل",
+      "BOUNCED": "مرتد",
+      "REPLACED": "مستبدل",
+      "CANCELLED": "ملغي"
+    },
+    "actions": {
+      "DEPOSITED": "إيداع",
+      "CLEARED": "تم التحصيل",
+      "BOUNCED": "ارتد",
+      "REPLACE": "استبدال",
+      "CANCELLED": "إلغاء الشيك"
+    },
+    "failures": {
+      "generic": "تعذر حفظ التغييرات.",
+      "duplicate": "يوجد شيك مسجل بنفس الرقم من نفس البنك.",
+      "exceedsBalance": "المبلغ أكبر من المتبقي المستحق، مع احتساب الشيكات المستلمة.",
+      "dealCancelled": "هذه الصفقة ملغاة.",
+      "cannotClear": "قيمة الشيك أكبر من المتبقي على القسط أو الصفقة.",
+      "wrongStatus": "تغيرت حالة هذا الشيك. حدّث الصفحة وحاول مرة أخرى."
+    }
   }
 }

@@ -21,6 +21,7 @@ import { offersRoutes } from './modules/offers/offers.routes.js'
 import { reservationsRoutes } from './modules/reservations/reservations.routes.js'
 import { dealsRoutes } from './modules/deals/deals.routes.js'
 import { paymentPlansRoutes } from './modules/payment-plans/payment-plans.routes.js'
+import { chequesRoutes } from './modules/payment-plans/cheques.routes.js'
 import { commissionsRoutes } from './modules/commissions/commissions.routes.js'
 import { tasksRoutes } from './modules/tasks/tasks.routes.js'
 import { notificationsRoutes } from './modules/notifications/notifications.routes.js'
@@ -180,6 +181,7 @@ export async function buildApp() {
       // NOTE: paymentPlansRoutes defines paths internally as /payment-plans, /installments, /payments
       // Registered at root of /api/v1 so those paths resolve correctly.
       await api.register(paymentPlansRoutes, { prefix: '/' })
+      await api.register(chequesRoutes, { prefix: '/cheques' })
       // Phase 12 — Commissions
       // NOTE: commissionsRoutes defines /commission-rules and /commissions internally
       await api.register(commissionsRoutes, { prefix: '/' })

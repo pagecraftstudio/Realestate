@@ -27,6 +27,7 @@ const { mockTx, mockPrisma } = vi.hoisted(() => {
   const deal = fns('findFirst', 'update')
   const shared = { paymentPlan, installment, payment, deal }
   const mockTx: any = {
+    cheque: { updateMany: vi.fn() },
     ...shared,
     unit: fns('update'),
     organization: fns('findUniqueOrThrow'),
