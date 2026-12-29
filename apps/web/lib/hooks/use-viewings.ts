@@ -60,7 +60,7 @@ export function useUpdateViewing(id: string) {
 export function useCancelViewing(id: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async () => api.patch(`/api/v1/viewings/${id}/cancel`),
+    mutationFn: async () => api.post(`/api/v1/viewings/${id}/cancel`),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['viewings'] }),
   })
 }

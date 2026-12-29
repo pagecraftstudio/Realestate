@@ -1058,7 +1058,8 @@
       "PENDING": "معلقة",
       "APPROVED": "معتمدة",
       "PAID": "مدفوعة",
-      "CANCELLED": "ملغاة"
+      "CANCELLED": "ملغاة",
+      "PAYABLE": "مستحقة الدفع"
     }
   },
   "tasks": {

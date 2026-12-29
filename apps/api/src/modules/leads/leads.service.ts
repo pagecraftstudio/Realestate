@@ -186,7 +186,7 @@ export async function listLeads(actor: AuthUser, query: ListLeadsQuery) {
     ...(assignedAgentId && { assignedAgentId }),
     ...(teamId && { teamId }),
     ...(campaignId && { campaignId }),
-    ...(isArchived !== undefined && { isArchived }),
+    isArchived: isArchived ?? false,
     ...(budgetMin || budgetMax
       ? {
           OR: [

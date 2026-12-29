@@ -87,25 +87,11 @@ export function useUpdateLead(id: string) {
   })
 }
 
-export function useAssignLead(id: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: async (data: { assignedAgentId: string | null; teamId?: string | null }) => {
-      const res = await api.patch<Lead>(`/api/v1/leads/${id}/assign`, data)
-      return res.data
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['leads', id] })
-      qc.invalidateQueries({ queryKey: ['leads'] })
-    },
-  })
-}
-
 export function useLogActivity(leadId: string) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async (data: { type: string; payload?: Record<string, unknown> }) => {
-      await api.post(`/api/v1/leads/${leadId}/activities`, data)
+      await api.post(`/api/v1/leads/${leadId}/timeline`, data)
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['leads', leadId] }),
   })
@@ -114,7 +100,7 @@ export function useLogActivity(leadId: string) {
 export function useArchiveLead(id: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async () => api.patch(`/api/v1/leads/${id}/archive`),
+    mutationFn: async () => api.patch(`/api/v1/leads/${id}`, { isArchived: true }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['leads'] }),
   })
 }

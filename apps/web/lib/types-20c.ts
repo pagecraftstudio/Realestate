@@ -6,7 +6,7 @@ export type { PipelineStage, DealStatus }
 
 export type InstallmentStatus = 'UPCOMING' | 'DUE' | 'PARTIALLY_PAID' | 'OVERDUE' | 'PAID' | 'CANCELLED'
 export type PaymentMethod = 'CASH' | 'BANK_TRANSFER' | 'CARD' | 'CHEQUE' | 'OTHER'
-export type CommissionStatus = 'PENDING' | 'APPROVED' | 'PAID' | 'CANCELLED'
+export type CommissionStatus = 'PENDING' | 'APPROVED' | 'PAYABLE' | 'PAID' | 'CANCELLED'
 
 export interface PaymentPlan {
   id: string

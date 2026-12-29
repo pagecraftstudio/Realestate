@@ -94,7 +94,7 @@ export function useCompleteTask(id: string) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async () => {
-      const res = await api.post<Task>(`/api/v1/tasks/${id}/complete`)
+      const res = await api.patch<Task>(`/api/v1/tasks/${id}`, { status: 'DONE' })
       return res.data
     },
     onSuccess: () => {

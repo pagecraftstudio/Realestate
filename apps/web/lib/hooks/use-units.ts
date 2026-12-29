@@ -60,18 +60,3 @@ export function useUpdateUnit(id: string) {
     },
   })
 }
-
-export function useUpdateUnitStatus(id: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: async (status: string) => {
-      const res = await api.patch<Unit>(`/api/v1/units/${id}/status`, { status })
-      return res.data
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['units', id] })
-      qc.invalidateQueries({ queryKey: ['units'] })
-      qc.invalidateQueries({ queryKey: ['projects'] })
-    },
-  })
-}

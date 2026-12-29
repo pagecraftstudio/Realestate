@@ -35,7 +35,7 @@ export function useCreateReservation() {
 export function useCancelReservation(id: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (reason?: string) => api.patch(`/api/v1/reservations/${id}/cancel`, { reason }),
+    mutationFn: async (reason?: string) => api.post(`/api/v1/reservations/${id}/cancel`, { reason }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['reservations'] })
       qc.invalidateQueries({ queryKey: ['units'] })

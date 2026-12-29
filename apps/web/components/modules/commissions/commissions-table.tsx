@@ -28,7 +28,7 @@ import { Button } from '@/components/ui/button'
 import { useFormatters } from '@/lib/hooks/use-formatters'
 import type { CommissionStatus } from '@/lib/types-20c'
 
-const STATUSES: CommissionStatus[] = ['PENDING', 'APPROVED', 'PAID', 'CANCELLED']
+const STATUSES: CommissionStatus[] = ['PENDING', 'APPROVED', 'PAYABLE', 'PAID', 'CANCELLED']
 
 function ActionCell({
   id,
@@ -59,13 +59,13 @@ function ActionCell({
       </Button>
     )
   }
-  if (status === 'APPROVED') {
+  if (status === 'APPROVED' || status === 'PAYABLE') {
     return (
       <Button
         type="button"
         size="sm"
         variant="outline"
-        onClick={() => markPaid.mutate({})}
+        onClick={() => markPaid.mutate(status)}
         loading={markPaid.isPending}
         className="border-success/30 text-success hover:bg-success/10 hover:text-success"
       >
