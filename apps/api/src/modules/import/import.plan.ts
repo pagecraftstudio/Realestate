@@ -12,6 +12,9 @@ export type Existing = {
   clients: { phone: string | null; email: string | null }[]
 }
 
+// The request schemas accept only cuid-shaped ids (`c` + no hyphens), so a plain UUID is rejected.
+const newId = () => `c${randomUUID().replace(/-/g, '')}`
+
 const norm = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase()
 
 /** Same person whether written 010…, +20 10… or 0020 10… */
@@ -63,7 +66,7 @@ export function planImport(book: Workbook, existing: Existing, organizationId: s
     const v = r.values
     if (!v['name']) { issue(errors, 'projects', r, 'nameRequired'); continue }
     if (projectIds.has(norm(v['name']))) { issue(skipped, 'projects', r, 'exists', v['name']); continue }
-    const id = randomUUID()
+    const id = newId()
     projectIds.set(norm(v['name']), id)
     projects.push({ id, organizationId, name: v['name'], developer: v['developer'] || null, city: v['city'] || null, district: v['district'] || null })
   }
@@ -106,7 +109,7 @@ export function planImport(book: Workbook, existing: Existing, organizationId: s
       const key = `${projectId}|${norm(v['building'])}`
       buildingId = buildingIds.get(key) ?? null
       if (!buildingId) {
-        buildingId = randomUUID()
+        buildingId = newId()
         buildingIds.set(key, buildingId)
         buildings.push({ id: buildingId, organizationId, projectId, name: v['building'] })
       }
@@ -120,13 +123,13 @@ export function planImport(book: Workbook, existing: Existing, organizationId: s
       const fKey = `${buildingId}|${floor}`
       floorId = floorIds.get(fKey) ?? null
       if (!floorId) {
-        floorId = randomUUID()
+        floorId = newId()
         floorIds.set(fKey, floorId)
         floors.push({ id: floorId, buildingId, floorNumber: floor })
       }
     }
     units.push({
-      id: randomUUID(), organizationId, projectId, buildingId, floorId, unitNumber: v['unitNumber']!,
+      id: newId(), organizationId, projectId, buildingId, floorId, unitNumber: v['unitNumber']!,
       unitType: unitType!, status: status!, price, area, bedrooms, bathrooms,
     })
   }
@@ -150,7 +153,7 @@ export function planImport(book: Workbook, existing: Existing, organizationId: s
     if ((key && phones.has(key)) || (email && emails.has(email))) { issue(skipped, 'clients', r, 'exists', v['name']); continue }
     if (key) phones.add(key)
     if (email) emails.add(email)
-    clients.push({ id: randomUUID(), organizationId, fullName: v['name'], phone: phone || null, email: email || null, city: v['city'] || null, notes: v['notes'] || null })
+    clients.push({ id: newId(), organizationId, fullName: v['name'], phone: phone || null, email: email || null, city: v['city'] || null, notes: v['notes'] || null })
   }
 
   const totalValue = units.reduce((sum, u) => sum + BigInt(u.price.replace('.', '')), 0n)

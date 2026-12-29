@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import ExcelJS from 'exceljs'
+import { z } from 'zod'
 
 const { identities } = vi.hoisted(() => ({ identities: new Map<string, string>() }))
 vi.mock('../src/lib/supabase.js', async (load) => ({
@@ -83,6 +84,8 @@ describe('excel import', () => {
       ['02', 3, 'APARTMENT', 'SOLD', '2000000'],
     ])
     const clients = await prisma.customer.findMany({ where: { organizationId: orgId } })
+    // Imported records must be usable in offers, reservations and deals, which validate ids as cuid.
+    for (const { id } of [...units, ...clients]) expect(z.string().cuid().safeParse(id).success).toBe(true)
     expect(clients.map((c) => c.phone)).toEqual(['01001234567'])
     expect(await prisma.auditLog.count({ where: { organizationId: orgId, entityType: 'import' } })).toBe(1)
   })
