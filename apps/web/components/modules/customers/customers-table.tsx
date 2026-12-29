@@ -16,7 +16,7 @@ export function CustomersTable({ customers }: Props) {
   if (customers.length === 0) return null
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-border">
+    <div className="relative overflow-x-auto rounded-lg border border-border">
       <table className="w-full text-sm">
         <thead className="bg-muted/50 text-muted-foreground">
           <tr>

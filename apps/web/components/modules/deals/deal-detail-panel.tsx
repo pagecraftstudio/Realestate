@@ -22,19 +22,21 @@ import {
 import { useFormatters } from '@/lib/hooks/use-formatters'
 
 const INSTALLMENT_ICONS: Record<InstallmentStatus, React.ReactNode> = {
-  PENDING: <Clock className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />,
+  UPCOMING: <Clock className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />,
   DUE:     <AlertCircle className="h-3.5 w-3.5 text-warning" aria-hidden="true" />,
   OVERDUE: <AlertCircle className="h-3.5 w-3.5 text-destructive" aria-hidden="true" />,
   PAID:    <CheckCircle className="h-3.5 w-3.5 text-success" aria-hidden="true" />,
-  WAIVED:  <CheckCircle className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />,
+  PARTIALLY_PAID: <Clock className="h-3.5 w-3.5 text-warning" aria-hidden="true" />,
+  CANCELLED: <CheckCircle className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />,
 }
 
 const INSTALLMENT_ROW: Record<InstallmentStatus, string> = {
-  PENDING: '',
+  UPCOMING: '',
+  PARTIALLY_PAID: '',
   DUE:     'bg-warning/5',
   OVERDUE: 'bg-destructive/5',
   PAID:    'opacity-65',
-  WAIVED:  'opacity-55',
+  CANCELLED: 'opacity-55',
 }
 
 const KNOWN_UNIT_TYPES = new Set([
@@ -42,8 +44,8 @@ const KNOWN_UNIT_TYPES = new Set([
   'STUDIO', 'OFFICE', 'SHOP', 'WAREHOUSE', 'LAND_PLOT', 'OTHER',
 ])
 const KNOWN_FREQUENCIES = new Set(['MONTHLY', 'QUARTERLY', 'SEMI_ANNUAL', 'ANNUAL', 'ONE_TIME', 'CUSTOM'])
-const KNOWN_INSTALLMENT_STATUSES = new Set(['PENDING', 'DUE', 'OVERDUE', 'PAID', 'WAIVED'])
-const KNOWN_PAYMENT_METHODS = new Set(['CASH', 'BANK_TRANSFER', 'CHEQUE', 'ONLINE', 'OTHER'])
+const KNOWN_INSTALLMENT_STATUSES = new Set(['UPCOMING', 'DUE', 'PARTIALLY_PAID', 'OVERDUE', 'PAID', 'CANCELLED'])
+const KNOWN_PAYMENT_METHODS = new Set(['CASH', 'BANK_TRANSFER', 'CARD', 'CHEQUE', 'OTHER'])
 
 interface Props {
   dealId: string
@@ -223,7 +225,7 @@ export function DealDetailPanel({ dealId }: Props) {
                       </span>
                     </td>
                     <td className="px-4 py-2.5 text-end">
-                      {inst.status !== 'PAID' && inst.status !== 'WAIVED' && (
+                      {inst.status !== 'PAID' && inst.status !== 'CANCELLED' && (
                         <button
                           type="button"
                           onClick={() => setPayInstallmentId(inst.id)}
@@ -305,6 +307,7 @@ export function DealDetailPanel({ dealId }: Props) {
         <RecordPaymentDialog
           dealId={dealId}
           installmentId={payInstallmentId}
+          defaultAmount={Number(deal.installments.find((i) => i.id === payInstallmentId)?.remainingAmount)}
           onClose={() => setPayInstallmentId(null)}
         />
       )}

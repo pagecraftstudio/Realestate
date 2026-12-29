@@ -17,7 +17,7 @@ export function DataTableCard({ children, className }: DataTableCardProps) {
   return (
     <div
       className={cn(
-        'overflow-x-auto rounded-lg border border-border bg-card',
+        'relative overflow-x-auto rounded-lg border border-border bg-card',
         className,
       )}
     >

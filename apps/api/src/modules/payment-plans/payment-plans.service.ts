@@ -289,7 +289,9 @@ export async function listInstallments(
       where,
       select: {
         ...installmentSelect(),
-        paymentPlan: { select: { installments: { select: { id: true }, orderBy: { dueDate: 'asc' } } } },
+        paymentPlan: {
+          select: { deal: { select: { dealNumber: true } }, installments: { select: { id: true }, orderBy: { dueDate: 'asc' } } },
+        },
       },
       orderBy: { dueDate: 'asc' },
       skip,
@@ -300,6 +302,7 @@ export async function listInstallments(
 
   const data = items.map(({ paymentPlan, ...i }) => ({
     ...i,
+    dealNumber: paymentPlan.deal?.dealNumber,
     installmentNumber: paymentPlan.installments.findIndex((p) => p.id === i.id) + 1,
   }))
   return { data, total, page: query.page, limit: query.limit }
@@ -341,31 +344,15 @@ export async function updateInstallment(
 }
 
 /**
- * Recalculate overdue days for all UPCOMING/DUE/PARTIALLY_PAID installments.
- * Called via cron/queue — not exposed as HTTP route.
+ * Marks every unpaid installment past its due day as OVERDUE. Run daily by cron.
+ * Raw SQL so updatedAt is left alone: import undo reads it to mean "edited by a person".
  */
-export async function recalcOverdue(orgId: string) {
-  const now = new Date()
-  const overdue = await prisma.installment.findMany({
-    where: {
-      organizationId: orgId,
-      status: { in: [InstallmentStatus.UPCOMING, InstallmentStatus.DUE, InstallmentStatus.PARTIALLY_PAID] },
-      dueDate: { lt: now },
-    },
-    select: { id: true, dueDate: true },
-  })
-
-  for (const inst of overdue) {
-    const days = Math.floor(
-      (now.getTime() - inst.dueDate.getTime()) / (1000 * 60 * 60 * 24),
-    )
-    await prisma.installment.update({
-      where: { id: inst.id },
-      data: { overdueDays: days, status: InstallmentStatus.OVERDUE },
-    })
-  }
-
-  return { updated: overdue.length }
+export async function markOverdue() {
+  return prisma.$executeRaw`
+    UPDATE installments
+    SET status = 'OVERDUE', overdue_days = (now() AT TIME ZONE 'UTC')::date - due_date::date
+    WHERE status IN ('UPCOMING', 'DUE', 'PARTIALLY_PAID', 'OVERDUE')
+      AND due_date::date < (now() AT TIME ZONE 'UTC')::date`
 }
 
 // ─── Payments ─────────────────────────────────────────────────────────────────

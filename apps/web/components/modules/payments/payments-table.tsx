@@ -18,7 +18,7 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { useFormatters } from '@/lib/hooks/use-formatters'
 
-const METHODS = ['CASH', 'BANK_TRANSFER', 'CHEQUE', 'ONLINE', 'OTHER'] as const
+const METHODS = ['CASH', 'BANK_TRANSFER', 'CARD', 'CHEQUE', 'OTHER'] as const
 
 export function PaymentsTable() {
   const t = useTranslations('payments')

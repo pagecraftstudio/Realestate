@@ -1,12 +1,12 @@
 'use client'
 
 import { useState } from 'react'
+import { RecordPaymentDialog } from '@/components/modules/payments/record-payment-dialog'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Filter } from 'lucide-react'
 import {
   useInstallments,
-  useMarkInstallmentPaid,
   type InstallmentsFilter,
 } from '@/lib/hooks/use-installments'
 import { useCan } from '@/lib/hooks/use-can'
@@ -27,31 +27,15 @@ import { cn } from '@/lib/utils'
 import type { InstallmentStatus } from '@/lib/types-20c'
 
 const ROW_BG: Record<InstallmentStatus, string> = {
-  PENDING: '',
+  UPCOMING: '',
   DUE: 'bg-warning/5',
+  PARTIALLY_PAID: '',
   OVERDUE: 'bg-destructive/5',
   PAID: 'opacity-60',
-  WAIVED: 'opacity-50',
+  CANCELLED: 'opacity-50',
 }
 
-const STATUSES: InstallmentStatus[] = ['PENDING', 'DUE', 'OVERDUE', 'PAID', 'WAIVED']
-
-function MarkPaidButton({ id }: { id: string }) {
-  const t = useTranslations('installments')
-  const mark = useMarkInstallmentPaid(id)
-  return (
-    <Button
-      type="button"
-      size="sm"
-      variant="outline"
-      onClick={() => mark.mutate({})}
-      loading={mark.isPending}
-      className="border-success/30 text-success hover:bg-success/10 hover:text-success"
-    >
-      {t('markPaid')}
-    </Button>
-  )
-}
+const STATUSES: InstallmentStatus[] = ['UPCOMING', 'DUE', 'PARTIALLY_PAID', 'OVERDUE', 'PAID', 'CANCELLED']
 
 export function InstallmentsTable() {
   const t = useTranslations('installments')
@@ -61,6 +45,7 @@ export function InstallmentsTable() {
   const canUpdate = can('installments', 'update')
   const [filter, setFilter] = useState<InstallmentsFilter>({ page: 1, limit: 30 })
   const { data, isLoading, isError, refetch } = useInstallments(filter)
+  const [paying, setPaying] = useState<{ id: string; dealId: string; remaining: number } | null>(null)
 
   return (
     <div className="space-y-4">
@@ -136,7 +121,7 @@ export function InstallmentsTable() {
                       href={`/deals/${inst.dealId}`}
                       className="underline-offset-4 hover:text-foreground hover:underline"
                     >
-                      {inst.dealId.slice(0, 8)}
+                      {inst.dealNumber}
                     </Link>
                   </td>
                   <td className="px-4 py-3 tabular-nums whitespace-nowrap">
@@ -160,7 +145,17 @@ export function InstallmentsTable() {
                   </td>
                   {canUpdate && (
                     <td className="px-4 py-3 text-end whitespace-nowrap">
-                      {status !== 'PAID' && status !== 'WAIVED' && <MarkPaidButton id={inst.id} />}
+                      {status !== 'PAID' && status !== 'CANCELLED' && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setPaying({ id: inst.id, dealId: inst.dealId, remaining: Number(inst.remainingAmount) })}
+                          className="border-success/30 text-success hover:bg-success/10 hover:text-success"
+                        >
+                          {t('markPaid')}
+                        </Button>
+                      )}
                     </td>
                   )}
                 </tr>
@@ -168,6 +163,15 @@ export function InstallmentsTable() {
             })}
           </DataTableBody>
         </DataTableCard>
+      )}
+
+      {paying && (
+        <RecordPaymentDialog
+          dealId={paying.dealId}
+          installmentId={paying.id}
+          defaultAmount={paying.remaining}
+          onClose={() => setPaying(null)}
+        />
       )}
 
       {data && (

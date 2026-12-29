@@ -112,15 +112,15 @@ export async function getDashboardKpis(actor: AuthUser, query: DashboardQuery) {
     prisma.installment.aggregate({
       where: {
         organizationId: orgId,
-        status: { in: [InstallmentStatus.DUE, InstallmentStatus.UPCOMING] },
+        status: { in: [InstallmentStatus.DUE, InstallmentStatus.UPCOMING, InstallmentStatus.PARTIALLY_PAID] },
       },
-      _sum: { amount: true },
+      _sum: { remainingAmount: true },
       _count: true,
     }),
 
     prisma.installment.aggregate({
       where: { organizationId: orgId, status: InstallmentStatus.OVERDUE },
-      _sum: { amount: true },
+      _sum: { remainingAmount: true },
       _count: true,
     }),
 
@@ -201,9 +201,9 @@ export async function getDashboardKpis(actor: AuthUser, query: DashboardQuery) {
     },
     installments: {
       pendingCount:  pendingInstallments._count,
-      pendingAmount: toNumber(pendingInstallments._sum.amount),
+      pendingAmount: toNumber(pendingInstallments._sum.remainingAmount),
       overdueCount:  overdueInstallments._count,
-      overdueAmount: toNumber(overdueInstallments._sum.amount),
+      overdueAmount: toNumber(overdueInstallments._sum.remainingAmount),
     },
     commissions: {
       liabilityTotal: Number(totalCommissionLiability.toFixed(2)),
@@ -635,16 +635,16 @@ export async function getFinancialSummary(actor: AuthUser, query: FinancialSumma
 
     prisma.installment.aggregate({
       where: { organizationId: orgId, status: InstallmentStatus.OVERDUE },
-      _sum: { amount: true },
+      _sum: { remainingAmount: true },
       _count: true,
     }),
 
     prisma.installment.aggregate({
       where: {
         organizationId: orgId,
-        status: { in: [InstallmentStatus.UPCOMING, InstallmentStatus.DUE] },
+        status: { in: [InstallmentStatus.UPCOMING, InstallmentStatus.DUE, InstallmentStatus.PARTIALLY_PAID] },
       },
-      _sum: { amount: true },
+      _sum: { remainingAmount: true },
       _count: true,
     }),
 
@@ -672,11 +672,11 @@ export async function getFinancialSummary(actor: AuthUser, query: FinancialSumma
     },
     installments: {
       overdue: {
-        amount: toNumber(overdueInstallments._sum.amount),
+        amount: toNumber(overdueInstallments._sum.remainingAmount),
         count:  overdueInstallments._count,
       },
       upcoming: {
-        amount: toNumber(upcomingInstallments._sum.amount),
+        amount: toNumber(upcomingInstallments._sum.remainingAmount),
         count:  upcomingInstallments._count,
       },
     },

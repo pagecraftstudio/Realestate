@@ -1005,8 +1005,8 @@
       "CASH": "نقداً",
       "BANK_TRANSFER": "تحويل بنكي",
       "CHEQUE": "شيك",
-      "ONLINE": "أونلاين",
-      "OTHER": "أخرى"
+      "OTHER": "أخرى",
+      "CARD": "بطاقة"
     },
     "selectDeal": "اختر صفقة…",
     "searchDealPlaceholder": "ابحث باسم العميل أو رقم الوحدة…",
@@ -1027,11 +1027,12 @@
     "noInstallmentsDesc": "تظهر جداول الأقساط هنا بعد إنشاء خطط الدفع.",
     "daysOverdue": "(متأخر {days} ي)",
     "statuses": {
-      "PENDING": "معلق",
+      "UPCOMING": "قادم",
       "DUE": "مستحق",
+      "PARTIALLY_PAID": "مدفوع جزئيًا",
       "OVERDUE": "متأخر",
       "PAID": "مدفوع",
-      "WAIVED": "معفو"
+      "CANCELLED": "ملغى"
     }
   },
   "commissions": {

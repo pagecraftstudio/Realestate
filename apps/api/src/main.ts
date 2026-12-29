@@ -5,6 +5,7 @@ import fastifyHelmet from '@fastify/helmet'
 import { getRatelimiter } from './lib/upstash.js'
 import { registerRateLimitHook } from './lib/rate-limit.js'
 import { expireReservations } from './modules/reservations/reservations.service.js'
+import { markOverdue } from './modules/payment-plans/payment-plans.service.js'
 import { listEnvelope } from './utils/list-envelope.js'
 import { authRoutes } from './modules/auth/auth.routes.js'
 import { usersRoutes } from './modules/users/users.routes.js'
@@ -39,7 +40,7 @@ import { prisma } from './lib/prisma.js'
 
 // ─── Build app ────────────────────────────────────────────────────────────────
 
-export { expireReservations }
+export { expireReservations, markOverdue }
 
 export async function buildApp() {
   // Run env validation in serverless context too (not just start())

@@ -101,7 +101,7 @@ export function DealsTable({ initialFilter = {} }: DealsTableProps) {
           description={t('noDealsDesc')}
         />
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border bg-card">
+        <div className="relative overflow-x-auto rounded-lg border border-border bg-card">
           <table className="w-full text-sm">
             <thead className="bg-muted/50">
               <tr>

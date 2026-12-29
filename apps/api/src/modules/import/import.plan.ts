@@ -287,7 +287,7 @@ export function planImport(book: Workbook, existing: Existing, organizationId: s
     for (const l of lines) {
       const settled = l.paid === l.amount
       const late = Math.max(0, Math.floor((today - l.dueDate.getTime()) / 86_400_000))
-      const lineStatus: InstallmentStatus = settled ? 'PAID' : l.paid > 0n ? 'PARTIALLY_PAID' : late > 0 ? 'OVERDUE' : 'UPCOMING'
+      const lineStatus: InstallmentStatus = settled ? 'PAID' : late > 0 ? 'OVERDUE' : l.paid > 0n ? 'PARTIALLY_PAID' : 'UPCOMING'
       const installmentId = newId()
       installments.push({
         id: installmentId, paymentPlanId: planId, dealId: id, organizationId, dueDate: l.dueDate,

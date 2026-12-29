@@ -4,8 +4,8 @@ import type { PipelineStage } from './contracts/pipeline-stages'
 import type { DealStatus } from './contracts/deal-statuses'
 export type { PipelineStage, DealStatus }
 
-export type InstallmentStatus = 'PENDING' | 'DUE' | 'OVERDUE' | 'PAID' | 'WAIVED'
-export type PaymentMethod = 'CASH' | 'BANK_TRANSFER' | 'CHEQUE' | 'ONLINE' | 'OTHER'
+export type InstallmentStatus = 'UPCOMING' | 'DUE' | 'PARTIALLY_PAID' | 'OVERDUE' | 'PAID' | 'CANCELLED'
+export type PaymentMethod = 'CASH' | 'BANK_TRANSFER' | 'CARD' | 'CHEQUE' | 'OTHER'
 export type CommissionStatus = 'PENDING' | 'APPROVED' | 'PAID' | 'CANCELLED'
 
 export interface PaymentPlan {
@@ -32,6 +32,8 @@ export interface Installment {
   dueDate: string
   amount: string
   status: InstallmentStatus
+  remainingAmount: string
+  dealNumber?: string
   paidAt: string | null
   paidAmount: string | null
   notes: string | null

@@ -8,7 +8,7 @@ vi.mock('../src/lib/supabase.js', async (load) => ({
   verifySupabaseToken: async (t: string) => (identities.has(t) ? { id: identities.get(t) } : null),
 }))
 
-import { buildApp } from '../src/main.js'
+import { buildApp, markOverdue } from '../src/main.js'
 import { prisma } from '../src/lib/prisma.js'
 
 const run = `i${Date.now().toString(36)}`
@@ -190,8 +190,15 @@ describe('excel import', () => {
       ['S1', 'PARTIALLY_PAID', 'CONTRACTED', 500.5],
       ['S2', 'COMPLETED', 'SOLD', 1500],
     ])
-    expect(deals[0]!.paymentPlan!.installments.map((i) => [i.status, i.remainingAmount.toString()])).toEqual([['PAID', '0'], ['PARTIALLY_PAID', '499.5']])
+    expect(deals[0]!.paymentPlan!.installments.map((i) => [i.status, i.remainingAmount.toString()])).toEqual([['PAID', '0'], ['OVERDUE', '499.5']])
     expect(new Set(deals.map((d) => d.dealNumber)).size).toBe(2)
+
+    // The daily job marks a late installment without making it look edited, so undo still works.
+    const late = deals[0]!.paymentPlan!.installments[1]!
+    await prisma.installment.update({ where: { id: late.id }, data: { status: 'PARTIALLY_PAID', updatedAt: late.updatedAt } })
+    await markOverdue()
+    const marked = await prisma.installment.findUniqueOrThrow({ where: { id: late.id } })
+    expect([marked.status, marked.overdueDays > 0, marked.updatedAt.getTime()]).toEqual(['OVERDUE', true, late.updatedAt.getTime()])
 
     // Uploading again adds nothing.
     expect((await upload(fixed, true)).json().imported).toBe(false)

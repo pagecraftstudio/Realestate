@@ -7,6 +7,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { timingSafeEqual } from 'node:crypto'
 import { expireReservations } from '../modules/reservations/reservations.service.js'
+import { markOverdue } from '../modules/payment-plans/payment-plans.service.js'
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const secret = process.env['CRON_SECRET']
@@ -25,8 +26,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     const expired = await expireReservations()
-    console.info(`[cron] expired ${expired} reservations`)
-    return res.json({ expired })
+    const overdue = await markOverdue()
+    console.info(`[cron] expired ${expired} reservations, ${overdue} installments overdue`)
+    return res.json({ expired, overdue })
   } catch (err) {
     console.error('[cron/expire-reservations]', err)
     return res.status(500).json({ error: 'Internal error' })

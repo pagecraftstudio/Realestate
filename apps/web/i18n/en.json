@@ -1005,8 +1005,8 @@
       "CASH": "Cash",
       "BANK_TRANSFER": "Bank Transfer",
       "CHEQUE": "Cheque",
-      "ONLINE": "Online",
-      "OTHER": "Other"
+      "OTHER": "Other",
+      "CARD": "Card"
     },
     "selectDeal": "Select a deal…",
     "searchDealPlaceholder": "Search by customer or unit…",
@@ -1027,11 +1027,12 @@
     "noInstallmentsDesc": "Installment schedules appear here once payment plans are created.",
     "daysOverdue": "({days}d overdue)",
     "statuses": {
-      "PENDING": "Pending",
+      "UPCOMING": "Upcoming",
       "DUE": "Due",
+      "PARTIALLY_PAID": "Partially Paid",
       "OVERDUE": "Overdue",
       "PAID": "Paid",
-      "WAIVED": "Waived"
+      "CANCELLED": "Cancelled"
     }
   },
   "commissions": {

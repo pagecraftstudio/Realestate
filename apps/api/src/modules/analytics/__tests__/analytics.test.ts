@@ -74,7 +74,7 @@ vi.mock('../../../lib/prisma.js', () => ({
       aggregate: vi.fn().mockResolvedValue({ _sum: { amount: '650000' }, _count: 3 }),
     },
     installment: {
-      aggregate: vi.fn().mockResolvedValue({ _sum: { amount: '200000' }, _count: 4 }),
+      aggregate: vi.fn().mockResolvedValue({ _sum: { remainingAmount: '200000' }, _count: 4 }),
     },
     commission: {
       aggregate: vi.fn().mockResolvedValue({
