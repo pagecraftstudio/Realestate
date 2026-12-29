@@ -2475,7 +2475,7 @@
   },
   "importData": {
     "title": "Import from Excel",
-    "subtitle": "Bring in projects, units and clients from one file.",
+    "subtitle": "Bring in projects, units, clients, deals and payment schedules from one file.",
     "template": "Download template",
     "howTo": "Fill the template, then check the file. Nothing is saved until you press Import. Records you already have are skipped, not changed.",
     "choose": "Excel file (.xlsx, up to 2 MB)",
@@ -2493,13 +2493,17 @@
     "sheets": {
       "projects": "Projects",
       "units": "Units",
-      "clients": "Clients"
+      "clients": "Clients",
+      "deals": "Deals",
+      "installments": "Installments"
     },
     "counts": {
       "projects": "New projects",
       "buildings": "New buildings",
       "units": "New units",
-      "clients": "New clients"
+      "clients": "New clients",
+      "deals": "New deals",
+      "installments": "New installments"
     },
     "codes": {
       "nameRequired": "Name is missing",
@@ -2514,7 +2518,21 @@
       "contactRequired": "Add a phone or an email",
       "badPhone": "This phone number is too short",
       "badEmail": "This email is not valid",
-      "exists": "Already saved or repeated"
+      "exists": "Already saved or repeated",
+      "unknownUnit": "No unit matches this project, building and number",
+      "duplicateDeal": "This unit has two deal rows",
+      "unitReserved": "This unit has an active reservation",
+      "unitUnavailable": "This unit is marked unavailable",
+      "clientRequired": "Client phone or email is missing",
+      "unknownClient": "No client has this phone or email",
+      "badDiscount": "Discount must be a number below the sale price",
+      "badDate": "Write the date as 31/12/2026",
+      "noDeal": "This unit has no row on the Deals sheet",
+      "badAmount": "Amount must be a number above zero",
+      "badPaid": "Paid amount cannot exceed the amount",
+      "paidDateRequired": "Add the date this was paid",
+      "noSchedule": "Add this deal's payments on the Installments sheet",
+      "scheduleTotal": "Installments do not add up to the sale price"
     },
     "failures": {
       "invalidFile": "This is not a readable .xlsx file",
@@ -2526,12 +2544,15 @@
       "inUse": "Some of these records are already in use, so nothing was deleted.",
       "changed": "Some of these records were edited after the import, so nothing was deleted.",
       "notFound": "This import was already undone.",
-      "forbidden": "Your role cannot do this."
+      "forbidden": "Your role cannot do this.",
+      "changedWhileImporting": "A unit changed while importing. Check the file again."
     },
     "history": "Past imports",
     "undo": "Undo",
     "undoTitle": "Undo this import?",
     "undoBody": "Everything this import created will be deleted. If any of it has been used or edited since, nothing is deleted.",
-    "undone": "Import undone"
+    "undone": "Import undone",
+    "dealsValue": "Total sales",
+    "paidValue": "Already paid"
   }
 }

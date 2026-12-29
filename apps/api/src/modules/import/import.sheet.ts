@@ -37,6 +37,30 @@ export const SHEETS = {
       notes: ['Notes', 'ملاحظات'],
     },
   },
+  deals: {
+    names: ['Deals', 'المبيعات'],
+    columns: {
+      project: ['Project', 'المشروع'],
+      building: ['Building', 'المبنى'],
+      unitNumber: ['Unit number', 'رقم الوحدة'],
+      client: ['Client phone or email', 'هاتف أو بريد العميل'],
+      salePrice: ['Sale price', 'سعر البيع'],
+      discount: ['Discount', 'الخصم'],
+      contractDate: ['Contract date', 'تاريخ التعاقد'],
+    },
+  },
+  installments: {
+    names: ['Installments', 'الأقساط'],
+    columns: {
+      project: ['Project', 'المشروع'],
+      building: ['Building', 'المبنى'],
+      unitNumber: ['Unit number', 'رقم الوحدة'],
+      dueDate: ['Due date', 'تاريخ الاستحقاق'],
+      amount: ['Amount', 'المبلغ'],
+      paid: ['Paid amount', 'المدفوع'],
+      paidDate: ['Paid date', 'تاريخ الدفع'],
+    },
+  },
 } as const
 
 export type SheetKey = keyof typeof SHEETS
@@ -68,7 +92,7 @@ export async function readWorkbook(file: Buffer): Promise<Workbook> {
   } catch {
     throw new AppError('invalidFile')
   }
-  const out: Workbook = { projects: [], units: [], clients: [] }
+  const out: Workbook = { projects: [], units: [], clients: [], deals: [], installments: [] }
   let found = 0
   for (const key of Object.keys(SHEETS) as SheetKey[]) {
     const spec = SHEETS[key]
@@ -89,7 +113,7 @@ export async function readWorkbook(file: Buffer): Promise<Workbook> {
     })
   }
   if (!found) throw new AppError('noSheets')
-  if (!out.projects.length && !out.units.length && !out.clients.length) throw new AppError('empty')
+  if (Object.values(out).every((rows) => !rows.length)) throw new AppError('empty')
   return out
 }
 
@@ -102,7 +126,7 @@ export async function buildTemplate(lang: 'en' | 'ar'): Promise<Buffer> {
       header: names[i],
       width: 18,
       // text format keeps the leading zero of phone numbers and unit numbers like 01
-      style: key === 'phone' || key === 'unitNumber' ? { numFmt: '@' } : {},
+      style: key === 'phone' || key === 'unitNumber' || key === 'client' ? { numFmt: '@' } : {},
     }))
     sheet.getRow(1).font = { bold: true }
   }

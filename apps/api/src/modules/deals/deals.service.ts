@@ -1,5 +1,6 @@
 import { prisma } from '../../lib/prisma.js'
 import { writeAudit } from '../../lib/audit.js'
+import { nextDealSequence } from '../../lib/deal-number.js'
 import type { AuthUser } from '../../types/auth.js'
 import { DealStatus, PipelineStage, Prisma, ReservationStatus, UnitStatus, UserRole } from '@prisma/client'
 import type {
@@ -56,8 +57,7 @@ async function nextDealNumber(tx: Prisma.TransactionClient, orgId: string): Prom
   const now    = new Date()
   const yyyymm = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${orgId}))`
-  const count = await tx.deal.count({ where: { organizationId: orgId } })
-  return `DEAL-${yyyymm}-${String(count + 1).padStart(5, '0')}`
+  return `DEAL-${yyyymm}-${String(await nextDealSequence(tx, orgId)).padStart(5, '0')}`
 }
 
 // ─── Select shape ─────────────────────────────────────────────────────────────

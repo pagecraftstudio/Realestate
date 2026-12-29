@@ -23,12 +23,14 @@ async function staff(token: string, organizationId: string, role: 'COMPANY_ADMIN
 }
 
 /** Fills the downloaded template the way a person would. */
-async function filled(lang: 'en' | 'ar', rows: { projects?: unknown[][]; units?: unknown[][]; clients?: unknown[][] }) {
+async function filled(lang: 'en' | 'ar', rows: { projects?: unknown[][]; units?: unknown[][]; clients?: unknown[][]; deals?: unknown[][]; installments?: unknown[][] }) {
   const res = await app.inject({ method: 'GET', url: `/api/v1/import/template?lang=${lang}`, headers: { authorization: 'Bearer imp' } })
   expect(res.statusCode).toBe(200)
   const book = new ExcelJS.Workbook()
   await book.xlsx.load(res.rawPayload as unknown as ArrayBuffer)
-  const [projects, units, clients] = book.worksheets
+  const [projects, units, clients, deals, installments] = book.worksheets
+  deals!.addRows(rows.deals ?? [])
+  installments!.addRows(rows.installments ?? [])
   projects!.addRows(rows.projects ?? [])
   units!.addRows(rows.units ?? [])
   clients!.addRows(rows.clients ?? [])
@@ -72,7 +74,7 @@ describe('excel import', () => {
     const file = await filled('en', good)
     const preview = (await upload(file, false)).json()
     expect(preview.errors).toEqual([])
-    expect(preview.summary).toEqual({ projects: 1, buildings: 1, units: 2, clients: 1, totalValue: '3500000.50' })
+    expect(preview.summary).toMatchObject({ projects: 1, buildings: 1, units: 2, clients: 1, totalValue: '3500000.50' })
     expect(preview.skipped).toEqual([{ sheet: 'clients', row: 3, code: 'exists', value: 'Sara again' }])
     expect(await prisma.unit.count({ where: { organizationId: orgId } })).toBe(0)
 
@@ -118,7 +120,7 @@ describe('excel import', () => {
     })
     expect((await upload(file, true)).json().imported).toBe(true)
     const [latest] = await history()
-    expect(latest.counts).toEqual({ projects: 1, buildings: 1, units: 1, clients: 1 })
+    expect(latest.counts).toMatchObject({ projects: 1, buildings: 1, units: 1, clients: 1 })
     const url = `/api/v1/import/${latest.id}/undo`
     expect((await post(url, 'impviewer')).statusCode).toBe(403)
 
@@ -139,5 +141,79 @@ describe('excel import', () => {
     expect(await prisma.customer.count({ where: { organizationId: orgId, fullName: 'Omar' } })).toBe(0)
     expect((await history()).map((i: { id: string }) => i.id)).not.toContain(latest.id)
     expect((await post(url)).statusCode).toBe(404)
+  })
+
+  it('loads sales with their schedules so the totals match, and can undo them', async () => {
+    const auth = { authorization: 'Bearer imp' }
+    const setup = await filled('en', {
+      projects: [['Sales']],
+      units: [['Sales', '', '', 'S1', '', '', '', '', 1000, ''], ['Sales', '', '', 'S2', '', '', '', '', 2000, '']],
+      clients: [['Hany', '01555000111', '', '', '']],
+    })
+    expect((await upload(setup, true)).json().imported).toBe(true)
+
+    // Units and client already saved: the second file holds only the sales.
+    const wrong = await filled('en', {
+      deals: [['Sales', '', 'S1', '01555000111', '', '', '']],
+      installments: [['Sales', '', 'S1', '2020-01-01', 900, '', '']],
+    })
+    const bad = (await upload(wrong, true)).json()
+    expect(bad.errors.map((e: { code: string }) => e.code)).toEqual(['scheduleTotal'])
+
+    const file = await filled('ar', {
+      deals: [['Sales', '', 'S1', '+20 155 500 0111', '', '', '15/01/2026'], ['Sales', '', 'S2', '01555000111', 2000, 500, '']],
+      installments: [
+        ['Sales', '', 'S1', '01/02/2026', 400, 400, '01/02/2026'],
+        ['Sales', '', 'S1', '01/03/2026', 600, 100.5, '05/03/2026'],
+        ['Sales', '', 'S1', '01/04/2026', 0.01, '', ''],
+        ['Sales', '', 'S2', '2099-01-01', 1500, 1500, '2026-01-01'],
+      ],
+    })
+    expect((await upload(file, true)).json().errors.map((e: { code: string }) => e.code)).toEqual(['scheduleTotal'])
+
+    const fixed = await filled('en', {
+      deals: [['Sales', '', 'S1', '01555000111', '', '', '15/01/2026'], ['Sales', '', 'S2', '01555000111', 2000, 500, '']],
+      installments: [
+        ['Sales', '', 'S1', '01/02/2026', 400, 400, '01/02/2026'],
+        ['Sales', '', 'S1', '01/03/2026', 600, 100.5, '05/03/2026'],
+        ['Sales', '', 'S2', '2099-01-01', 1500, 1500, '2026-01-01'],
+      ],
+    })
+    const done = (await upload(fixed, true)).json()
+    expect(done.imported).toBe(true)
+    expect(done.summary).toMatchObject({ deals: 2, installments: 3, dealsValue: '2500.00', paidValue: '2000.50' })
+    const deals = await prisma.deal.findMany({
+      where: { organizationId: orgId }, orderBy: { netSaleValue: 'asc' },
+      include: { unit: true, payments: true, paymentPlan: { include: { installments: { orderBy: { dueDate: 'asc' } } } } },
+    })
+    expect(deals.map((d) => [d.unit.unitNumber, d.status, d.unit.status, d.payments.reduce((n, p) => n + Number(p.amount), 0)])).toEqual([
+      ['S1', 'PARTIALLY_PAID', 'CONTRACTED', 500.5],
+      ['S2', 'COMPLETED', 'SOLD', 1500],
+    ])
+    expect(deals[0]!.paymentPlan!.installments.map((i) => [i.status, i.remainingAmount.toString()])).toEqual([['PAID', '0'], ['PARTIALLY_PAID', '499.5']])
+    expect(new Set(deals.map((d) => d.dealNumber)).size).toBe(2)
+
+    // Uploading again adds nothing.
+    expect((await upload(fixed, true)).json().imported).toBe(false)
+
+    const [latest] = (await app.inject({ method: 'GET', url: '/api/v1/import/history', headers: auth })).json()
+    const undo = () => app.inject({ method: 'POST', url: `/api/v1/import/${latest.id}/undo`, headers: auth })
+    // A payment recorded by hand on an imported deal blocks the undo.
+    const inst = deals[0]!.paymentPlan!.installments[1]!
+    const paid = await app.inject({
+      method: 'POST', url: '/api/v1/payments', headers: auth,
+      payload: { dealId: deals[0]!.id, installmentId: inst.id, amount: 1, method: 'CASH', paidAt: new Date().toISOString() },
+    })
+    expect(paid.statusCode).toBe(201)
+    expect((await undo()).json()).toEqual({ error: 'inUse' })
+    await prisma.payment.delete({ where: { id: paid.json().id } })
+    await prisma.installment.update({ where: { id: inst.id }, data: { paidAmount: inst.paidAmount, remainingAmount: inst.remainingAmount, updatedAt: inst.createdAt } })
+    await prisma.deal.update({ where: { id: deals[0]!.id }, data: { updatedAt: deals[0]!.createdAt } })
+
+    expect((await undo()).json()).toEqual({ undone: true })
+    expect(await prisma.deal.count({ where: { organizationId: orgId } })).toBe(0)
+    expect(await prisma.installment.count({ where: { organizationId: orgId } })).toBe(0)
+    const units = await prisma.unit.findMany({ where: { organizationId: orgId, project: { name: 'Sales' } } })
+    expect(units.map((u) => u.status)).toEqual(['AVAILABLE', 'AVAILABLE'])
   })
 })

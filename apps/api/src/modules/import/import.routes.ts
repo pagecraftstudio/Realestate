@@ -12,6 +12,8 @@ export async function importRoutes(fastify: FastifyInstance): Promise<void> {
     requirePermission('projects', 'create'),
     requirePermission('units', 'create'),
     requirePermission('customers', 'create'),
+    requirePermission('deals', 'create'),
+    requirePermission('payments', 'create'),
   ]
 
   const actorOf = (request: object) => (request as { authUser: AuthUser }).authUser
@@ -20,6 +22,8 @@ export async function importRoutes(fastify: FastifyInstance): Promise<void> {
     requirePermission('projects', 'delete'),
     requirePermission('units', 'delete'),
     requirePermission('customers', 'delete'),
+    requirePermission('deals', 'delete'),
+    requirePermission('payments', 'delete'),
   ]
 
   fastify.get('/history', { preHandler }, async (request) => listImports(actorOf(request).organizationId))

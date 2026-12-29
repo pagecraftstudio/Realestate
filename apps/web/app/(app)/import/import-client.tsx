@@ -12,19 +12,20 @@ import { ConfirmDialog } from '@/components/shared/confirm-dialog'
 import { api } from '@/lib/api'
 import { toast } from '@/stores/toast.store'
 
-type Issue = { sheet: 'projects' | 'units' | 'clients'; row: number; code: string; value?: string }
+type Issue = { sheet: 'projects' | 'units' | 'clients' | 'deals' | 'installments'; row: number; code: string; value?: string }
 type Report = {
   imported: boolean
   errors: Issue[]
   skipped: Issue[]
-  summary: { projects: number; buildings: number; units: number; clients: number; totalValue: string }
+  summary: Record<(typeof COUNTS)[number] | (typeof TOTALS)[number], number | string>
 }
 
-type Past = { id: string; createdAt: string; counts: Report['summary'] }
+type Past = { id: string; createdAt: string; counts: Record<(typeof COUNTS)[number], number> }
 
 const SHOWN = 100
 const MAX_BYTES = 2 * 1024 * 1024
-const COUNTS = ['projects', 'buildings', 'units', 'clients'] as const
+const COUNTS = ['projects', 'buildings', 'units', 'clients', 'deals', 'installments'] as const
+const TOTALS = ['totalValue', 'dealsValue', 'paidValue'] as const
 
 export default function ImportClient() {
   const t = useTranslations('importData')
@@ -161,17 +162,19 @@ export default function ImportClient() {
             )}
             {report.errors.length === 0 && (
               <Card className="p-4 sm:p-6">
-                <dl className="grid grid-cols-2 gap-4 sm:grid-cols-5">
+                <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
                   {COUNTS.map((k) => (
                     <div key={k}>
                       <dt className="text-sm text-muted-foreground">{t(`counts.${k}`)}</dt>
                       <dd className="text-xl font-semibold">{report.summary[k].toLocaleString(locale)}</dd>
                     </div>
                   ))}
-                  <div>
-                    <dt className="text-sm text-muted-foreground">{t('totalValue')}</dt>
-                    <dd className="text-xl font-semibold">{Number(report.summary.totalValue).toLocaleString(locale)}</dd>
-                  </div>
+                  {TOTALS.map((k) => (
+                    <div key={k}>
+                      <dt className="text-sm text-muted-foreground">{t(k)}</dt>
+                      <dd className="text-xl font-semibold">{Number(report.summary[k]).toLocaleString(locale)}</dd>
+                    </div>
+                  ))}
                 </dl>
               </Card>
             )}
@@ -196,7 +199,7 @@ export default function ImportClient() {
                       {new Date(past.createdAt).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })}
                     </p>
                     <p className="text-muted-foreground">
-                      {COUNTS.map((k) => `${t(`counts.${k}`)}: ${past.counts[k].toLocaleString(locale)}`).join(' · ')}
+                      {COUNTS.filter((k) => past.counts[k]).map((k) => `${t(`counts.${k}`)}: ${past.counts[k].toLocaleString(locale)}`).join(' · ')}
                     </p>
                   </div>
                   <Button variant="secondary" onClick={() => setUndoing(past.id)} disabled={undo.isPending}>
