@@ -22,6 +22,7 @@ import * as deals from '../src/modules/deals/deals.service.js'
 import * as payments from '../src/modules/payment-plans/payment-plans.service.js'
 import * as units from '../src/modules/units/units.service.js'
 import * as users from '../src/modules/users/users.service.js'
+import { collectionsSummary } from '../src/modules/payment-plans/collections.service.js'
 import * as cheques from '../src/modules/payment-plans/cheques.service.js'
 import { acceptInvite } from '../src/modules/auth/auth.service.js'
 import type { AuthUser } from '../src/types/auth.js'
@@ -254,6 +255,30 @@ describe('one payment over several installments', () => {
     await pay(a, deal!.id, 500, { spread: true })
     expect((await rows()).every((i) => i.status === 'PAID')).toBe(true)
     expect((await prisma.deal.findUniqueOrThrow({ where: { id: deal!.id } })).status).toBe('COMPLETED')
+  })
+})
+
+describe('collections summary', () => {
+  it('splits late from expected and shows only the caller company', async () => {
+    const org = await makeOrg('gamma')
+    const deal = await newDeal(org, (await newUnit(org)).id)
+    await payments.createPaymentPlan(org.actor, {
+      dealId: deal!.id, totalAmount: 900, downPayment: 0, handoverAmount: 0,
+      installmentCount: 3, frequencyMonths: 1, startDate: new Date().toISOString(),
+    })
+    const [late, today, later] = await prisma.installment.findMany({ where: { dealId: deal!.id }, orderBy: { dueDate: 'asc' } })
+    const day = (n: number) => new Date(Date.now() + n * 86400000)
+    await prisma.installment.update({ where: { id: late!.id }, data: { dueDate: day(-45) } })
+    await prisma.installment.update({ where: { id: today!.id }, data: { dueDate: day(0) } })
+    await prisma.installment.update({ where: { id: later!.id }, data: { dueDate: day(400) } })
+    await pay(org, deal!.id, 100, { installmentId: late!.id })
+    const s = await collectionsSummary(org.actor)
+    expect(s.overdue).toEqual({ amount: 200, count: 1 })
+    expect(s.aging.d60).toEqual({ amount: 200, count: 1 })
+    expect(s.next30).toEqual({ amount: 300, count: 1 })
+    expect(s.months.map((m) => m.amount)).toEqual([300])
+    expect(s.projects).toEqual([{ name: 'P', overdue: 200, next30: 300 }])
+    expect((await collectionsSummary((await makeOrg('delta')).actor)).projects).toEqual([])
   })
 })
 

@@ -42,3 +42,20 @@ export function useOpenInstallments(dealId: string) {
     },
   })
 }
+
+export interface CollectionsSummary {
+  overdue: { amount: number; count: number }
+  next30: { amount: number; count: number }
+  cheques: { amount: number; count: number }
+  aging: Record<'d30' | 'd60' | 'd90' | 'older', { amount: number; count: number }>
+  months: { month: string; amount: number; count: number }[]
+  projects: { name: string; overdue: number; next30: number }[]
+}
+
+// Under the 'installments' key, so recording a payment refreshes it.
+export function useCollectionsSummary() {
+  return useQuery({
+    queryKey: ['installments', 'summary'],
+    queryFn: async () => (await api.get<CollectionsSummary>('/api/v1/installments/summary')).data,
+  })
+}

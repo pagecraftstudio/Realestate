@@ -1037,6 +1037,22 @@
       "OVERDUE": "Overdue",
       "PAID": "Paid",
       "CANCELLED": "Cancelled"
+    },
+    "summary": {
+      "overdue": "Overdue",
+      "next30": "Due in 30 days",
+      "cheques": "Cheques in hand",
+      "count": "Count: {count}",
+      "aging": "Overdue by age",
+      "expected": "Expected by month (from today)",
+      "byProject": "By project",
+      "project": "Project",
+      "ages": {
+        "d30": "1–30 days",
+        "d60": "31–60 days",
+        "d90": "61–90 days",
+        "older": "Over 90 days"
+      }
     }
   },
   "commissions": {

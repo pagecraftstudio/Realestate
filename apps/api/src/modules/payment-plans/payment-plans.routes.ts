@@ -10,6 +10,7 @@ import {
   listPaymentsQuerySchema,
 } from './payment-plans.schema.js'
 import * as svc from './payment-plans.service.js'
+import { collectionsSummary } from './collections.service.js'
 
 export async function paymentPlansRoutes(fastify: FastifyInstance) {
   // ═══════════════════════════════════════════════════════════════════════════
@@ -53,6 +54,10 @@ export async function paymentPlansRoutes(fastify: FastifyInstance) {
     const query = listInstallmentsQuerySchema.parse(req.query)
     return svc.listInstallments(req.authUser!, query)
   })
+
+  fastify.get('/installments/summary', {
+    preHandler: [authenticate, requirePermission('installments', 'manage')],
+  }, async (req) => collectionsSummary(req.authUser!))
 
   // Get one installment
   fastify.get('/installments/:id', {
