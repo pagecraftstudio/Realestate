@@ -1,13 +1,14 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { Download } from 'lucide-react'
 import { PageContainer, PageHeader } from '@/components/shared/page-header'
 import { Button } from '@/components/ui/button'
 import { Alert } from '@/components/ui/alert'
 import { Card } from '@/components/ui/card'
+import { ConfirmDialog } from '@/components/shared/confirm-dialog'
 import { api } from '@/lib/api'
 import { toast } from '@/stores/toast.store'
 
@@ -18,6 +19,8 @@ type Report = {
   skipped: Issue[]
   summary: { projects: number; buildings: number; units: number; clients: number; totalValue: string }
 }
+
+type Past = { id: string; createdAt: string; counts: Report['summary'] }
 
 const SHOWN = 100
 const MAX_BYTES = 2 * 1024 * 1024
@@ -31,7 +34,8 @@ export default function ImportClient() {
   const [file, setFile] = useState<File | null>(null)
 
   const failed = (error: unknown) => {
-    const code = (error as { response?: { data?: { error?: string } } }).response?.data?.error
+    const response = (error as { response?: { status?: number; data?: { error?: string } } }).response
+    const code = response?.status === 403 ? 'forbidden' : response?.data?.error
     toast({ type: 'error', title: code && t.has(`failures.${code}`) ? t(`failures.${code}`) : t('failures.generic') })
   }
 
@@ -50,6 +54,22 @@ export default function ImportClient() {
       void queryClient.invalidateQueries()
     },
     onError: failed,
+  })
+
+  const [undoing, setUndoing] = useState<string | null>(null)
+  const history = useQuery({
+    queryKey: ['import-history'],
+    queryFn: async () => (await api.get<Past[]>('/api/v1/import/history')).data,
+  })
+  const undo = useMutation({
+    mutationFn: (id: string) => api.post(`/api/v1/import/${id}/undo`),
+    onSuccess: () => {
+      toast({ type: 'success', title: t('undone') })
+      upload.reset()
+      void queryClient.invalidateQueries()
+    },
+    onError: failed,
+    onSettled: () => setUndoing(null),
   })
 
   async function downloadTemplate() {
@@ -164,7 +184,40 @@ export default function ImportClient() {
             )}
           </>
         )}
+
+        {history.data && history.data.length > 0 && (
+          <Card className="space-y-2 p-4 sm:p-6">
+            <h2 className="text-sm font-semibold">{t('history')}</h2>
+            <ul className="divide-y divide-border">
+              {history.data.map((past) => (
+                <li key={past.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+                  <div>
+                    <p className="font-medium">
+                      {new Date(past.createdAt).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })}
+                    </p>
+                    <p className="text-muted-foreground">
+                      {COUNTS.map((k) => `${t(`counts.${k}`)}: ${past.counts[k].toLocaleString(locale)}`).join(' · ')}
+                    </p>
+                  </div>
+                  <Button variant="secondary" onClick={() => setUndoing(past.id)} disabled={undo.isPending}>
+                    {t('undo')}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
       </div>
+      <ConfirmDialog
+        open={undoing !== null}
+        onCancel={() => setUndoing(null)}
+        title={t('undoTitle')}
+        description={t('undoBody')}
+        confirmLabel={t('undo')}
+        danger
+        loading={undo.isPending}
+        onConfirm={() => undo.mutate(undoing!)}
+      />
     </PageContainer>
   )
 }

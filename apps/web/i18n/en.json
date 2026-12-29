@@ -2522,7 +2522,16 @@
       "tooManyRows": "A sheet has more than 5,000 rows",
       "noSheets": "The file has no Projects, Units or Clients sheet",
       "empty": "The file has no rows",
-      "generic": "Something went wrong. Please try again."
-    }
+      "generic": "Something went wrong. Please try again.",
+      "inUse": "Some of these records are already in use, so nothing was deleted.",
+      "changed": "Some of these records were edited after the import, so nothing was deleted.",
+      "notFound": "This import was already undone.",
+      "forbidden": "Your role cannot do this."
+    },
+    "history": "Past imports",
+    "undo": "Undo",
+    "undoTitle": "Undo this import?",
+    "undoBody": "Everything this import created will be deleted. If any of it has been used or edited since, nothing is deleted.",
+    "undone": "Import undone"
   }
 }

@@ -102,4 +102,39 @@ describe('excel import', () => {
     expect((await upload(Buffer.from('not excel'), false)).json()).toEqual({ error: 'invalidFile' })
     expect((await upload(Buffer.from('x'), false, 'impviewer')).statusCode).toBe(403)
   })
+
+  it('undoes an import only while nothing in it has been used or edited', async () => {
+    const post = (url: string, token = 'imp') => app.inject({ method: 'POST', url, headers: { authorization: `Bearer ${token}` } })
+    const history = async () =>
+      (await app.inject({ method: 'GET', url: '/api/v1/import/history', headers: { authorization: 'Bearer imp' } })).json()
+    const before = await prisma.unit.count({ where: { organizationId: orgId } })
+    const file = await filled('en', {
+      projects: [['Undo']],
+      units: [['Undo', 'B', 1, '1', '', '', '', '', 500, '']],
+      clients: [['Omar', '01112223334', '', '', '']],
+    })
+    expect((await upload(file, true)).json().imported).toBe(true)
+    const [latest] = await history()
+    expect(latest.counts).toEqual({ projects: 1, buildings: 1, units: 1, clients: 1 })
+    const url = `/api/v1/import/${latest.id}/undo`
+    expect((await post(url, 'impviewer')).statusCode).toBe(403)
+
+    const unit = await prisma.unit.findFirstOrThrow({ where: { organizationId: orgId, project: { name: 'Undo' } } })
+    const extra = await prisma.unit.create({
+      data: { organizationId: orgId, projectId: unit.projectId, unitNumber: 'by-hand', price: 1 },
+    })
+    expect((await post(url)).json()).toEqual({ error: 'inUse' })
+    await prisma.unit.delete({ where: { id: extra.id } })
+
+    await prisma.unit.update({ where: { id: unit.id }, data: { price: 600 } })
+    expect((await post(url)).json()).toEqual({ error: 'changed' })
+    // Put it back exactly as imported, then undo.
+    await prisma.unit.update({ where: { id: unit.id }, data: { price: 500, updatedAt: unit.createdAt } })
+    expect((await post(url)).json()).toEqual({ undone: true })
+    expect(await prisma.unit.count({ where: { organizationId: orgId } })).toBe(before)
+    expect(await prisma.project.count({ where: { organizationId: orgId, name: 'Undo' } })).toBe(0)
+    expect(await prisma.customer.count({ where: { organizationId: orgId, fullName: 'Omar' } })).toBe(0)
+    expect((await history()).map((i: { id: string }) => i.id)).not.toContain(latest.id)
+    expect((await post(url)).statusCode).toBe(404)
+  })
 })

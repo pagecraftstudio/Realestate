@@ -3,7 +3,7 @@ import { authenticate } from '../../middleware/authenticate.js'
 import { requirePermission } from '../../middleware/rbac.js'
 import type { AuthUser } from '../../types/auth.js'
 import { buildTemplate, MAX_FILE_BYTES } from './import.sheet.js'
-import { runImport } from './import.service.js'
+import { listImports, runImport, undoImport } from './import.service.js'
 import { AppError } from './import.types.js'
 
 export async function importRoutes(fastify: FastifyInstance): Promise<void> {
@@ -13,6 +13,21 @@ export async function importRoutes(fastify: FastifyInstance): Promise<void> {
     requirePermission('units', 'create'),
     requirePermission('customers', 'create'),
   ]
+
+  const actorOf = (request: object) => (request as { authUser: AuthUser }).authUser
+  const canUndo = [
+    authenticate,
+    requirePermission('projects', 'delete'),
+    requirePermission('units', 'delete'),
+    requirePermission('customers', 'delete'),
+  ]
+
+  fastify.get('/history', { preHandler }, async (request) => listImports(actorOf(request).organizationId))
+
+  fastify.post<{ Params: { id: string } }>('/:id/undo', { preHandler: canUndo }, async (request, reply) => {
+    await undoImport(actorOf(request), request.params.id)
+    return reply.send({ undone: true })
+  })
 
   fastify.get<{ Querystring: { lang?: string } }>('/template', { preHandler }, async (request, reply) => {
     const lang = request.query.lang === 'ar' ? 'ar' : 'en'
@@ -32,7 +47,6 @@ export async function importRoutes(fastify: FastifyInstance): Promise<void> {
     } catch {
       throw new AppError('tooLarge')
     }
-    const actor = (request as typeof request & { authUser: AuthUser }).authUser
-    return reply.send(await runImport(actor, file, request.query.commit === 'true'))
+    return reply.send(await runImport(actorOf(request), file, request.query.commit === 'true'))
   })
 }
