@@ -89,7 +89,6 @@ export async function listTasks(actor: AuthUser, query: ListTasksQuery) {
 
   const where = {
     organizationId: actor.organizationId,
-    ...scope,
     ...(filters.assigneeId  && { assigneeId: filters.assigneeId }),
     ...(filters.status      && { status: filters.status as TaskStatus }),
     ...(filters.priority    && { priority: filters.priority as TaskPriority }),
@@ -97,6 +96,7 @@ export async function listTasks(actor: AuthUser, query: ListTasksQuery) {
     ...(filters.relatedId   && { relatedId: filters.relatedId }),
     ...(overdue             && { dueAt: { lt: now }, status: { notIn: [TaskStatus.DONE, TaskStatus.CANCELLED] } }),
     ...(dueBefore           && !overdue && { dueAt: { lte: new Date(dueBefore) } }),
+    ...scope,
   }
 
   const [items, total] = await Promise.all([

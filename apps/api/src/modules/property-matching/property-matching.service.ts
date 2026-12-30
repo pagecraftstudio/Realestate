@@ -21,6 +21,7 @@ import type {
   ShortlistUnitInput,
   ListMatchRequestsQuery,
 } from './property-matching.schema.js'
+import { readScope } from '../../lib/sales-rules.js'
 
 // ─── Errors ───────────────────────────────────────────────────────────────────
 
@@ -331,11 +332,11 @@ export async function listMatchRequests(actor: AuthUser, q: ListMatchRequestsQue
 
   const where: Prisma.PropertyMatchRequestWhereInput = {
     organizationId: actor.organizationId,
-    ...agentScope,
     ...(q.leadId     ? { leadId:     q.leadId }     : {}),
     ...(q.customerId ? { customerId: q.customerId } : {}),
     ...(q.agentId    ? { agentId:    q.agentId }    : {}),
     ...(q.status     ? { status:     q.status as any } : {}),
+    ...readScope(actor, agentScope),
   }
 
   const [data, total] = await Promise.all([
@@ -358,7 +359,7 @@ export async function listMatchRequests(actor: AuthUser, q: ListMatchRequestsQue
 export async function getMatchRequest(actor: AuthUser, id: string) {
   const agentScope = actor.role === UserRole.SALES_AGENT ? { agentId: actor.id } : {}
   const req = await prisma.propertyMatchRequest.findFirst({
-    where:  { id, organizationId: actor.organizationId, ...agentScope },
+    where:  { id, organizationId: actor.organizationId, ...readScope(actor, agentScope) },
     select: matchRequestSelect(),
   })
   if (!req) throw new NotFoundError('Match request not found')

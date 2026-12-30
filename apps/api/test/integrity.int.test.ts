@@ -23,6 +23,8 @@ import * as payments from '../src/modules/payment-plans/payment-plans.service.js
 import * as units from '../src/modules/units/units.service.js'
 import * as users from '../src/modules/users/users.service.js'
 import * as perms from '../src/modules/settings/permissions.service.js'
+import * as leads from '../src/modules/leads/leads.service.js'
+import { salesRules, assertDiscountAllowed } from '../src/lib/sales-rules.js'
 import { permissionsFor } from '../src/lib/permissions.js'
 import { can } from '../src/lib/rbac.js'
 import { collectionsSummary } from '../src/modules/payment-plans/collections.service.js'
@@ -381,5 +383,34 @@ describe('cheque register', () => {
     expect(next.installmentId).toBe(ids.installmentId)
     expect((await prisma.cheque.findUniqueOrThrow({ where: { id: c.id } })).status).toBe('REPLACED')
     await expect(move(a, c.id, 'DEPOSITED')).rejects.toThrow('wrongStatus')
+  })
+})
+
+describe('company sales rules', () => {
+  it('widens what agents read, never what they change, and caps their discount', async () => {
+    const org = await makeOrg('sales')
+    const orgId = org.org.id
+    const user = (n: string) => prisma.user.create({ data: { organizationId: orgId, email: `${n}-${run}@sales.test`, role: 'SALES_AGENT', status: 'ACTIVE' } })
+    const [a, b] = [await user('a'), await user('b')]
+    const theirs = await prisma.lead.create({ data: { organizationId: orgId, fullName: 'Theirs', phone: '1', assignedAgentId: b.id } })
+    const agent = { ...org.actor, id: a.id, userId: a.id, role: 'SALES_AGENT' as const }
+    const open = { ...agent, sales: salesRules({ sales: { agentSeesAll: true, maxAgentDiscountPct: 5 } }) }
+    const all = { page: 1, limit: 20 } as Parameters<typeof leads.listLeads>[1]
+
+    // Asking for a colleague by id does not get around the rule.
+    expect((await leads.listLeads(agent, { ...all, assignedAgentId: b.id })).data).toHaveLength(0)
+    expect((await leads.listLeads(open, all)).data).toHaveLength(1)
+    await expect(leads.updateLead(open, theirs.id, { fullName: 'Mine now' })).rejects.toThrow('not found')
+
+    expect(() => assertDiscountAllowed(open, 5)).not.toThrow()
+    expect(() => assertDiscountAllowed(open, 5.5)).toThrow('company limit')
+    expect(() => assertDiscountAllowed({ ...open, role: 'SALES_MANAGER' }, 50)).not.toThrow()
+
+    // A lead with nobody chosen follows the company's rule.
+    const make = (data: object) => leads.createLead(org.actor, { fullName: 'N', phone: '2', source: 'OTHER', ...data } as never)
+    expect((await make({})).assignedAgent).toBeNull()
+    await prisma.organization.update({ where: { id: orgId }, data: { settings: { sales: { leadAssignment: 'ROUND_ROBIN' } } } })
+    const picked = [(await make({})).assignedAgent?.id, (await make({})).assignedAgent?.id]
+    expect(picked).toEqual([a.id, b.id])
   })
 })

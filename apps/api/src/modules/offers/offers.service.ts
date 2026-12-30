@@ -8,6 +8,7 @@ import type {
   UpdateOfferStatusInput,
   ListOffersQuery,
 } from './offers.schema.js'
+import { readScope, assertDiscountAllowed } from '../../lib/sales-rules.js'
 
 // ─── Errors ───────────────────────────────────────────────────────────────────
 
@@ -165,18 +166,18 @@ export async function listOffers(
   actor: AuthUser,
   query: ListOffersQuery,
 ) {
-  const scope = agentScope(actor)
+  const scope = readScope(actor, agentScope(actor))
   const { page, limit, ...filters } = query
   const skip = (page - 1) * limit
 
   const where = {
     organizationId: actor.organizationId,
-    ...scope,
     ...(filters.leadId     && { leadId: filters.leadId }),
     ...(filters.customerId && { customerId: filters.customerId }),
     ...(filters.unitId     && { unitId: filters.unitId }),
     ...(filters.agentId    && { agentId: filters.agentId }),
     ...(filters.status     && { status: filters.status as OfferStatus }),
+    ...scope,
   }
 
   const [items, total] = await Promise.all([
@@ -188,7 +189,7 @@ export async function listOffers(
 }
 
 export async function getOffer(actor: AuthUser, id: string) {
-  const scope = agentScope(actor)
+  const scope = readScope(actor, agentScope(actor))
   const offer = await prisma.offer.findFirst({
     where: { id, organizationId: actor.organizationId, ...scope },
     select: offerSelect(),
@@ -217,6 +218,8 @@ export async function updateOffer(
     discount    = Math.max(0, original - input.offeredPrice)
     discountPct = original > 0 ? (discount / original) * 100 : 0
   }
+  // Once sent, the price cannot be lowered past the limit either.
+  if (existing.status !== OfferStatus.DRAFT) assertDiscountAllowed(actor, discountPct)
 
   return prisma.offer.update({
     where: { id },
@@ -253,6 +256,7 @@ export async function updateOfferStatus(
   }
 
   assertEditable(existing.status)
+  if (input.status === 'SENT') assertDiscountAllowed(actor, Number(existing.discountPct))
 
   return prisma.offer.update({
     where: { id },

@@ -8,6 +8,7 @@ import type {
   CompleteViewingInput,
   ListViewingsQuery,
 } from './viewings.schema.js'
+import { readScope } from '../../lib/sales-rules.js'
 
 // ─── Errors ───────────────────────────────────────────────────────────────────
 
@@ -185,12 +186,12 @@ export async function listViewings(actor: AuthUser, query: ListViewingsQuery) {
 
   const where = {
     organizationId: actor.organizationId,
-    ...agentScope(actor),
     ...(agentId    && { agentId }),
     ...(leadId     && { leadId }),
     ...(customerId && { customerId }),
     ...(unitId     && { unitId }),
     ...(status     && { status }),
+    ...readScope(actor, agentScope(actor)),
     ...(from || to
       ? {
           scheduledAt: {
@@ -236,7 +237,7 @@ export async function getViewing(actor: AuthUser, viewingId: string) {
     where: {
       id:             viewingId,
       organizationId: actor.organizationId,
-      ...agentScope(actor),
+      ...readScope(actor, agentScope(actor)),
     },
     select: viewingSelect(),
   })
@@ -415,7 +416,7 @@ export async function upcomingViewings(actor: AuthUser, limitN = 10) {
   return prisma.viewing.findMany({
     where: {
       organizationId: actor.organizationId,
-      ...agentScope(actor),
+      ...readScope(actor, agentScope(actor)),
       scheduledAt: { gte: new Date() },
       status: { in: [ViewingStatus.SCHEDULED, ViewingStatus.CONFIRMED] },
     },

@@ -9,6 +9,7 @@ import type {
   SaveUnitInput,
   AssignCustomerInput,
 } from './customers.schema.js'
+import { readScope } from '../../lib/sales-rules.js'
 
 // ─── Errors ───────────────────────────────────────────────────────────────────
 
@@ -128,8 +129,8 @@ export async function listCustomers(actor: AuthUser, query: ListCustomersQuery) 
 
   const where = {
     organizationId: actor.organizationId,
-    ...agentWhere(actor),
     ...(assignedAgentId && { assignedAgentId }),
+    ...readScope(actor, agentWhere(actor)),
     ...(budgetMin || budgetMax
       ? {
           OR: [
@@ -173,7 +174,7 @@ export async function getCustomer(actor: AuthUser, customerId: string) {
     where: {
       id: customerId,
       organizationId: actor.organizationId,
-      ...agentWhere(actor),
+      ...readScope(actor, agentWhere(actor)),
     },
     select: {
       ...customerSelect(),
@@ -407,7 +408,7 @@ export async function getSavedUnits(actor: AuthUser, customerId: string) {
     where: {
       id: customerId,
       organizationId: actor.organizationId,
-      ...agentWhere(actor),
+      ...readScope(actor, agentWhere(actor)),
     },
     select: { id: true },
   })
@@ -446,7 +447,7 @@ export async function matchUnits(actor: AuthUser, customerId: string) {
     where: {
       id: customerId,
       organizationId: actor.organizationId,
-      ...agentWhere(actor),
+      ...readScope(actor, agentWhere(actor)),
     },
     select: {
       id: true,

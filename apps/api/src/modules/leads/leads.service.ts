@@ -10,6 +10,8 @@ import type {
   ConvertLeadInput,
   SaveUnitInput,
 } from './leads.schema.js'
+import { autoAssign } from './leads.assignment.js'
+import { readScope, salesRules } from '../../lib/sales-rules.js'
 
 // ─── Errors ───────────────────────────────────────────────────────────────────
 
@@ -112,6 +114,14 @@ export async function createLead(actor: AuthUser, data: CreateLeadInput) {
     if (!campaign) throw new NotFoundError('Campaign not found')
   }
 
+  // An agent's own lead stays theirs; otherwise the company's rule picks.
+  const rule = salesRules((await prisma.organization.findUnique({
+    where: { id: actor.organizationId }, select: { settings: true },
+  }))?.settings).leadAssignment
+  const assignedAgentId = data.assignedAgentId
+    ?? (actor.role === UserRole.SALES_AGENT ? actor.id : undefined)
+    ?? (rule === 'OFF' ? undefined : (await autoAssign(actor.organizationId, rule, data.teamId)) ?? undefined)
+
   const lead = await prisma.lead.create({
     data: {
       organizationId: actor.organizationId,
@@ -123,7 +133,7 @@ export async function createLead(actor: AuthUser, data: CreateLeadInput) {
       city: data.city,
       source: data.source,
       campaignId: data.campaignId,
-      assignedAgentId: data.assignedAgentId,
+      assignedAgentId,
       teamId: data.teamId,
       status: data.status,
       temperature: data.temperature,
@@ -152,7 +162,7 @@ export async function createLead(actor: AuthUser, data: CreateLeadInput) {
       type: 'CREATED',
       payload: {
         source: data.source,
-        assignedAgentId: data.assignedAgentId ?? null,
+        assignedAgentId: assignedAgentId ?? null,
       } as Prisma.InputJsonValue,
     },
   })
@@ -179,13 +189,13 @@ export async function listLeads(actor: AuthUser, query: ListLeadsQuery) {
 
   const where = {
     organizationId: actor.organizationId,
-    ...agentFilter,
     ...(status && { status }),
     ...(source && { source }),
     ...(temperature && { temperature }),
     ...(assignedAgentId && { assignedAgentId }),
     ...(teamId && { teamId }),
     ...(campaignId && { campaignId }),
+    ...readScope(actor, agentFilter),
     isArchived: isArchived ?? false,
     ...(budgetMin || budgetMax
       ? {
@@ -237,7 +247,7 @@ export async function getLead(actor: AuthUser, leadId: string) {
     where: {
       id: leadId,
       organizationId: actor.organizationId,
-      ...agentWhere(actor),
+      ...readScope(actor, agentWhere(actor)),
     },
     select: {
       ...leadSelect(),
@@ -451,7 +461,7 @@ export async function assignLead(actor: AuthUser, leadId: string, data: AssignLe
 }
 
 export async function getLeadStats(actor: AuthUser) {
-  const where = { organizationId: actor.organizationId, isArchived: false, ...agentWhere(actor) }
+  const where = { organizationId: actor.organizationId, isArchived: false, ...readScope(actor, agentWhere(actor)) }
   const [total, overdue, statuses, sources] = await Promise.all([
     prisma.lead.count({ where }),
     prisma.lead.count({ where: { ...where, nextFollowupAt: { lt: new Date() }, status: { notIn: ['WON', 'LOST'] } } }),
@@ -516,7 +526,7 @@ export async function getTimeline(actor: AuthUser, leadId: string) {
     where: {
       id: leadId,
       organizationId: actor.organizationId,
-      ...agentWhere(actor),
+      ...readScope(actor, agentWhere(actor)),
     },
     select: { id: true },
   })
@@ -745,7 +755,7 @@ export async function getSavedUnits(actor: AuthUser, leadId: string) {
     where: {
       id: leadId,
       organizationId: actor.organizationId,
-      ...agentWhere(actor),
+      ...readScope(actor, agentWhere(actor)),
     },
     select: { id: true },
   })

@@ -10,6 +10,7 @@ import type {
   UpdatePipelineStageInput,
   ListDealsQuery,
 } from './deals.schema.js'
+import { readScope, assertDiscountAllowed } from '../../lib/sales-rules.js'
 
 // ─── Errors ───────────────────────────────────────────────────────────────────
 
@@ -126,6 +127,10 @@ export async function createDeal(actor: AuthUser, input: CreateDealInput) {
     })
     if (!unit) throw new NotFoundError('Unit not found')
 
+    const listPrice = Number(unit.price)
+    const agreed = input.salePrice - (input.discount ?? 0)
+    if (listPrice > 0) assertDiscountAllowed(actor, ((listPrice - agreed) / listPrice) * 100)
+
     if (!DEALABLE.includes(unit.status)) {
       throw new ConflictError(`Unit is ${unit.status} and cannot take a new deal.`)
     }
@@ -212,19 +217,19 @@ export async function createDeal(actor: AuthUser, input: CreateDealInput) {
 }
 
 export async function listDeals(actor: AuthUser, query: ListDealsQuery) {
-  const scope = agentScope(actor)
+  const scope = readScope(actor, agentScope(actor))
   const { page, limit, ...filters } = query
   const skip = (page - 1) * limit
 
   const where = {
     organizationId: actor.organizationId,
-    ...scope,
     ...(filters.customerId    && { customerId: filters.customerId }),
     ...(filters.unitId        && { unitId: filters.unitId }),
     ...(filters.agentId       && { agentId: filters.agentId }),
     ...(filters.managerId     && { managerId: filters.managerId }),
     ...(filters.status        && { status: filters.status as DealStatus }),
     ...(filters.pipelineStage && { pipelineStage: filters.pipelineStage as PipelineStage }),
+    ...scope,
   }
 
   const [items, total] = await Promise.all([
@@ -236,7 +241,7 @@ export async function listDeals(actor: AuthUser, query: ListDealsQuery) {
 }
 
 export async function getDeal(actor: AuthUser, id: string) {
-  const scope = agentScope(actor)
+  const scope = readScope(actor, agentScope(actor))
   const deal = await prisma.deal.findFirst({
     where: { id, organizationId: actor.organizationId, ...scope },
     select: {

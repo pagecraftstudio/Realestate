@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Building2, SlidersHorizontal, Save, Plus, CheckCircle2, Store } from 'lucide-react'
+import { Building2, Handshake, SlidersHorizontal, Save, Plus, CheckCircle2, Store } from 'lucide-react'
 import {
   useOrgSettings,
   useUpdateOrgSettings,
@@ -22,13 +22,14 @@ import {
   LoadErrorBanner,
 } from '@/components/shared/data-table'
 import { Button } from '@/components/ui/button'
+import { SalesRulesSection } from '@/components/modules/settings/sales-rules-section'
 import { MarketplaceSettingsSection } from '@/components/modules/marketplace/marketplace-settings-section'
 import { cn } from '@/lib/utils'
 
 const CURRENCIES = ['EGP', 'USD', 'EUR', 'SAR', 'AED'] as const
 const TIMEZONES = ['Africa/Cairo', 'Asia/Riyadh', 'Asia/Dubai', 'UTC'] as const
 
-type SettingsTab = 'organization' | 'scoring' | 'marketplace'
+type SettingsTab = 'organization' | 'sales' | 'scoring' | 'marketplace'
 
 // ─── Org profile section ──────────────────────────────────────────────────────
 
@@ -307,18 +308,19 @@ export function SettingsClient() {
   const canManage = can('settings', 'update')
   const initialTab = searchParams.get('tab')
   const [activeTab, setActiveTab] = useState<SettingsTab>(
-    initialTab === 'marketplace' || initialTab === 'scoring' ? initialTab : 'organization',
+    initialTab === 'marketplace' || initialTab === 'scoring' || initialTab === 'sales' ? initialTab : 'organization',
   )
 
   useEffect(() => {
     const param = searchParams.get('tab')
-    if (param === 'marketplace' || param === 'scoring' || param === 'organization') {
+    if (param === 'marketplace' || param === 'scoring' || param === 'sales' || param === 'organization') {
       setActiveTab(param)
     }
   }, [searchParams])
 
   const tabs: { key: SettingsTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { key: 'organization', label: t('orgProfile'), icon: Building2 },
+    { key: 'sales', label: t('sales.tab'), icon: Handshake },
     { key: 'scoring', label: t('scoringRules'), icon: SlidersHorizontal },
     { key: 'marketplace', label: tPub('optInTitle'), icon: Store },
   ]
@@ -363,6 +365,8 @@ export function SettingsClient() {
       <div role="tabpanel">
         {activeTab === 'organization' ? (
           <OrgSection canManage={canManage} />
+        ) : activeTab === 'sales' ? (
+          <SalesRulesSection canManage={canManage} />
         ) : activeTab === 'scoring' ? (
           <ScoringRulesSection canManage={canManage} />
         ) : (

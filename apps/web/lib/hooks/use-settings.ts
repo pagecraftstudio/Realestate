@@ -2,6 +2,12 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 
+export interface SalesRules {
+  agentSeesAll:        boolean
+  maxAgentDiscountPct: number | null
+  leadAssignment:      'OFF' | 'ROUND_ROBIN' | 'LEAST_BUSY'
+}
+
 export interface OrgSettings {
   id:       string
   name:     string
@@ -14,6 +20,7 @@ export interface OrgSettings {
     defaultLeadStatus?:    string
     notificationEmail?:    boolean
     notificationWhatsApp?: boolean
+    sales?:                SalesRules
   } | null
 }
 

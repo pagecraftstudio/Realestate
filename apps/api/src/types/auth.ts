@@ -34,6 +34,8 @@ export interface JwtRefreshPayload {
 export interface AuthUser {
   /** Effective rights with the company's choices; absent means role defaults. */
   permissions?: import('../lib/rbac.js').PermissionMap
+  /** The company's sales rules; absent means the defaults. */
+  sales?: import('../lib/sales-rules.js').SalesRules
   id:             string   // canonical — use this in services
   userId:         string   // alias = id (same value)
   organizationId: string

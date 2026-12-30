@@ -1289,6 +1289,23 @@
       "Asia/Riyadh": "Riyadh (Asia/Riyadh)",
       "Asia/Dubai": "Dubai (Asia/Dubai)",
       "UTC": "UTC"
+    },
+    "sales": {
+      "tab": "Sales rules",
+      "assignment": "New leads with no agent chosen",
+      "assignments": {
+        "OFF": "Leave unassigned",
+        "ROUND_ROBIN": "Give to agents in turn",
+        "LEAST_BUSY": "Give to the agent with the fewest open leads"
+      },
+      "assignmentHint": "A lead an agent adds stays with that agent.",
+      "discount": "Highest discount an agent can offer (%)",
+      "discountHint": "Above this, a manager has to send the offer. Leave empty for no limit.",
+      "seesAll": "Agents can see their colleagues' records",
+      "seesAllHint": "Leads, customers, viewings, offers, reservations, deals and contracts. They can still change only their own. Tasks and commissions stay private.",
+      "save": "Save sales rules",
+      "saved": "Saved.",
+      "saveFailed": "Could not save the sales rules."
     }
   },
   "dashboard": {

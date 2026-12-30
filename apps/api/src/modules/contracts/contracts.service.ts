@@ -8,6 +8,7 @@ import type {
   UpdateContractStatusInput,
   ListContractsQuery,
 } from './contracts.schema.js'
+import { readScope } from '../../lib/sales-rules.js'
 
 // ─── Errors ───────────────────────────────────────────────────────────────────
 
@@ -111,12 +112,12 @@ function contractSelect() {
 export async function listContracts(actor: AuthUser, q: ListContractsQuery) {
   const where: Prisma.ContractWhereInput = {
     organizationId: actor.organizationId,
-    ...agentScope(actor),
     ...(q.customerId   ? { customerId:   q.customerId }   : {}),
     ...(q.dealId       ? { dealId:       q.dealId }       : {}),
     ...(q.agentId      ? { agentId:      q.agentId }      : {}),
     ...(q.status       ? { status:       q.status }       : {}),
     ...(q.contractType ? { contractType: q.contractType } : {}),
+    ...readScope(actor, agentScope(actor)),
   }
 
   const [data, total] = await Promise.all([
@@ -138,7 +139,7 @@ export async function listContracts(actor: AuthUser, q: ListContractsQuery) {
 
 export async function getContract(actor: AuthUser, id: string) {
   const contract = await prisma.contract.findFirst({
-    where: { id, organizationId: actor.organizationId, ...agentScope(actor) },
+    where: { id, organizationId: actor.organizationId, ...readScope(actor, agentScope(actor)) },
     select: contractSelect(),
   })
   if (!contract) throw new NotFoundError('Contract not found')

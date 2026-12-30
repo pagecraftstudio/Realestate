@@ -5,6 +5,7 @@ import { requirePermission } from '../../middleware/rbac.js'
 import { prisma } from '../../lib/prisma.js'
 import { lockOrgSettings } from '../../lib/org-settings.js'
 import { writeAudit } from '../../lib/audit.js'
+import { LEAD_ASSIGNMENT } from '../../lib/sales-rules.js'
 
 const OrgSchema = z.object({
   name: z.string().trim().min(1).max(120).optional(),
@@ -13,6 +14,11 @@ const OrgSchema = z.object({
     timezone: z.string().max(64),
     notificationEmail: z.boolean(),
     notificationWhatsApp: z.boolean(),
+    sales: z.object({
+      agentSeesAll: z.boolean(),
+      maxAgentDiscountPct: z.number().min(0).max(100).nullable(),
+      leadAssignment: z.enum(LEAD_ASSIGNMENT),
+    }),
   }).partial().optional(),
 })
 const RuleSchema = z.object({ signal: z.string().trim().min(1).max(120), points: z.number().int().min(-100).max(100) })

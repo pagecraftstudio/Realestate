@@ -8,6 +8,7 @@ import type {
   CancelReservationInput,
   ListReservationsQuery,
 } from './reservations.schema.js'
+import { readScope } from '../../lib/sales-rules.js'
 
 // ─── Errors ───────────────────────────────────────────────────────────────────
 
@@ -162,17 +163,17 @@ export async function listReservations(
   actor: AuthUser,
   query: ListReservationsQuery,
 ) {
-  const scope = actor.role === UserRole.SALES_AGENT ? { agentId: actor.id } : {}
+  const scope = readScope(actor, actor.role === UserRole.SALES_AGENT ? { agentId: actor.id } : {})
   const { page, limit, ...filters } = query
   const skip = (page - 1) * limit
 
   const where = {
     organizationId: actor.organizationId,
-    ...scope,
     ...(filters.customerId && { customerId: filters.customerId }),
     ...(filters.unitId     && { unitId: filters.unitId }),
     ...(filters.agentId    && { agentId: filters.agentId }),
     ...(filters.status     && { status: filters.status as ReservationStatus }),
+    ...scope,
   }
 
   const [items, total] = await Promise.all([
@@ -186,7 +187,7 @@ export async function listReservations(
 }
 
 export async function getReservation(actor: AuthUser, id: string) {
-  const scope = actor.role === UserRole.SALES_AGENT ? { agentId: actor.id } : {}
+  const scope = readScope(actor, actor.role === UserRole.SALES_AGENT ? { agentId: actor.id } : {})
   const reservation = await prisma.reservation.findFirst({
     where: { id, organizationId: actor.organizationId, ...scope },
     select: reservationSelect(),
