@@ -14,6 +14,13 @@ export interface ReservationRules {
   agentNeedsApproval: boolean
 }
 
+export interface CollectionRules {
+  graceDays:        number
+  lateFeeType:      'NONE' | 'FIXED' | 'PERCENT_PER_MONTH'
+  lateFeeValue:     number
+  redepositBounced: boolean
+}
+
 export interface OrgSettings {
   id:       string
   name:     string
@@ -28,6 +35,7 @@ export interface OrgSettings {
     notificationWhatsApp?: boolean
     sales?:                SalesRules
     reservations?:         ReservationRules
+    collections?:          CollectionRules
   } | null
 }
 

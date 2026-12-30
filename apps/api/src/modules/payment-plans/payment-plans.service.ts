@@ -36,6 +36,7 @@ export class ValidationError extends Error {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
+import { collectionRules, lateFee } from '../../lib/collection-rules.js'
 /**
  * Generate installment schedule from payment plan params.
  * Down payment + installments + optional handover = totalAmount.
@@ -287,8 +288,13 @@ export async function listInstallments(
     prisma.installment.count({ where }),
   ])
 
+  const rules = actor.collections ?? collectionRules(null)
+  const today = Math.floor(Date.now() / 86_400_000)
   const data = items.map(({ paymentPlan, ...i }) => ({
     ...i,
+    lateFee: i.status === InstallmentStatus.PAID || i.status === InstallmentStatus.CANCELLED
+      ? 0
+      : lateFee(rules, Number(i.remainingAmount), today - Math.floor(i.dueDate.getTime() / 86_400_000)),
     dealNumber: paymentPlan.deal?.dealNumber,
     installmentNumber: paymentPlan.installments.findIndex((p) => p.id === i.id) + 1,
   }))
@@ -331,15 +337,24 @@ export async function updateInstallment(
 }
 
 /**
- * Marks every unpaid installment past its due day as OVERDUE. Run daily by cron.
- * Raw SQL so updatedAt is left alone: import undo reads it to mean "edited by a person".
+ * Marks every unpaid installment past its due day, plus the company's grace days, as OVERDUE.
+ * Run daily by cron. Raw SQL so updatedAt is left alone: import undo reads it to mean "edited by a person".
  */
 export async function markOverdue() {
+  // A longer grace period than before takes the mark off again.
+  await prisma.$executeRaw`
+    UPDATE installments i
+    SET status = (CASE WHEN i.paid_amount > 0 THEN 'PARTIALLY_PAID' ELSE 'UPCOMING' END)::installment_status_enum, overdue_days = 0
+    FROM organizations o
+    WHERE o.id = i.organization_id AND i.status = 'OVERDUE'
+      AND i.due_date::date >= (now() AT TIME ZONE 'UTC')::date - COALESCE((o.settings->'collections'->>'graceDays')::int, 0)
+      AND COALESCE((o.settings->'collections'->>'graceDays')::int, 0) > 0`
   return prisma.$executeRaw`
-    UPDATE installments
-    SET status = 'OVERDUE', overdue_days = (now() AT TIME ZONE 'UTC')::date - due_date::date
-    WHERE status IN ('UPCOMING', 'DUE', 'PARTIALLY_PAID', 'OVERDUE')
-      AND due_date::date < (now() AT TIME ZONE 'UTC')::date`
+    UPDATE installments i
+    SET status = 'OVERDUE', overdue_days = (now() AT TIME ZONE 'UTC')::date - i.due_date::date
+    FROM organizations o
+    WHERE o.id = i.organization_id AND i.status IN ('UPCOMING', 'DUE', 'PARTIALLY_PAID', 'OVERDUE')
+      AND i.due_date::date < (now() AT TIME ZONE 'UTC')::date - COALESCE((o.settings->'collections'->>'graceDays')::int, 0)`
 }
 
 // ─── Payments ─────────────────────────────────────────────────────────────────

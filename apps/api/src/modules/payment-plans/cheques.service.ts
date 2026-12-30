@@ -86,6 +86,10 @@ export async function setChequeStatus(actor: AuthUser, id: string, input: Cheque
     const { deal, cheque } = await lockCheque(tx, actor, id)
     if (!FROM[input.status].includes(cheque.status)) throw new ConflictError('wrongStatus')
 
+    if (input.status === 'DEPOSITED' && cheque.status === 'BOUNCED' && actor.collections?.redepositBounced === false) {
+      throw new ConflictError('noRedeposit')
+    }
+
     const data: Prisma.ChequeUncheckedUpdateInput = { status: input.status }
     if (input.status === 'DEPOSITED') data.depositedAt = new Date()
     if (input.status === 'BOUNCED') Object.assign(data, { bouncedAt: new Date(), bounceReason: input.reason })

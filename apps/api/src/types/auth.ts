@@ -37,6 +37,7 @@ export interface AuthUser {
   /** The company's sales rules; absent means the defaults. */
   sales?: import('../lib/sales-rules.js').SalesRules
   holds?: import('../lib/sales-rules.js').ReservationRules
+  collections?: import('../lib/collection-rules.js').CollectionRules
   id:             string   // canonical — use this in services
   userId:         string   // alias = id (same value)
   organizationId: string

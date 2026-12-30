@@ -33,6 +33,7 @@ export interface Installment {
   amount: string
   status: InstallmentStatus
   remainingAmount: string
+  lateFee?: number
   dealNumber?: string
   paidAt: string | null
   paidAmount: string | null

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Landmark, Plus } from 'lucide-react'
 import { useCheques, type Cheque, type ChequesFilter, type ChequeStatus } from '@/lib/hooks/use-cheques'
+import { useAuthStore } from '@/stores/auth.store'
 import { useCan } from '@/lib/hooks/use-can'
 import { useFormatters } from '@/lib/hooks/use-formatters'
 import { PageHeader } from '@/components/shared/page-header'
@@ -35,6 +36,7 @@ export function ChequesClient() {
   const { formatAmount, formatDate } = useFormatters()
   const { can } = useCan()
   const canUpdate = can('payments', 'update')
+  const noRedeposit = useAuthStore((s) => s.user?.collectionRules?.redepositBounced === false)
   const [filter, setFilter] = useState<ChequesFilter>({ page: 1, limit: 30 })
   const { data, isLoading, isError, refetch } = useCheques(filter)
   const [adding, setAdding] = useState<{ replaces?: Cheque } | null>(null)
@@ -118,7 +120,7 @@ export function ChequesClient() {
                 {canUpdate && (
                   <td className="px-4 py-3 text-end whitespace-nowrap">
                     <div className="flex justify-end gap-1.5">
-                      {NEXT[c.status].map((action) => (
+                      {NEXT[c.status].filter((a) => !(noRedeposit && c.status === 'BOUNCED' && a === 'DEPOSITED')).map((action) => (
                         <Button
                           key={action}
                           type="button"

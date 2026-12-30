@@ -54,7 +54,13 @@ export function CollectionsSummary() {
   return (
     <div className="mb-6 space-y-3">
       <div className="grid gap-3 sm:grid-cols-3">
-        <StatCard label={t('overdue')} icon={AlertTriangle} accent="red" {...card(data?.overdue)} />
+        <StatCard
+          label={t('overdue')}
+          icon={AlertTriangle}
+          accent="red"
+          {...card(data?.overdue)}
+          {...(!!data?.lateFees && { sub: `${t('count', { count: formatNumber(data.overdue.count) })} · ${t('lateFees', { amount: formatAmount(data.lateFees) })}` })}
+        />
         <StatCard label={t('next30')} icon={CalendarClock} accent="amber" {...card(data?.next30)} />
         <StatCard label={t('cheques')} icon={Landmark} {...card(data?.cheques)} />
       </div>

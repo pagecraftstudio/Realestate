@@ -1061,8 +1061,10 @@
         "d60": "31–60 days",
         "d90": "61–90 days",
         "older": "Over 90 days"
-      }
-    }
+      },
+      "lateFees": "Late fees: {amount}"
+    },
+    "lateFee": "Late fee: {amount}"
   },
   "commissions": {
     "title": "Commissions",
@@ -1299,7 +1301,7 @@
       "UTC": "UTC"
     },
     "sales": {
-      "tab": "Sales rules",
+      "tab": "Company rules",
       "assignment": "New leads with no agent chosen",
       "assignments": {
         "OFF": "Leave unassigned",
@@ -1311,15 +1313,28 @@
       "discountHint": "Above this, a manager has to send the offer. Leave empty for no limit.",
       "seesAll": "Agents can see their colleagues' records",
       "seesAllHint": "Leads, customers, viewings, offers, reservations, deals and contracts. They can still change only their own. Tasks and commissions stay private.",
-      "save": "Save sales rules",
+      "save": "Save company rules",
       "saved": "Saved.",
-      "saveFailed": "Could not save the sales rules.",
+      "saveFailed": "Could not save the company rules.",
       "holds": "Reservations",
       "holdDays": "How long a hold lasts (days)",
       "holdDaysHint": "Agents cannot set a longer one. Leave empty for no limit.",
       "minDeposit": "Smallest deposit an agent can take",
       "minDepositHint": "Leave empty to require none. Managers can go below it.",
-      "approval": "An agent's hold needs approval before it becomes a deal"
+      "approval": "An agent's hold needs approval before it becomes a deal",
+      "collections": "Collections",
+      "grace": "Days of grace after the due date",
+      "graceHint": "An installment is marked overdue only after these days.",
+      "lateFee": "Late fee",
+      "lateFeeHint": "Shown to your team on overdue installments. It is not added to the balance or charged automatically.",
+      "fees": {
+        "NONE": "No late fee",
+        "FIXED": "A fixed amount per installment",
+        "PERCENT_PER_MONTH": "A percentage for each month late"
+      },
+      "feeAmount": "Amount",
+      "feePercent": "Percent of the unpaid amount, per month",
+      "redeposit": "A bounced cheque can be deposited again"
     }
   },
   "dashboard": {
@@ -2653,7 +2668,8 @@
       "exceedsBalance": "This is more than is still owed, counting the cheques already in hand.",
       "dealCancelled": "This deal is cancelled.",
       "cannotClear": "This cheque is more than what is still owed on the installment or deal.",
-      "wrongStatus": "This cheque has already changed. Refresh and try again."
+      "wrongStatus": "This cheque has already changed. Refresh and try again.",
+      "noRedeposit": "Your company does not allow depositing a bounced cheque again. Replace it instead."
     }
   },
   "permissions": {

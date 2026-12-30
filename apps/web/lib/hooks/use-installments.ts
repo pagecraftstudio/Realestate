@@ -46,6 +46,7 @@ export function useOpenInstallments(dealId: string) {
 export interface CollectionsSummary {
   overdue: { amount: number; count: number }
   next30: { amount: number; count: number }
+  lateFees: number
   cheques: { amount: number; count: number }
   aging: Record<'d30' | 'd60' | 'd90' | 'older', { amount: number; count: number }>
   months: { month: string; amount: number; count: number }[]

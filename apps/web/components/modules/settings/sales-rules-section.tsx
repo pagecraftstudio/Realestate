@@ -8,9 +8,10 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useOrgSettings, useUpdateOrgSettings, type SalesRules } from '@/lib/hooks/use-settings'
+import { useOrgSettings, useUpdateOrgSettings, type SalesRules, type CollectionRules } from '@/lib/hooks/use-settings'
 
 const FIELD = 'h-9 w-full max-w-xs rounded-md border border-input bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60'
+const FEES = ['NONE', 'FIXED', 'PERCENT_PER_MONTH'] as const
 const ASSIGNMENT = ['OFF', 'ROUND_ROBIN', 'LEAST_BUSY'] as const
 
 export function SalesRulesSection({ canManage }: { canManage: boolean }) {
@@ -23,6 +24,10 @@ export function SalesRulesSection({ canManage }: { canManage: boolean }) {
   const [holdDays, setHoldDays] = useState('')
   const [minDeposit, setMinDeposit] = useState('')
   const [approval, setApproval] = useState(false)
+  const [grace, setGrace] = useState('')
+  const [feeType, setFeeType] = useState<CollectionRules['lateFeeType']>('NONE')
+  const [fee, setFee] = useState('')
+  const [redeposit, setRedeposit] = useState(true)
 
   useEffect(() => {
     if (!org) return
@@ -34,6 +39,11 @@ export function SalesRulesSection({ canManage }: { canManage: boolean }) {
     setHoldDays(r?.holdDays?.toString() ?? '')
     setMinDeposit(r?.minDeposit?.toString() ?? '')
     setApproval(r?.agentNeedsApproval ?? false)
+    const c = org.settings?.collections
+    setGrace(c?.graceDays?.toString() ?? '0')
+    setFeeType(c?.lateFeeType ?? 'NONE')
+    setFee(c?.lateFeeValue ? c.lateFeeValue.toString() : '')
+    setRedeposit(c?.redepositBounced ?? true)
   }, [org])
 
   if (isLoading) return <Skeleton className="h-64 w-full" />
@@ -51,6 +61,12 @@ export function SalesRulesSection({ canManage }: { canManage: boolean }) {
               leadAssignment: assignment,
               maxAgentDiscountPct: limit === '' ? null : Number(limit),
               agentSeesAll: seesAll,
+            },
+            collections: {
+              graceDays: Number(grace || 0),
+              lateFeeType: feeType,
+              lateFeeValue: feeType === 'NONE' ? 0 : Number(fee || 0),
+              redepositBounced: redeposit,
             },
             reservations: {
               holdDays: holdDays === '' ? null : Number(holdDays),
@@ -112,6 +128,32 @@ export function SalesRulesSection({ canManage }: { canManage: boolean }) {
           <label className="flex min-h-8 cursor-pointer items-center gap-2 text-sm font-medium text-foreground">
             <Checkbox checked={approval} disabled={!canManage} onChange={(e) => setApproval(e.target.checked)} />
             {t('approval')}
+          </label>
+        </fieldset>
+
+        <fieldset className="space-y-6 border-t border-border pt-5">
+          <legend className="text-sm font-semibold text-foreground">{t('collections')}</legend>
+          <label className="block space-y-1.5 text-sm font-medium text-foreground">
+            <span className="block">{t('grace')}</span>
+            <input type="number" min={0} max={90} step={1} inputMode="numeric" value={grace} disabled={!canManage} className={FIELD} onChange={(e) => setGrace(e.target.value)} />
+            <span className="block text-xs font-normal text-muted-foreground">{t('graceHint')}</span>
+          </label>
+          <label className="block space-y-1.5 text-sm font-medium text-foreground">
+            <span className="block">{t('lateFee')}</span>
+            <select value={feeType} disabled={!canManage} className={FIELD} onChange={(e) => setFeeType(e.target.value as CollectionRules['lateFeeType'])}>
+              {FEES.map((f) => <option key={f} value={f}>{t(`fees.${f}`)}</option>)}
+            </select>
+            <span className="block text-xs font-normal text-muted-foreground">{t('lateFeeHint')}</span>
+          </label>
+          {feeType !== 'NONE' && (
+            <label className="block space-y-1.5 text-sm font-medium text-foreground">
+              <span className="block">{t(feeType === 'FIXED' ? 'feeAmount' : 'feePercent')}</span>
+              <input type="number" min={0} step="any" inputMode="decimal" required value={fee} disabled={!canManage} className={FIELD} onChange={(e) => setFee(e.target.value)} />
+            </label>
+          )}
+          <label className="flex min-h-8 cursor-pointer items-center gap-2 text-sm font-medium text-foreground">
+            <Checkbox checked={redeposit} disabled={!canManage} onChange={(e) => setRedeposit(e.target.checked)} />
+            {t('redeposit')}
           </label>
         </fieldset>
 

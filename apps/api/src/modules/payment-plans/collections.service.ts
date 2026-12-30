@@ -1,4 +1,5 @@
 import { prisma } from '../../lib/prisma.js'
+import { collectionRules } from '../../lib/collection-rules.js'
 import type { AuthUser } from '../../types/auth.js'
 
 type Money = { amount: number; count: number }
@@ -9,18 +10,21 @@ type Money = { amount: number; count: number }
  */
 export async function collectionsSummary(actor: AuthUser) {
   const org = actor.organizationId
+  const rules = actor.collections ?? collectionRules(null)
+  const grace = rules.graceDays
   const [rows, months, cheques] = await Promise.all([
     // Overdue by age, and overdue / next 30 days, per project.
-    prisma.$queryRaw<{ project: string; bucket: string; amount: number; count: number }[]>`
+    prisma.$queryRaw<{ project: string; bucket: string; amount: number; count: number; monthly: number }[]>`
       SELECT p.name AS project,
         CASE
-          WHEN i.due_date::date >= t.day THEN 'next30'
+          WHEN t.day - i.due_date::date <= ${grace}::int THEN 'next30'
           WHEN t.day - i.due_date::date <= 30 THEN 'd30'
           WHEN t.day - i.due_date::date <= 60 THEN 'd60'
           WHEN t.day - i.due_date::date <= 90 THEN 'd90'
           ELSE 'older'
         END AS bucket,
-        sum(i.remaining_amount)::float8 AS amount, count(*)::int AS count
+        sum(i.remaining_amount)::float8 AS amount, count(*)::int AS count,
+        sum(i.remaining_amount * ceil((t.day - i.due_date::date) / 30.0))::float8 AS monthly
       FROM installments i
       CROSS JOIN (SELECT (now() AT TIME ZONE 'UTC')::date AS day) t
       JOIN deals d ON d.id = i.deal_id
@@ -57,6 +61,7 @@ export async function collectionsSummary(actor: AuthUser) {
     to.count += row.count
   }
 
+  let lateFees = 0
   for (const row of rows) {
     const project = projects.get(row.project) ?? { name: row.project, overdue: 0, next30: 0 }
     projects.set(row.project, project)
@@ -65,6 +70,8 @@ export async function collectionsSummary(actor: AuthUser) {
       project.next30 = cents(project.next30, row.amount)
     } else {
       add(overdue, row)
+      if (rules.lateFeeType === 'FIXED') lateFees = cents(lateFees, row.count * rules.lateFeeValue)
+      if (rules.lateFeeType === 'PERCENT_PER_MONTH') lateFees = cents(lateFees, row.monthly * (rules.lateFeeValue / 100))
       add(aging[row.bucket as keyof typeof aging], row)
       project.overdue = cents(project.overdue, row.amount)
     }
@@ -73,6 +80,7 @@ export async function collectionsSummary(actor: AuthUser) {
   return {
     overdue,
     next30,
+    lateFees,
     cheques: { amount: Number(cheques._sum.amount ?? 0), count: cheques._count },
     aging,
     months,

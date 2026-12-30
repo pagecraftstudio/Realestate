@@ -136,6 +136,9 @@ export function InstallmentsTable() {
                   </td>
                   <td className="px-4 py-3 text-end font-medium text-foreground tabular-nums whitespace-nowrap">
                     {formatAmount(inst.amount)}
+                    {!!inst.lateFee && (
+                      <span className="block text-xs font-normal text-destructive">{t('lateFee', { amount: formatAmount(inst.lateFee) })}</span>
+                    )}
                   </td>
                   <td className="px-4 py-3 text-end text-muted-foreground tabular-nums whitespace-nowrap">
                     {inst.paidAmount ? formatAmount(inst.paidAmount) : '—'}

@@ -19,6 +19,12 @@ const OrgSchema = z.object({
       minDeposit: z.number().positive().nullable(),
       agentNeedsApproval: z.boolean(),
     }),
+    collections: z.object({
+      graceDays: z.number().int().min(0).max(90),
+      lateFeeType: z.enum(['NONE', 'FIXED', 'PERCENT_PER_MONTH']),
+      lateFeeValue: z.number().min(0),
+      redepositBounced: z.boolean(),
+    }),
     sales: z.object({
       agentSeesAll: z.boolean(),
       maxAgentDiscountPct: z.number().min(0).max(100).nullable(),

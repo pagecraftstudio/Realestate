@@ -23,6 +23,7 @@ import * as payments from '../src/modules/payment-plans/payment-plans.service.js
 import * as units from '../src/modules/units/units.service.js'
 import * as users from '../src/modules/users/users.service.js'
 import * as perms from '../src/modules/settings/permissions.service.js'
+import { collectionRules } from '../src/lib/collection-rules.js'
 import * as leads from '../src/modules/leads/leads.service.js'
 import { salesRules, assertDiscountAllowed, reservationRules } from '../src/lib/sales-rules.js'
 import { permissionsFor } from '../src/lib/permissions.js'
@@ -437,5 +438,40 @@ describe('company reservation rules', () => {
     await expect(reservations.approveReservation(agent, held.id)).rejects.toThrow('cannot approve')
     expect((await reservations.approveReservation(org.actor, held.id)).awaitingApproval).toBe(false)
     await expect(deals.createDeal(org.actor, sale)).resolves.toBeTruthy()
+  })
+})
+
+describe('company collection rules', () => {
+  it('honours grace days, totals late fees, and can refuse to redeposit', async () => {
+    const org = await makeOrg('collect')
+    const orgId = org.org.id
+    const unit = await prisma.unit.create({ data: { organizationId: orgId, projectId: org.project.id, unitNumber: 'C1', unitType: 'APARTMENT', price: 100000, status: 'AVAILABLE' } })
+    const deal = await deals.createDeal(org.actor, { unitId: unit.id, customerId: org.customer.id, salePrice: 100000 } as never)
+    const plan = await payments.createPaymentPlan(org.actor, {
+      dealId: deal!.id, totalAmount: 100000, downPayment: 0, installmentCount: 1, frequencyMonths: 1,
+      startDate: new Date(Date.now() - 10 * 86_400_000).toISOString(),
+    } as never)
+    const id = plan!.installments[0]!.id
+    const status = async () => (await prisma.installment.findUniqueOrThrow({ where: { id } })).status
+    const set = (collections: object) => prisma.organization.update({ where: { id: orgId }, data: { settings: { collections } } })
+
+    await payments.markOverdue()
+    expect(await status()).toBe('OVERDUE')
+    await set({ graceDays: 30 })
+    await payments.markOverdue()
+    expect(await status()).toBe('UPCOMING')
+
+    const rules = collectionRules({ collections: { lateFeeType: 'PERCENT_PER_MONTH', lateFeeValue: 1.5, redepositBounced: false } })
+    const actor = { ...org.actor, collections: rules }
+    const summary = await collectionsSummary(actor)
+    expect(summary.overdue.count).toBe(1)
+    expect(summary.lateFees).toBe(1500)
+    expect((await payments.listInstallments(actor, { dealId: deal!.id, page: 1, limit: 10 })).data[0]!.lateFee).toBe(1500)
+    expect((await collectionsSummary({ ...actor, collections: { ...rules, graceDays: 30 } })).overdue.count).toBe(0)
+
+    const cheque = await cheques.createCheque(actor, { dealId: deal!.id, chequeNumber: 'R1', bankName: 'B', amount: 5, dueDate: new Date().toISOString() })
+    await cheques.setChequeStatus(actor, cheque.id, { status: 'DEPOSITED' } as never)
+    await cheques.setChequeStatus(actor, cheque.id, { status: 'BOUNCED', reason: 'funds' } as never)
+    await expect(cheques.setChequeStatus(actor, cheque.id, { status: 'DEPOSITED' } as never)).rejects.toThrow('noRedeposit')
   })
 })
