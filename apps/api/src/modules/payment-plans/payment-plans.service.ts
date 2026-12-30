@@ -1,6 +1,7 @@
 import { prisma } from '../../lib/prisma.js'
 import { can } from '../../lib/rbac.js'
 import { isOwner } from '../../lib/permissions.js'
+import { refundable } from './refunds.service.js'
 import { DealStatus, InstallmentStatus, PaymentStatus, Prisma, UnitStatus, UserRole } from '@prisma/client'
 import type { AuthUser } from '../../types/auth.js'
 import { writeAudit } from '../../lib/audit.js'
@@ -638,6 +639,9 @@ export async function voidPayment(actor: AuthUser, id: string, reason: string) {
     if (payment.status !== PaymentStatus.COMPLETED) {
       throw new ConflictError('Only COMPLETED payments can be voided')
     }
+    if (deal.status === DealStatus.CANCELLED && payment.amount.gt(await refundable(tx, found.dealId))) {
+      throw new ConflictError('This money was already refunded. Reverse the refund first.')
+    }
 
     const updated = await tx.payment.update({
       where: { id },
@@ -662,7 +666,9 @@ export async function voidPayment(actor: AuthUser, id: string, reason: string) {
         data: {
           paidAmount:      newPaid,
           remainingAmount: inst.amount.minus(newPaid),
-          status: newPaid.isZero() ? InstallmentStatus.UPCOMING : InstallmentStatus.PARTIALLY_PAID,
+          // A cancelled deal owes nothing, so its installments stay closed.
+          status: deal.status === DealStatus.CANCELLED ? InstallmentStatus.CANCELLED
+            : newPaid.isZero() ? InstallmentStatus.UPCOMING : InstallmentStatus.PARTIALLY_PAID,
           paidAt: null,
         },
       })

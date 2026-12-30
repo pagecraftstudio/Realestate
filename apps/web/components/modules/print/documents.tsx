@@ -97,6 +97,7 @@ export function Statement({ dealId }: { dealId: string }) {
   // Reversed payments are not money received.
   const payments = deal.payments.filter((p) => p.status === 'COMPLETED').reverse()
   const paid = payments.reduce((sum, p) => sum + Number(p.amount), 0)
+  const refunded = deal.refunds.reduce((sum, r) => sum + Number(r.amount), 0)
   const m = (v: number | string) => money(v, currency)
   const cell = 'border-b border-black/15 py-1.5 pe-3 text-start tabular-nums last:pe-0 last:text-end'
 
@@ -110,7 +111,9 @@ export function Statement({ dealId }: { dealId: string }) {
         [t('price'), m(deal.netSaleValue)],
         ...(Number(deal.paymentPlan?.downPayment) > 0 ? [[t('down'), m(deal.paymentPlan!.downPayment)] as [string, React.ReactNode]] : []),
         [t('paid'), m(paid)],
-        [t('remaining'), m(Number(deal.netSaleValue) - paid)],
+        ...(refunded ? [[t('refunded'), m(refunded)] as [string, React.ReactNode]] : []),
+        // A cancelled deal owes nothing.
+        [t('remaining'), m(deal.status === 'CANCELLED' ? 0 : Number(deal.netSaleValue) - paid)],
       ]} />
 
       {deal.installments.length > 0 && (

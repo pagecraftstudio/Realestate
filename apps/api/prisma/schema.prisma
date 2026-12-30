@@ -424,6 +424,7 @@ model Organization {
   matchRequests       PropertyMatchRequest[]
   cheques Cheque[]
   rescheduleRequests RescheduleRequest[]
+  refunds Refund[]
 
   @@map("organizations")
 }
@@ -1021,6 +1022,7 @@ model Deal {
   contract        Contract?
   cheques Cheque[]
   rescheduleRequests RescheduleRequest[]
+  refunds Refund[]
 
   @@index([organizationId])
   @@index([organizationId, agentId])
@@ -1569,4 +1571,26 @@ model RescheduleRequest {
   @@index([organizationId, status])
   @@index([dealId])
   @@map("reschedule_requests")
+}
+
+model Refund {
+  id              String    @id @default(cuid())
+  organizationId  String    @map("organization_id")
+  dealId          String    @map("deal_id")
+  amount          Decimal   @db.Decimal(15, 2)
+  method          String
+  referenceNumber String?   @map("reference_number")
+  reason          String
+  paidAt          DateTime  @map("paid_at")
+  createdById     String    @map("created_by_id")
+  voidedAt        DateTime? @map("voided_at")
+  voidReason      String?   @map("void_reason")
+  createdAt       DateTime  @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  deal         Deal         @relation(fields: [dealId], references: [id])
+
+  @@index([organizationId, paidAt])
+  @@index([dealId])
+  @@map("refunds")
 }

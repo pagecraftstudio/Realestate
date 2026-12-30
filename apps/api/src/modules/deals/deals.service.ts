@@ -266,6 +266,7 @@ export async function getDeal(actor: AuthUser, id: string) {
       ...dealSelect(),
       paymentPlan: { include: { installments: { orderBy: { dueDate: 'asc' } } } },
       payments: { orderBy: { paidAt: 'desc' } },
+      refunds: { where: { voidedAt: null }, orderBy: { paidAt: 'desc' } },
       commissions: { orderBy: { createdAt: 'desc' }, take: 1 },
     },
   })
@@ -391,6 +392,10 @@ export async function updateDealStatus(
 
     if (newStatus === DealStatus.CANCELLED) {
       await tx.commission.updateMany({ where: { dealId: id, status: { not: 'PAID' } }, data: { status: 'CANCELLED' } })
+      // Nothing more is owed. Cheques already at the bank are left for staff to bounce.
+      await tx.installment.updateMany({ where: { dealId: id, status: { not: 'PAID' } }, data: { status: 'CANCELLED', overdueDays: 0 } })
+      await tx.cheque.updateMany({ where: { dealId: id, status: { in: ['RECEIVED', 'BOUNCED'] } }, data: { status: 'CANCELLED' } })
+      await tx.rescheduleRequest.updateMany({ where: { dealId: id, status: 'PENDING' }, data: { status: 'REJECTED', decidedById: actor.id, decidedAt: new Date() } })
     }
 
     await writeAudit(tx, actor, 'STATUS_CHANGE', 'Deal', id, { status: existing.status }, { status: newStatus })

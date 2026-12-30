@@ -61,6 +61,7 @@ export async function getDashboardKpis(actor: AuthUser, query: DashboardQuery) {
     overdueInstallments,
     pendingCommissions,
     totalPaymentsAgg,
+    refundsAgg,
   ] = await Promise.all([
     prisma.lead.count({ where: { organizationId: orgId, ...(createdAt ? { createdAt } : {}) } }),
 
@@ -140,6 +141,11 @@ export async function getDashboardKpis(actor: AuthUser, query: DashboardQuery) {
       },
       _sum: { amount: true },
     }),
+
+    prisma.refund.aggregate({
+      where: { organizationId: orgId, voidedAt: null, ...(createdAt ? { paidAt: createdAt } : {}) },
+      _sum: { amount: true },
+    }),
   ])
 
   // Pipeline value: sum of netSaleValue × probability for active deals
@@ -191,7 +197,7 @@ export async function getDashboardKpis(actor: AuthUser, query: DashboardQuery) {
     deals: {
       closed:               closedDeals,
       totalRevenue:         toNumber(totalDealValue._sum.netSaleValue),
-      totalPaymentsCollected: toNumber(totalPaymentsAgg._sum.amount),
+      totalPaymentsCollected: toNumber(totalPaymentsAgg._sum.amount) - toNumber(refundsAgg._sum.amount),
       avgDealValue:         Number(avgDealValue.toFixed(2)),
       conversionRate,
     },
@@ -403,7 +409,12 @@ export async function getRevenueChart(actor: AuthUser, query: RevenueChartQuery)
   // Group by granularity in JS (avoids DB-specific date_trunc)
   const grouped = new Map<string, number>()
 
-  for (const p of payments) {
+  const refunds = await prisma.refund.findMany({
+    where: { organizationId: orgId, voidedAt: null, ...(query.from || query.to ? { paidAt: dateFilter(query.from, query.to) ?? undefined } : {}) },
+    select: { amount: true, paidAt: true },
+  })
+
+  for (const p of [...payments, ...refunds.map((r) => ({ paidAt: r.paidAt, amount: -toNumber(r.amount) }))]) {
     if (!p.paidAt) continue
     const key = bucketDate(p.paidAt, query.granularity)
     grouped.set(key, (grouped.get(key) ?? 0) + toNumber(p.amount))
@@ -628,6 +639,7 @@ export async function getFinancialSummary(actor: AuthUser, query: FinancialSumma
     upcomingInstallments,
     paidCommissions,
     pendingCommissions,
+    refunded,
   ] = await Promise.all([
     prisma.payment.aggregate({
       where: { organizationId: orgId, status: 'COMPLETED', ...(paidAt ? { paidAt } : {}) },
@@ -662,6 +674,11 @@ export async function getFinancialSummary(actor: AuthUser, query: FinancialSumma
       },
       _sum: { agentAmount: true, managerAmount: true },
     }),
+
+    prisma.refund.aggregate({
+      where: { organizationId: orgId, voidedAt: null, ...(paidAt ? { paidAt } : {}) },
+      _sum: { amount: true },
+    }),
   ])
 
   const paidCommTotal    = toNumber(paidCommissions._sum.agentAmount) + toNumber(paidCommissions._sum.managerAmount)
@@ -669,7 +686,7 @@ export async function getFinancialSummary(actor: AuthUser, query: FinancialSumma
 
   return {
     payments: {
-      total:  toNumber(totalPayments._sum.amount),
+      total:  toNumber(totalPayments._sum.amount) - toNumber(refunded._sum.amount),
       count:  totalPayments._count,
     },
     installments: {

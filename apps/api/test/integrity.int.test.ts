@@ -33,6 +33,7 @@ import { can } from '../src/lib/rbac.js'
 import { collectionsSummary } from '../src/modules/payment-plans/collections.service.js'
 import * as analytics from '../src/modules/analytics/analytics.service.js'
 import * as reschedules from '../src/modules/payment-plans/reschedules.service.js'
+import * as refunds from '../src/modules/payment-plans/refunds.service.js'
 import * as cheques from '../src/modules/payment-plans/cheques.service.js'
 import { acceptInvite } from '../src/modules/auth/auth.service.js'
 import type { AuthUser } from '../src/types/auth.js'
@@ -567,5 +568,30 @@ describe('rescheduling installments', () => {
     const stale = await ask([change(two, 300), change(after, 300)])
     await pay(org, deal!.id, 400, { installmentId: two!.id })
     await expect(reschedules.decideReschedule(accountant, stale.id, true)).rejects.toThrow('changed after')
+  })
+})
+
+describe('refunds', () => {
+  it('pays back only on a cancelled deal, never more than was paid, and leaves revenue', async () => {
+    const org = await makeOrg('refund')
+    const unit = await newUnit(org)
+    const deal = await newDeal(org, unit.id)
+    await payments.createPaymentPlan(org.actor, { dealId: deal!.id, totalAmount: 1000, downPayment: 100, installmentCount: 3, frequencyMonths: 1, startDate: new Date().toISOString() } as never)
+    const paid = await pay(org, deal!.id, 400)
+    const give = (amount: number) => refunds.recordRefund(org.actor, { dealId: deal!.id, amount, method: 'CASH', reason: 'pulled out', paidAt: new Date().toISOString() } as never)
+
+    await expect(give(100)).rejects.toThrow('Cancel the deal')
+    await deals.updateDealStatus(org.actor, deal!.id, { status: 'CANCELLED' } as never)
+    expect(await prisma.installment.count({ where: { dealId: deal!.id, status: { not: 'CANCELLED' } } })).toBe(0)
+
+    const first = await give(300)
+    await expect(give(101)).rejects.toThrow('more than')
+    await expect(payments.voidPayment(org.actor, paid.id, 'oops')).rejects.toThrow('already refunded')
+    const total = async () => (await analytics.getFinancialSummary(org.actor, {} as never)).payments.total
+    expect(await total()).toBe(100)
+
+    await expect(refunds.voidRefund(b.actor, first.id, 'not mine')).rejects.toThrow('not found')
+    await refunds.voidRefund(org.actor, first.id, 'typed wrong')
+    expect(await total()).toBe(400)
   })
 })

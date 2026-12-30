@@ -12,6 +12,7 @@ import {
 } from './payment-plans.schema.js'
 import * as svc from './payment-plans.service.js'
 import { collectionsSummary } from './collections.service.js'
+import { createRefundSchema, recordRefund, voidRefund } from './refunds.service.js'
 import { createRescheduleSchema, listReschedulesSchema, requestReschedule, listReschedules, decideReschedule } from './reschedules.service.js'
 
 export async function paymentPlansRoutes(fastify: FastifyInstance) {
@@ -128,4 +129,10 @@ export async function paymentPlansRoutes(fastify: FastifyInstance) {
     fastify.post(`/reschedules/:id/${action}`, reschedule, async (req) =>
       decideReschedule(req.authUser!, (req.params as { id: string }).id, approve))
   }
+
+  const refunds = { preHandler: [authenticate, requirePermission('payments', 'manage')] }
+  fastify.post('/refunds', refunds, async (req, reply) =>
+    reply.status(201).send(await recordRefund(req.authUser!, createRefundSchema.parse(req.body))))
+  fastify.post('/refunds/:id/void', refunds, async (req) =>
+    voidRefund(req.authUser!, (req.params as { id: string }).id, voidPaymentSchema.parse(req.body).reason))
 }

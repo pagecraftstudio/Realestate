@@ -944,7 +944,29 @@
       "CANCELLED": "Cancelled",
       "ON_HOLD": "On Hold"
     },
-    "statement": "Account statement"
+    "statement": "Account statement",
+    "refunds": {
+      "cancelDeal": "Cancel deal",
+      "title": "Refunds",
+      "left": "Paid and not yet refunded: {amount}",
+      "record": "Record refund",
+      "reverse": "Reverse",
+      "cancelTitle": "Cancel this deal?",
+      "cancelHint": "The unit becomes available, unpaid installments and unpaid commission are cancelled, and cheques not at the bank are cancelled. This cannot be undone.",
+      "cancelSubmit": "Cancel deal",
+      "refundTitle": "Record a refund",
+      "refundHint": "Record money you have paid back to the buyer.",
+      "refundSubmit": "Save refund",
+      "voidTitle": "Reverse this refund?",
+      "voidHint": "Use this for a wrong entry. It stops counting.",
+      "voidSubmit": "Reverse",
+      "amount": "Amount",
+      "method": "Method",
+      "date": "Date paid",
+      "reference": "Reference",
+      "reason": "Reason",
+      "failed": "Could not do that."
+    }
   },
   "contracts": {
     "title": "Contracts",
@@ -1055,7 +1077,8 @@
       "status": "Status",
       "left": "Remaining",
       "payments": "Payments",
-      "down": "Down payment in the plan"
+      "down": "Down payment in the plan",
+      "refunded": "Refunded"
     },
     "reverse": "Reverse",
     "reverseTitle": "Reverse this payment?",

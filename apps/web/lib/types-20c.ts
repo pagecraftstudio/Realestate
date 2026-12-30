@@ -110,5 +110,6 @@ export interface DealDetail {
   paymentPlan: PaymentPlan | null
   installments: Installment[]
   payments: Payment[]
+  refunds: { id: string; amount: string; method: PaymentMethod; referenceNumber: string | null; reason: string; paidAt: string }[]
   commission: Commission | null
 }

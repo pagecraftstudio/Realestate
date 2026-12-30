@@ -69,6 +69,10 @@ vi.mock('../../../lib/prisma.js', () => ({
         { pipelineStage: 'NEGOTIATION', _count: { id: 3 }, _sum: { netSaleValue: '1500000' } },
       ]),
     },
+    refund: {
+      aggregate: vi.fn().mockResolvedValue({ _sum: { amount: null } }),
+      findMany: vi.fn().mockResolvedValue([]),
+    },
     payment: {
       findMany: vi.fn().mockResolvedValue(mockPayments),
       aggregate: vi.fn().mockResolvedValue({ _sum: { amount: '650000' }, _count: 3 }),
