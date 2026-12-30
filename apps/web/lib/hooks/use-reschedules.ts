@@ -34,4 +34,4 @@ export const useRequestReschedule = () =>
   useRescheduleMutation((input: Record<string, unknown>) => api.post('/api/v1/reschedules', input))
 
 export const useDecideReschedule = () =>
-  useRescheduleMutation(({ id, approve }: { id: string; approve: boolean }) => api.post(`/api/v1/reschedules/${id}/${approve ? 'approve' : 'reject'}`))
+  useRescheduleMutation(({ id, approve }: { id: string; approve: boolean }) => approve ? api.post(`/api/v1/reschedules/${id}/approve`) : api.post(`/api/v1/reschedules/${id}/reject`))
