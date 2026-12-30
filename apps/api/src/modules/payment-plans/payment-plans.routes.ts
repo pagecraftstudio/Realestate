@@ -8,6 +8,7 @@ import {
   listInstallmentsQuerySchema,
   recordPaymentSchema,
   listPaymentsQuerySchema,
+  voidPaymentSchema,
 } from './payment-plans.schema.js'
 import * as svc from './payment-plans.service.js'
 import { collectionsSummary } from './collections.service.js'
@@ -110,7 +111,7 @@ export async function paymentPlansRoutes(fastify: FastifyInstance) {
     preHandler: [authenticate, requirePermission('payments', 'manage')],
   }, async (req) => {
     const { id } = req.params as { id: string }
-    const { reason } = (req.body as { reason?: string }) ?? {}
-    return svc.voidPayment(req.authUser!, id, reason ?? '')
+    const { reason } = voidPaymentSchema.parse(req.body)
+    return svc.voidPayment(req.authUser!, id, reason)
   })
 }

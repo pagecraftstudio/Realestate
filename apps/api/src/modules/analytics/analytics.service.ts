@@ -135,6 +135,7 @@ export async function getDashboardKpis(actor: AuthUser, query: DashboardQuery) {
     prisma.payment.aggregate({
       where: {
         organizationId: orgId,
+        status: 'COMPLETED',
         ...(createdAt ? { paidAt: createdAt } : {}),
       },
       _sum: { amount: true },
@@ -390,6 +391,7 @@ export async function getRevenueChart(actor: AuthUser, query: RevenueChartQuery)
   const payments = await prisma.payment.findMany({
     where: {
       organizationId: orgId,
+      status: 'COMPLETED',
       ...(query.from || query.to
         ? { paidAt: (dateFilter(query.from, query.to) ?? undefined) }
         : {}),
@@ -628,7 +630,7 @@ export async function getFinancialSummary(actor: AuthUser, query: FinancialSumma
     pendingCommissions,
   ] = await Promise.all([
     prisma.payment.aggregate({
-      where: { organizationId: orgId, ...(paidAt ? { paidAt } : {}) },
+      where: { organizationId: orgId, status: 'COMPLETED', ...(paidAt ? { paidAt } : {}) },
       _sum: { amount: true },
       _count: true,
     }),

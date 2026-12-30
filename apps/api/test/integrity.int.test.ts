@@ -31,6 +31,7 @@ import { salesRules, assertDiscountAllowed, reservationRules } from '../src/lib/
 import { permissionsFor } from '../src/lib/permissions.js'
 import { can } from '../src/lib/rbac.js'
 import { collectionsSummary } from '../src/modules/payment-plans/collections.service.js'
+import * as analytics from '../src/modules/analytics/analytics.service.js'
 import * as cheques from '../src/modules/payment-plans/cheques.service.js'
 import { acceptInvite } from '../src/modules/auth/auth.service.js'
 import type { AuthUser } from '../src/types/auth.js'
@@ -513,5 +514,23 @@ describe('deal from a reservation', () => {
     await expect(newDeal(org, unit.id, { ...input, managerId: a.actor.id })).rejects.toThrow('Manager not found')
     const deal = await newDeal(org, unit.id, input)
     expect(deal!.agentId).toBe(agent.id)
+  })
+})
+
+describe('reversed payments', () => {
+  it('leave revenue, and the list filters by method and day', async () => {
+    const org = await makeOrg('rev')
+    const unit = await newUnit(org)
+    const deal = await newDeal(org, unit.id)
+    await pay(org, deal!.id, 100)
+    const bad = await pay(org, deal!.id, 40, { method: 'CARD' })
+    await payments.voidPayment(org.actor, bad.id, 'typed twice')
+
+    expect((await analytics.getFinancialSummary(org.actor, {} as never)).payments.total).toBe(100)
+    const day = new Date().toISOString().slice(0, 10)
+    const list = (q: object) => payments.listPayments(org.actor, { page: 1, limit: 20, ...q } as never)
+    expect((await list({ method: 'CARD' })).total).toBe(1)
+    expect((await list({ from: day, to: day })).total).toBe(2)
+    expect((await list({ to: '2000-01-01' })).total).toBe(0)
   })
 })

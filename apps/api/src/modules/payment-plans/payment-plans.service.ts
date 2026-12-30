@@ -580,6 +580,13 @@ export async function listPayments(actor: AuthUser, query: ListPaymentsQuery) {
   if (query.dealId) where['dealId'] = query.dealId
   if (query.installmentId) where['installmentId'] = query.installmentId
   if (query.status) where['status'] = query.status
+  if (query.method) where['method'] = query.method
+  if (query.from || query.to) {
+    where['paidAt'] = {
+      ...(query.from && { gte: new Date(`${query.from}T00:00:00Z`) }),
+      ...(query.to && { lte: new Date(`${query.to}T23:59:59.999Z`) }),
+    }
+  }
 
   const skip = (query.page - 1) * query.limit
   const [items, total] = await Promise.all([

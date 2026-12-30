@@ -1056,7 +1056,12 @@
       "left": "Remaining",
       "payments": "Payments",
       "down": "Down payment in the plan"
-    }
+    },
+    "reverse": "Reverse",
+    "reverseTitle": "Reverse this payment?",
+    "reverseHint": "It stops counting as paid and the installment opens again. The record is kept with your reason. This does not send money back.",
+    "reverseReason": "Reason",
+    "reverseFailed": "Could not reverse the payment."
   },
   "installments": {
     "title": "Installments",

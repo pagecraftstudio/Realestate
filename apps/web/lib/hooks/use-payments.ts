@@ -37,3 +37,13 @@ export function useRecordPayment() {
     },
   })
 }
+
+export function useReversePayment() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, reason }: { id: string; reason: string }) => (await api.post<Payment>(`/api/v1/payments/${id}/void`, { reason })).data,
+    onSuccess: () => {
+      for (const key of ['payments', 'installments', 'deals', 'cheques', 'analytics', 'units']) qc.invalidateQueries({ queryKey: [key] })
+    },
+  })
+}

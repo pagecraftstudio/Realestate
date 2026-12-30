@@ -16,6 +16,8 @@ import {
   LoadErrorBanner,
 } from '@/components/shared/data-table'
 import { Badge } from '@/components/ui/badge'
+import { ReversePaymentDialog } from '@/components/modules/payments/reverse-payment-dialog'
+import type { Payment } from '@/lib/types-20c'
 import { useFormatters } from '@/lib/hooks/use-formatters'
 
 const METHODS = ['CASH', 'BANK_TRANSFER', 'CARD', 'CHEQUE', 'OTHER'] as const
@@ -25,6 +27,7 @@ export function PaymentsTable() {
   const { formatAmount, formatDate } = useFormatters()
   const [filter, setFilter] = useState<PaymentsFilter>({ page: 1, limit: 20 })
   const { data, isLoading, isError, refetch } = usePayments(filter)
+  const [reversing, setReversing] = useState<Payment | null>(null)
 
   return (
     <div className="space-y-4">
@@ -122,6 +125,11 @@ export function PaymentsTable() {
                       ) : (
                         <Badge tone="neutral">{t('notCounted')}</Badge>
                       )}
+                      {p.status === 'COMPLETED' && (
+                        <button type="button" onClick={() => setReversing(p)} className="min-h-8 text-xs font-medium text-destructive underline-offset-4 hover:underline">
+                          {t('reverse')}
+                        </button>
+                      )}
                       {p.receiptUrl && (
                         <a
                           href={p.receiptUrl}
@@ -141,6 +149,8 @@ export function PaymentsTable() {
           </DataTableBody>
         </DataTableCard>
       )}
+
+      <ReversePaymentDialog payment={reversing} onClose={() => setReversing(null)} />
 
       {data && (
         <Pagination

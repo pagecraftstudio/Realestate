@@ -66,7 +66,13 @@ export const recordPaymentSchema = z.object({
 
 export type RecordPaymentInput = z.infer<typeof recordPaymentSchema>
 
+export const voidPaymentSchema = z.object({ reason: z.string().trim().min(3).max(500) })
+
 export const listPaymentsQuerySchema = z.object({
+  method:        z.enum(PAYMENT_METHODS).optional(),
+  // Whole days, both ends included.
+  from:          z.string().date().optional(),
+  to:            z.string().date().optional(),
   dealId:        z.string().cuid().optional(),
   installmentId: z.string().cuid().optional(),
   status:        z.enum(PAYMENT_STATUSES).optional(),
