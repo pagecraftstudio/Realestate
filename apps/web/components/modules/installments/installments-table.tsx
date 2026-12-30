@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { PendingReschedules } from '@/components/modules/installments/reschedules'
 import { RecordPaymentDialog } from '@/components/modules/payments/record-payment-dialog'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
@@ -49,6 +50,7 @@ export function InstallmentsTable() {
 
   return (
     <div className="space-y-4">
+      <PendingReschedules />
       <div className="flex flex-wrap items-center gap-2">
         <select
           aria-label={t('allStatuses')}

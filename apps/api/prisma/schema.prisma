@@ -423,6 +423,7 @@ model Organization {
   contracts           Contract[]
   matchRequests       PropertyMatchRequest[]
   cheques Cheque[]
+  rescheduleRequests RescheduleRequest[]
 
   @@map("organizations")
 }
@@ -1019,6 +1020,7 @@ model Deal {
   documents       Document[]    @relation("DealDocuments")
   contract        Contract?
   cheques Cheque[]
+  rescheduleRequests RescheduleRequest[]
 
   @@index([organizationId])
   @@index([organizationId, agentId])
@@ -1546,4 +1548,25 @@ model Cheque {
   @@index([organizationId, status, dueDate])
   @@index([dealId])
   @@map("cheques")
+}
+
+model RescheduleRequest {
+  id             String    @id @default(cuid())
+  organizationId String    @map("organization_id")
+  dealId         String    @map("deal_id")
+  status         String    @default("PENDING")
+  reason         String
+  changes        Json
+  requestedById  String    @map("requested_by_id")
+  decidedById    String?   @map("decided_by_id")
+  decidedAt      DateTime? @map("decided_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  deal         Deal         @relation(fields: [dealId], references: [id])
+
+  // One pending request per deal: partial unique index in migration 4_reschedule_requests.
+  @@index([organizationId, status])
+  @@index([dealId])
+  @@map("reschedule_requests")
 }

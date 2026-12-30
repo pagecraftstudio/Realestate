@@ -1,5 +1,6 @@
 import { prisma } from '../../lib/prisma.js'
 import { can } from '../../lib/rbac.js'
+import { isOwner } from '../../lib/permissions.js'
 import { DealStatus, InstallmentStatus, PaymentStatus, Prisma, UnitStatus, UserRole } from '@prisma/client'
 import type { AuthUser } from '../../types/auth.js'
 import { writeAudit } from '../../lib/audit.js'
@@ -317,12 +318,15 @@ export async function updateInstallment(
 ) {
   const inst = await prisma.installment.findFirst({
     where: { id, organizationId: actor.organizationId },
-    select: { id: true, status: true },
+    select: { id: true, status: true, paidAmount: true },
   })
   if (!inst) throw new NotFoundError('Installment not found')
 
   if (!can(actor, 'installments', 'manage')) {
     throw new ForbiddenError('Insufficient permissions')
+  }
+  if ((input.dueDate || input.amount || input.status) && !isOwner(actor.role)) {
+    throw new ForbiddenError('Ask for a reschedule to change what is due.')
   }
 
   if (inst.status === InstallmentStatus.PAID) {
@@ -331,7 +335,7 @@ export async function updateInstallment(
 
   return prisma.installment.update({
     where: { id },
-    data: input,
+    data: { ...input, ...(input.amount && { remainingAmount: new Prisma.Decimal(input.amount).minus(inst.paidAmount) }) },
     select: installmentSelect(),
   })
 }

@@ -15,6 +15,7 @@ import {
   DataTableHeaderCell,
   LoadErrorBanner,
 } from '@/components/shared/data-table'
+import { PendingReschedules, RescheduleButton } from '@/components/modules/installments/reschedules'
 import { RecordPaymentDialog } from '@/components/modules/payments/record-payment-dialog'
 import type { InstallmentStatus } from '@/lib/types-20c'
 import {
@@ -245,6 +246,9 @@ export function DealDetailPanel({ dealId }: Props) {
           </DataTableCard>
         </Section>
       )}
+
+      <PendingReschedules dealId={dealId} />
+      <RescheduleButton dealId={dealId} installments={deal.installments} />
 
       <Link href={`/print/statement/${dealId}`} target="_blank" className="inline-flex min-h-8 items-center text-sm font-medium text-primary underline-offset-4 hover:underline">
         {t('statement')}

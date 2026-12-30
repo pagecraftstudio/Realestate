@@ -32,6 +32,7 @@ import { permissionsFor } from '../src/lib/permissions.js'
 import { can } from '../src/lib/rbac.js'
 import { collectionsSummary } from '../src/modules/payment-plans/collections.service.js'
 import * as analytics from '../src/modules/analytics/analytics.service.js'
+import * as reschedules from '../src/modules/payment-plans/reschedules.service.js'
 import * as cheques from '../src/modules/payment-plans/cheques.service.js'
 import { acceptInvite } from '../src/modules/auth/auth.service.js'
 import type { AuthUser } from '../src/types/auth.js'
@@ -532,5 +533,39 @@ describe('reversed payments', () => {
     expect((await list({ method: 'CARD' })).total).toBe(1)
     expect((await list({ from: day, to: day })).total).toBe(2)
     expect((await list({ to: '2000-01-01' })).total).toBe(0)
+  })
+})
+
+describe('rescheduling installments', () => {
+  it('changes nothing until someone allowed approves it, and keeps the total', async () => {
+    const org = await makeOrg('resched')
+    const deal = await newDeal(org, (await newUnit(org)).id)
+    await payments.createPaymentPlan(org.actor, { dealId: deal!.id, totalAmount: 1000, downPayment: 100, installmentCount: 3, frequencyMonths: 1, startDate: new Date().toISOString() } as never)
+    const insts = () => prisma.installment.findMany({ where: { dealId: deal!.id }, orderBy: { dueDate: 'asc' } })
+    const [one, two] = await insts()
+    const later = new Date(Date.now() + 200 * 86400000).toISOString()
+    const change = (i: typeof one, amount: number, dueDate = i!.dueDate.toISOString()) => ({ installmentId: i!.id, amount, dueDate })
+
+    const rules = collectionRules({ collections: { rescheduleApproverRoles: ['ACCOUNTANT'] } })
+    const clerk = { ...org.actor, id: 'clerk', role: 'SALES_MANAGER' as const, collections: rules }
+    const accountant = { ...org.actor, id: 'acct', role: 'ACCOUNTANT' as const, collections: rules }
+    const ask = (changes: unknown[]) => reschedules.requestReschedule(clerk, { dealId: deal!.id, reason: 'salary late', changes } as never)
+
+    await expect(ask([change(one, 200)])).rejects.toThrow('same total')
+    const request = await ask([change(one, 200, later), change(two, 400)])
+    await expect(ask([change(two, 300, later)])).rejects.toThrow('already')
+    await expect(reschedules.decideReschedule(clerk, request.id, true)).rejects.toThrow('approval')
+    await expect(reschedules.decideReschedule(b.actor, request.id, true)).rejects.toThrow('not found')
+    expect(Number((await insts())[0]!.amount)).toBe(300)
+
+    await reschedules.decideReschedule(accountant, request.id, true)
+    const after = await prisma.installment.findUniqueOrThrow({ where: { id: one!.id } })
+    expect([Number(after.amount), Number(after.remainingAmount), after.dueDate.toISOString()]).toEqual([200, 200, later])
+    await expect(payments.updateInstallment(accountant, one!.id, { amount: 1 })).rejects.toThrow('reschedule')
+
+    // A payment made after the request blocks the approval.
+    const stale = await ask([change(two, 300), change(after, 300)])
+    await pay(org, deal!.id, 400, { installmentId: two!.id })
+    await expect(reschedules.decideReschedule(accountant, stale.id, true)).rejects.toThrow('changed after')
   })
 })

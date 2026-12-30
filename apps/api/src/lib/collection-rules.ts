@@ -6,6 +6,8 @@ export interface CollectionRules {
   lateFeeValue: number
   /** Whether a bounced cheque may go to the bank again. */
   redepositBounced: boolean
+  /** Roles that may approve a reschedule, besides the owner. Empty: anyone who manages installments. */
+  rescheduleApproverRoles: string[]
 }
 
 export const collectionRules = (settings: unknown): CollectionRules => ({
@@ -13,6 +15,7 @@ export const collectionRules = (settings: unknown): CollectionRules => ({
   lateFeeType: 'NONE',
   lateFeeValue: 0,
   redepositBounced: true,
+  rescheduleApproverRoles: [],
   ...(settings as { collections?: Partial<CollectionRules> } | null | undefined)?.collections,
 })
 

@@ -24,6 +24,7 @@ const OrgSchema = z.object({
       lateFeeType: z.enum(['NONE', 'FIXED', 'PERCENT_PER_MONTH']),
       lateFeeValue: z.number().min(0),
       redepositBounced: z.boolean(),
+      rescheduleApproverRoles: z.array(z.string()).max(10).default([]),
     }),
     commissions: z.object({
       agentRate: z.number().min(0).max(100),

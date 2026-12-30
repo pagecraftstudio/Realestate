@@ -30,6 +30,7 @@ export function SalesRulesSection({ canManage }: { canManage: boolean }) {
   const [feeType, setFeeType] = useState<CollectionRules['lateFeeType']>('NONE')
   const [fee, setFee] = useState('')
   const [redeposit, setRedeposit] = useState(true)
+  const [rescheduleApprovers, setRescheduleApprovers] = useState<string[]>([])
 
   const [agentRate, setAgentRate] = useState('')
   const [managerRate, setManagerRate] = useState('')
@@ -51,6 +52,7 @@ export function SalesRulesSection({ canManage }: { canManage: boolean }) {
     setFeeType(c?.lateFeeType ?? 'NONE')
     setFee(c?.lateFeeValue ? c.lateFeeValue.toString() : '')
     setRedeposit(c?.redepositBounced ?? true)
+    setRescheduleApprovers(c?.rescheduleApproverRoles ?? [])
     const m = org.settings?.commissions
     setAgentRate(m?.agentRate ? m.agentRate.toString() : '')
     setManagerRate(m?.managerRate ? m.managerRate.toString() : '')
@@ -79,6 +81,7 @@ export function SalesRulesSection({ canManage }: { canManage: boolean }) {
               lateFeeType: feeType,
               lateFeeValue: feeType === 'NONE' ? 0 : Number(fee || 0),
               redepositBounced: redeposit,
+              rescheduleApproverRoles: rescheduleApprovers,
             },
             reservations: {
               holdDays: holdDays === '' ? null : Number(holdDays),
@@ -173,6 +176,18 @@ export function SalesRulesSection({ canManage }: { canManage: boolean }) {
             <Checkbox checked={redeposit} disabled={!canManage} onChange={(e) => setRedeposit(e.target.checked)} />
             {t('redeposit')}
           </label>
+          <fieldset className="space-y-1.5">
+            <legend className="text-sm font-medium text-foreground">{t('rescheduleApprovers')}</legend>
+            <div className="flex flex-wrap gap-x-5">
+              {ROLES.map((role) => (
+                <label key={role} className="flex min-h-8 cursor-pointer items-center gap-2 text-sm text-foreground">
+                  <Checkbox checked={rescheduleApprovers.includes(role)} disabled={!canManage} onChange={(e) => setRescheduleApprovers(e.target.checked ? [...rescheduleApprovers, role] : rescheduleApprovers.filter((r) => r !== role))} />
+                  {tRoles(role)}
+                </label>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground">{t('rescheduleHint')}</p>
+          </fieldset>
         </fieldset>
 
         <fieldset className="space-y-6 border-t border-border pt-5">

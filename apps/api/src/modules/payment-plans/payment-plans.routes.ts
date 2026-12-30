@@ -12,6 +12,7 @@ import {
 } from './payment-plans.schema.js'
 import * as svc from './payment-plans.service.js'
 import { collectionsSummary } from './collections.service.js'
+import { createRescheduleSchema, listReschedulesSchema, requestReschedule, listReschedules, decideReschedule } from './reschedules.service.js'
 
 export async function paymentPlansRoutes(fastify: FastifyInstance) {
   // ═══════════════════════════════════════════════════════════════════════════
@@ -114,4 +115,17 @@ export async function paymentPlansRoutes(fastify: FastifyInstance) {
     const { reason } = voidPaymentSchema.parse(req.body)
     return svc.voidPayment(req.authUser!, id, reason)
   })
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // RESCHEDULING
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  const reschedule = { preHandler: [authenticate, requirePermission('installments', 'manage')] }
+  fastify.get('/reschedules', reschedule, async (req) => listReschedules(req.authUser!, listReschedulesSchema.parse(req.query)))
+  fastify.post('/reschedules', reschedule, async (req, reply) =>
+    reply.status(201).send(await requestReschedule(req.authUser!, createRescheduleSchema.parse(req.body))))
+  for (const [action, approve] of [['approve', true], ['reject', false]] as const) {
+    fastify.post(`/reschedules/:id/${action}`, reschedule, async (req) =>
+      decideReschedule(req.authUser!, (req.params as { id: string }).id, approve))
+  }
 }

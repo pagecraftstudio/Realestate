@@ -1102,7 +1102,23 @@
       },
       "lateFees": "Late fees: {amount}"
     },
-    "lateFee": "Late fee: {amount}"
+    "lateFee": "Late fee: {amount}",
+    "reschedule": {
+      "title": "Reschedule",
+      "pending": "Reschedules waiting for approval",
+      "becomes": "becomes",
+      "approve": "Approve",
+      "reject": "Reject",
+      "waiting": "Waiting for someone else to approve",
+      "hint": "Change dates or amounts of unpaid installments. The total must stay the same. Nothing changes until it is approved.",
+      "dateFor": "Due date of installment {n}",
+      "amountFor": "Amount of installment {n}",
+      "difference": "Difference from the old total: {amount}",
+      "balanced": "The total is unchanged.",
+      "reason": "Reason",
+      "send": "Send for approval",
+      "failed": "Could not do that."
+    }
   },
   "commissions": {
     "title": "Commissions",
@@ -1379,7 +1395,9 @@
       "ratesHint": "Of the sale price after discount. When a rate is set, every new deal gets its commission automatically. The manager share applies only when the deal has a manager.",
       "approvers": "Who can approve",
       "payers": "Who can mark payable and paid",
-      "stepsHint": "Tick none to let anyone with the Commissions permission do it. Ticked roles need that permission too. The owner can always do both."
+      "stepsHint": "Tick none to let anyone with the Commissions permission do it. Ticked roles need that permission too. The owner can always do both.",
+      "rescheduleApprovers": "Who can approve a reschedule",
+      "rescheduleHint": "Tick none to let anyone with the Installments permission approve. Ticked roles need that permission too. Nobody but the owner can approve their own request."
     }
   },
   "dashboard": {

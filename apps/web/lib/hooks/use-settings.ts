@@ -19,6 +19,7 @@ export interface CollectionRules {
   lateFeeType:      'NONE' | 'FIXED' | 'PERCENT_PER_MONTH'
   lateFeeValue:     number
   redepositBounced: boolean
+  rescheduleApproverRoles?: string[]
 }
 
 export interface CommissionSettings {
