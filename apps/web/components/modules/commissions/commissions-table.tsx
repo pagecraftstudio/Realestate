@@ -12,6 +12,7 @@ import {
   type CommissionsFilter,
 } from '@/lib/hooks/use-commissions'
 import { useCan } from '@/lib/hooks/use-can'
+import { useAuthStore } from '@/stores/auth.store'
 import { EmptyState } from '@/components/shared/empty-state'
 import { AgentAvatar } from '@/components/shared/agent-avatar'
 import { Pagination } from '@/components/shared/pagination'
@@ -28,6 +29,14 @@ import { Button } from '@/components/ui/button'
 import { useFormatters } from '@/lib/hooks/use-formatters'
 import type { CommissionStatus } from '@/lib/types-20c'
 
+/** Mirrors the server's mayMoveCommission: the company picks which roles approve and pay. */
+function useCommissionSteps() {
+  const user = useAuthStore((s) => s.user)
+  const owner = user?.role === 'COMPANY_ADMIN' || user?.role === 'SUPER_ADMIN'
+  const may = (roles?: string[]) => owner || !roles?.length || roles.includes(user?.role ?? '')
+  return { approve: may(user?.commissionRules?.approverRoles), pay: may(user?.commissionRules?.payerRoles) }
+}
+
 const STATUSES: CommissionStatus[] = ['PENDING', 'APPROVED', 'PAYABLE', 'PAID', 'CANCELLED']
 
 function ActionCell({
@@ -43,9 +52,11 @@ function ActionCell({
   const approve = useApproveCommission(id)
   const markPaid = useMarkCommissionPaid(id)
 
+  const may = useCommissionSteps()
+
   if (!canUpdate) return null
 
-  if (status === 'PENDING') {
+  if (status === 'PENDING' && may.approve) {
     return (
       <Button
         type="button"
@@ -59,7 +70,7 @@ function ActionCell({
       </Button>
     )
   }
-  if (status === 'APPROVED' || status === 'PAYABLE') {
+  if ((status === 'APPROVED' || status === 'PAYABLE') && may.pay) {
     return (
       <Button
         type="button"
@@ -82,6 +93,8 @@ export function CommissionsTable() {
   const { formatAmount, formatDate, formatNumber } = useFormatters()
   const { can } = useCan()
   const canUpdate = can('commissions', 'update')
+  const steps = useCommissionSteps()
+  const canApprove = canUpdate && steps.approve
   const [filter, setFilter] = useState<CommissionsFilter>({ page: 1, limit: 20 })
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const { data, isLoading, isError, refetch } = useCommissions(filter)
@@ -130,7 +143,7 @@ export function CommissionsTable() {
           ))}
         </select>
 
-        {canUpdate && selected.size > 0 && (
+        {canApprove && selected.size > 0 && (
           <Button
             type="button"
             onClick={doBulkApprove}
@@ -156,7 +169,7 @@ export function CommissionsTable() {
         <DataTableCard>
           <DataTableHead>
             <tr>
-              {canUpdate && (
+              {canApprove && (
                 <DataTableHeaderCell className="w-8">
                   <input
                     type="checkbox"
@@ -188,7 +201,7 @@ export function CommissionsTable() {
               const isPending = status === 'PENDING'
               return (
                 <tr key={c.id} className="transition-colors hover:bg-muted/40">
-                  {canUpdate && (
+                  {canApprove && (
                     <td className="px-4 py-3">
                       {isPending && (
                         <input

@@ -21,6 +21,13 @@ export interface CollectionRules {
   redepositBounced: boolean
 }
 
+export interface CommissionSettings {
+  agentRate:     number
+  managerRate:   number
+  approverRoles: string[]
+  payerRoles:    string[]
+}
+
 export interface OrgSettings {
   id:       string
   name:     string
@@ -36,6 +43,7 @@ export interface OrgSettings {
     sales?:                SalesRules
     reservations?:         ReservationRules
     collections?:          CollectionRules
+    commissions?:          CommissionSettings
   } | null
 }
 

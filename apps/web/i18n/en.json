@@ -1334,7 +1334,14 @@
       },
       "feeAmount": "Amount",
       "feePercent": "Percent of the unpaid amount, per month",
-      "redeposit": "A bounced cheque can be deposited again"
+      "redeposit": "A bounced cheque can be deposited again",
+      "commissions": "Commissions",
+      "agentRate": "Agent commission (%)",
+      "managerRate": "Manager commission (%)",
+      "ratesHint": "Of the sale price after discount. When a rate is set, every new deal gets its commission automatically. The manager share applies only when the deal has a manager.",
+      "approvers": "Who can approve",
+      "payers": "Who can mark payable and paid",
+      "stepsHint": "Tick none to let anyone with the Commissions permission do it. Ticked roles need that permission too. The owner can always do both."
     }
   },
   "dashboard": {

@@ -1,5 +1,6 @@
 import { prisma } from '../../lib/prisma.js'
 import { can } from '../../lib/rbac.js'
+import { commissionAmounts, commissionRules, mayMoveCommission } from '../../lib/commission-rules.js'
 import { CommissionStatus, DealStatus, UserRole, Prisma } from '@prisma/client'
 import type { AuthUser } from '../../types/auth.js'
 import type {
@@ -245,6 +246,15 @@ export async function calculateCommission(
   let agentRate   = input.agentRate
   let managerRate = input.managerRate ?? 0
 
+  // Order: rates typed in, a named rule, the company's rates, the older default rule.
+  if (agentRate === undefined && !input.commissionRuleId) {
+    const company = actor.commissions ?? commissionRules(null)
+    if (company.agentRate > 0 || company.managerRate > 0) {
+      agentRate   = company.agentRate
+      managerRate = company.managerRate
+    }
+  }
+
   if (agentRate === undefined) {
     // Try named rule first, then default
     const ruleWhere = input.commissionRuleId
@@ -262,22 +272,13 @@ export async function calculateCommission(
     managerRate = Number(rule.managerRate)
   }
 
-  const netValue    = Number(deal.netSaleValue)
-  const agentAmt    = (netValue * agentRate) / 100
-  const managerAmt  = (netValue * managerRate) / 100
-  const totalAmt    = agentAmt + managerAmt
-
   return prisma.commission.create({
     data: {
       organizationId: actor.organizationId,
       dealId:         input.dealId,
       agentId:        deal.agentId,
       managerId:      deal.managerId ?? null,
-      agentRate,
-      managerRate,
-      agentAmount:    agentAmt,
-      managerAmount:  managerAmt,
-      totalAmount:    totalAmt,
+      ...commissionAmounts(deal.netSaleValue, agentRate, managerRate, !!deal.managerId),
       notes:          input.notes ?? null,
     },
     select: commissionSelect(),
@@ -357,6 +358,9 @@ export async function updateCommissionStatus(
   if (!c) throw new NotFoundError('Commission not found')
 
   assertTransition(c.status, input.status as CommissionStatus)
+  if (!mayMoveCommission(actor, input.status as CommissionStatus)) {
+    throw new ForbiddenError('Your company has not given your role this step.')
+  }
 
   const now = new Date()
   const extraData: Record<string, unknown> = {}

@@ -23,6 +23,8 @@ import * as payments from '../src/modules/payment-plans/payment-plans.service.js
 import * as units from '../src/modules/units/units.service.js'
 import * as users from '../src/modules/users/users.service.js'
 import * as perms from '../src/modules/settings/permissions.service.js'
+import * as commissions from '../src/modules/commissions/commissions.service.js'
+import { commissionRules } from '../src/lib/commission-rules.js'
 import { collectionRules } from '../src/lib/collection-rules.js'
 import * as leads from '../src/modules/leads/leads.service.js'
 import { salesRules, assertDiscountAllowed, reservationRules } from '../src/lib/sales-rules.js'
@@ -473,5 +475,30 @@ describe('company collection rules', () => {
     await cheques.setChequeStatus(actor, cheque.id, { status: 'DEPOSITED' } as never)
     await cheques.setChequeStatus(actor, cheque.id, { status: 'BOUNCED', reason: 'funds' } as never)
     await expect(cheques.setChequeStatus(actor, cheque.id, { status: 'DEPOSITED' } as never)).rejects.toThrow('noRedeposit')
+  })
+})
+
+describe('company commission rules', () => {
+  it('creates, follows the price, cancels with the deal, and limits who approves and pays', async () => {
+    const org = await makeOrg('comm')
+    const orgId = org.org.id
+    const unit = await prisma.unit.create({ data: { organizationId: orgId, projectId: org.project.id, unitNumber: 'M1', unitType: 'APARTMENT', price: 100000, status: 'AVAILABLE' } })
+    const paying = { ...org.actor, commissions: commissionRules({ commissions: { agentRate: 2, managerRate: 1 } }) }
+    const deal = await deals.createDeal(paying, { unitId: unit.id, customerId: org.customer.id, salePrice: 100000 } as never)
+    const get = () => prisma.commission.findFirstOrThrow({ where: { dealId: deal!.id } })
+    // No manager on the deal, so no manager share.
+    expect([Number((await get()).agentAmount), Number((await get()).totalAmount)]).toEqual([2000, 2000])
+    await deals.updateDeal(org.actor, deal!.id, { salePrice: 90000 } as never)
+    expect(Number((await get()).totalAmount)).toBe(1800)
+
+    const rules = commissionRules({ commissions: { approverRoles: ['SALES_MANAGER'], payerRoles: ['ACCOUNTANT'] } })
+    const accountant = { ...org.actor, role: 'ACCOUNTANT' as const, commissions: rules }
+    const { id } = await get()
+    await expect(commissions.updateCommissionStatus(accountant, id, { status: 'APPROVED' })).rejects.toThrow('this step')
+    await commissions.updateCommissionStatus({ ...org.actor, commissions: rules }, id, { status: 'APPROVED' })
+    await commissions.updateCommissionStatus(accountant, id, { status: 'PAYABLE' })
+
+    await deals.updateDealStatus(org.actor, deal!.id, { status: 'CANCELLED' } as never)
+    expect((await get()).status).toBe('CANCELLED')
   })
 })

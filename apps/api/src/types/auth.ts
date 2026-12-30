@@ -38,6 +38,7 @@ export interface AuthUser {
   sales?: import('../lib/sales-rules.js').SalesRules
   holds?: import('../lib/sales-rules.js').ReservationRules
   collections?: import('../lib/collection-rules.js').CollectionRules
+  commissions?: import('../lib/commission-rules.js').CommissionSettings
   id:             string   // canonical — use this in services
   userId:         string   // alias = id (same value)
   organizationId: string

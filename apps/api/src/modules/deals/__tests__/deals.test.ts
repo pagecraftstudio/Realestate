@@ -19,6 +19,7 @@ const mockTx = {
   unit:        { findFirst: vi.fn(), findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
   deal:        { findFirst: vi.fn(), create: vi.fn(), update: vi.fn(), count: vi.fn() },
   reservation: { findFirst: vi.fn(), update: vi.fn() },
+  commission: { findMany: vi.fn().mockResolvedValue([]), create: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
   auditLog:    { create: vi.fn() },
   $queryRaw:   vi.fn(),
   $executeRaw: vi.fn(),

@@ -10,12 +10,14 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useOrgSettings, useUpdateOrgSettings, type SalesRules, type CollectionRules } from '@/lib/hooks/use-settings'
 
+const ROLES = ['SALES_MANAGER', 'SALES_AGENT', 'MARKETING_MANAGER', 'ACCOUNTANT', 'PROPERTY_MANAGER', 'VIEWER']
 const FIELD = 'h-9 w-full max-w-xs rounded-md border border-input bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60'
 const FEES = ['NONE', 'FIXED', 'PERCENT_PER_MONTH'] as const
 const ASSIGNMENT = ['OFF', 'ROUND_ROBIN', 'LEAST_BUSY'] as const
 
 export function SalesRulesSection({ canManage }: { canManage: boolean }) {
   const t = useTranslations('settings.sales')
+  const tRoles = useTranslations('team.roles')
   const { data: org, isLoading, isError, refetch } = useOrgSettings()
   const update = useUpdateOrgSettings()
   const [assignment, setAssignment] = useState<SalesRules['leadAssignment']>('OFF')
@@ -28,6 +30,11 @@ export function SalesRulesSection({ canManage }: { canManage: boolean }) {
   const [feeType, setFeeType] = useState<CollectionRules['lateFeeType']>('NONE')
   const [fee, setFee] = useState('')
   const [redeposit, setRedeposit] = useState(true)
+
+  const [agentRate, setAgentRate] = useState('')
+  const [managerRate, setManagerRate] = useState('')
+  const [approvers, setApprovers] = useState<string[]>([])
+  const [payers, setPayers] = useState<string[]>([])
 
   useEffect(() => {
     if (!org) return
@@ -44,6 +51,11 @@ export function SalesRulesSection({ canManage }: { canManage: boolean }) {
     setFeeType(c?.lateFeeType ?? 'NONE')
     setFee(c?.lateFeeValue ? c.lateFeeValue.toString() : '')
     setRedeposit(c?.redepositBounced ?? true)
+    const m = org.settings?.commissions
+    setAgentRate(m?.agentRate ? m.agentRate.toString() : '')
+    setManagerRate(m?.managerRate ? m.managerRate.toString() : '')
+    setApprovers(m?.approverRoles ?? [])
+    setPayers(m?.payerRoles ?? [])
   }, [org])
 
   if (isLoading) return <Skeleton className="h-64 w-full" />
@@ -72,6 +84,12 @@ export function SalesRulesSection({ canManage }: { canManage: boolean }) {
               holdDays: holdDays === '' ? null : Number(holdDays),
               minDeposit: minDeposit === '' ? null : Number(minDeposit),
               agentNeedsApproval: approval,
+            },
+            commissions: {
+              agentRate: Number(agentRate || 0),
+              managerRate: Number(managerRate || 0),
+              approverRoles: approvers,
+              payerRoles: payers,
             },
           } })
         }}
@@ -155,6 +173,31 @@ export function SalesRulesSection({ canManage }: { canManage: boolean }) {
             <Checkbox checked={redeposit} disabled={!canManage} onChange={(e) => setRedeposit(e.target.checked)} />
             {t('redeposit')}
           </label>
+        </fieldset>
+
+        <fieldset className="space-y-6 border-t border-border pt-5">
+          <legend className="text-sm font-semibold text-foreground">{t('commissions')}</legend>
+          {([['agentRate', agentRate, setAgentRate], ['managerRate', managerRate, setManagerRate]] as const).map(([key, value, set]) => (
+            <label key={key} className="block space-y-1.5 text-sm font-medium text-foreground">
+              <span className="block">{t(key)}</span>
+              <input type="number" min={0} max={100} step="any" inputMode="decimal" value={value} disabled={!canManage} className={FIELD} onChange={(e) => set(e.target.value)} />
+            </label>
+          ))}
+          <p className="text-xs text-muted-foreground">{t('ratesHint')}</p>
+          {([['approvers', approvers, setApprovers], ['payers', payers, setPayers]] as const).map(([key, chosen, set]) => (
+            <fieldset key={key} className="space-y-1.5">
+              <legend className="text-sm font-medium text-foreground">{t(key)}</legend>
+              <div className="flex flex-wrap gap-x-5">
+                {ROLES.map((role) => (
+                  <label key={role} className="flex min-h-8 cursor-pointer items-center gap-2 text-sm text-foreground">
+                    <Checkbox checked={chosen.includes(role)} disabled={!canManage} onChange={(e) => set(e.target.checked ? [...chosen, role] : chosen.filter((r) => r !== role))} />
+                    {tRoles(role)}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ))}
+          <p className="text-xs text-muted-foreground">{t('stepsHint')}</p>
         </fieldset>
 
         {update.isError && <Alert tone="destructive">{t('saveFailed')}</Alert>}

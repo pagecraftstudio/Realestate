@@ -10,6 +10,7 @@ import type {
   UpdatePipelineStageInput,
   ListDealsQuery,
 } from './deals.schema.js'
+import { commissionAmounts, commissionRules } from '../../lib/commission-rules.js'
 import { readScope, assertDiscountAllowed } from '../../lib/sales-rules.js'
 
 // ─── Errors ───────────────────────────────────────────────────────────────────
@@ -205,6 +206,16 @@ export async function createDeal(actor: AuthUser, input: CreateDealInput) {
       unitId: input.unitId, netSaleValue: netSaleValue.toFixed(2),
     })
 
+    const rates = actor.commissions ?? commissionRules(null)
+    if (rates.agentRate > 0 || rates.managerRate > 0) {
+      await tx.commission.create({
+        data: {
+          organizationId: actor.organizationId, dealId: deal.id, agentId: actor.id, managerId: input.managerId ?? null,
+          ...commissionAmounts(netSaleValue, rates.agentRate, rates.managerRate, !!input.managerId),
+        },
+      })
+    }
+
     // Back-link reservation → deal if converted
     if (input.reservationId) {
       await tx.reservation.update({
@@ -294,6 +305,16 @@ export async function updateDeal(actor: AuthUser, id: string, input: UpdateDealI
       await writeAudit(tx, actor, 'UPDATE', 'Deal', id,
         { netSaleValue: String(existing.netSaleValue) }, { netSaleValue: netSaleValue.toFixed(2) })
     }
+    // A commission nobody has approved yet follows the new price.
+    if (input.salePrice !== undefined || input.discount !== undefined) {
+      const open = await tx.commission.findMany({ where: { dealId: id, status: 'PENDING' } })
+      for (const c of open) {
+        await tx.commission.update({
+          where: { id: c.id },
+          data: commissionAmounts(netSaleValue, Number(c.agentRate), Number(c.managerRate), !!c.managerId),
+        })
+      }
+    }
     return tx.deal.update({
     where: { id },
     data: {
@@ -357,6 +378,10 @@ export async function updateDealStatus(
         },
         data: { status: nextUnitStatus },
       })
+    }
+
+    if (newStatus === DealStatus.CANCELLED) {
+      await tx.commission.updateMany({ where: { dealId: id, status: { not: 'PAID' } }, data: { status: 'CANCELLED' } })
     }
 
     await writeAudit(tx, actor, 'STATUS_CHANGE', 'Deal', id, { status: existing.status }, { status: newStatus })

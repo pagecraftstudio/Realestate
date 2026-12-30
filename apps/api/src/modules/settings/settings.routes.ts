@@ -25,6 +25,12 @@ const OrgSchema = z.object({
       lateFeeValue: z.number().min(0),
       redepositBounced: z.boolean(),
     }),
+    commissions: z.object({
+      agentRate: z.number().min(0).max(100),
+      managerRate: z.number().min(0).max(100),
+      approverRoles: z.array(z.string()).max(10),
+      payerRoles: z.array(z.string()).max(10),
+    }),
     sales: z.object({
       agentSeesAll: z.boolean(),
       maxAgentDiscountPct: z.number().min(0).max(100).nullable(),
