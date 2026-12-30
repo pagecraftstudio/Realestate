@@ -17,6 +17,7 @@ export interface AuthUser {
   email: string
   role: string
   organizationId: string
+  organization?: { name: string; currency?: string }
   permissions?: PermissionMap
   reservationRules?: ReservationRules
   collectionRules?: CollectionRules

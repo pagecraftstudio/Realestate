@@ -1,8 +1,10 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { CheckCircle, Clock, AlertCircle, CreditCard, BadgeDollarSign } from 'lucide-react'
+import { useCan } from '@/lib/hooks/use-can'
 import { useDeal, useUpdateDealStage } from '@/lib/hooks/use-deals'
 import { AgentAvatar } from '@/components/shared/agent-avatar'
 import { StatusBadge } from '@/components/shared/status-badge'
@@ -61,6 +63,7 @@ export function DealDetailPanel({ dealId }: Props) {
 
   const { data: deal, isLoading, isError, refetch } = useDeal(dealId)
   const updateStage = useUpdateDealStage(dealId)
+  const { can } = useCan()
   const [payInstallmentId, setPayInstallmentId] = useState<string | null>(null)
 
   if (isLoading) {
@@ -75,7 +78,7 @@ export function DealDetailPanel({ dealId }: Props) {
 
   if (!deal) return null
 
-  const totalPaid = deal.payments.reduce((s, p) => s + Number(p.amount), 0)
+  const totalPaid = deal.payments.filter((p) => p.status === 'COMPLETED').reduce((s, p) => s + Number(p.amount), 0)
   const totalDue = Number(deal.netSaleValue)
   const paidPct = totalDue > 0 ? Math.min(100, Math.round((totalPaid / totalDue) * 100)) : 0
 
@@ -243,6 +246,10 @@ export function DealDetailPanel({ dealId }: Props) {
         </Section>
       )}
 
+      <Link href={`/print/statement/${dealId}`} target="_blank" className="inline-flex min-h-8 items-center text-sm font-medium text-primary underline-offset-4 hover:underline">
+        {t('statement')}
+      </Link>
+
       {/* Payment history */}
       {deal.payments.length > 0 && (
         <Section title={t('paymentHistory')} icon={<CreditCard className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}>
@@ -262,8 +269,14 @@ export function DealDetailPanel({ dealId }: Props) {
                     </p>
                     <p className="text-xs text-muted-foreground tabular-nums">
                       {methodLabel} · {formatDate(p.paidAt)}
+                      {p.status !== 'COMPLETED' && ` · ${tPayments('notCounted')}`}
                     </p>
                   </div>
+                  {p.status === 'COMPLETED' && can('payments', 'manage') && (
+                    <Link href={`/print/receipt/${p.id}`} target="_blank" className="text-xs font-medium text-primary hover:underline">
+                      {tPayments('printReceipt')}
+                    </Link>
+                  )}
                   {p.receiptUrl && (
                     <a
                       href={p.receiptUrl}

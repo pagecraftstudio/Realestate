@@ -133,7 +133,7 @@ function paymentSelect() {
     notes: true,
     createdAt: true,
     updatedAt: true,
-    deal: { select: { id: true, dealNumber: true, customer: { select: { fullName: true } } } },
+    deal: { select: { id: true, dealNumber: true, customer: { select: { fullName: true } }, unit: { select: { unitNumber: true, project: { select: { name: true } } } } } },
     installment: { select: { id: true, dueDate: true, amount: true } },
   } satisfies Prisma.PaymentSelect
 }

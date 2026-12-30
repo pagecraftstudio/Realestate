@@ -278,7 +278,7 @@ export async function getMe(userId: string) {
         },
       },
       organization: {
-        select: { id: true, name: true, slug: true, plan: true },
+        select: { id: true, name: true, slug: true, plan: true, currency: true },
       },
     },
   })

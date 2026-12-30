@@ -114,19 +114,26 @@ export function PaymentsTable() {
                     {formatDate(p.paidAt)}
                   </td>
                   <td className="px-4 py-3 text-end whitespace-nowrap">
-                    {p.receiptUrl ? (
-                      <a
-                        href={p.receiptUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-xs font-medium text-primary underline-offset-4 hover:underline"
-                      >
-                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                        {t('viewReceipt')}
-                      </a>
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
+                    <span className="inline-flex items-center gap-3">
+                      {p.status === 'COMPLETED' ? (
+                        <Link href={`/print/receipt/${p.id}`} target="_blank" className="text-xs font-medium text-primary underline-offset-4 hover:underline">
+                          {t('printReceipt')}
+                        </Link>
+                      ) : (
+                        <Badge tone="neutral">{t('notCounted')}</Badge>
+                      )}
+                      {p.receiptUrl && (
+                        <a
+                          href={p.receiptUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 text-xs font-medium text-primary underline-offset-4 hover:underline"
+                        >
+                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                          {t('viewReceipt')}
+                        </a>
+                      )}
+                    </span>
                   </td>
                 </tr>
               )

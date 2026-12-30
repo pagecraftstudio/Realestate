@@ -47,13 +47,15 @@ export interface Payment {
   installmentId: string | null
   organizationId: string
   amount: string
+  currency: string
+  status: 'PENDING' | 'COMPLETED' | 'FAILED' | 'REFUNDED'
   method: PaymentMethod
   referenceNumber: string | null
   receiptUrl: string | null
   paidAt: string
   notes: string | null
   createdAt: string
-  deal?: { id: string; dealNumber: string; customer: { fullName: string } }
+  deal?: { id: string; dealNumber: string; customer: { fullName: string }; unit?: { unitNumber: string; project: { name: string } } }
   installment?: { id: string; installmentNumber: number; dueDate: string } | null
   recordedBy?: { id: string; profile: { firstName: string | null; lastName: string | null } | null }
 }
