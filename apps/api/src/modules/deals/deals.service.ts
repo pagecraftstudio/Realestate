@@ -149,7 +149,7 @@ export async function createDeal(actor: AuthUser, input: CreateDealInput) {
 
     const held = await tx.reservation.findFirst({
       where: { unitId: input.unitId, organizationId: actor.organizationId, status: ReservationStatus.ACTIVE },
-      select: { id: true, customerId: true, awaitingApproval: true },
+      select: { id: true, customerId: true, awaitingApproval: true, agentId: true },
     })
     if (held?.awaitingApproval) throw new ConflictError('The reservation on this unit is still waiting for approval.')
     if (input.reservationId) {
@@ -165,6 +165,12 @@ export async function createDeal(actor: AuthUser, input: CreateDealInput) {
       })
     } else if (held) {
       throw new ConflictError('Unit has an active reservation; convert it instead.')
+    }
+
+    // The sale belongs to whoever reserved it, not to whoever turns it into a deal.
+    const agentId = held?.agentId ?? actor.id
+    if (input.managerId && !(await tx.user.findFirst({ where: { id: input.managerId, organizationId: actor.organizationId }, select: { id: true } }))) {
+      throw new NotFoundError('Manager not found')
     }
 
     if (unit.status !== UnitStatus.RESERVED) {
@@ -186,7 +192,7 @@ export async function createDeal(actor: AuthUser, input: CreateDealInput) {
         organizationId:    actor.organizationId,
         customerId:        input.customerId,
         unitId:            input.unitId,
-        agentId:           actor.id,
+        agentId,
         managerId:         input.managerId,
         dealNumber,
         salePrice,
@@ -210,7 +216,7 @@ export async function createDeal(actor: AuthUser, input: CreateDealInput) {
     if (rates.agentRate > 0 || rates.managerRate > 0) {
       await tx.commission.create({
         data: {
-          organizationId: actor.organizationId, dealId: deal.id, agentId: actor.id, managerId: input.managerId ?? null,
+          organizationId: actor.organizationId, dealId: deal.id, agentId, managerId: input.managerId ?? null,
           ...commissionAmounts(netSaleValue, rates.agentRate, rates.managerRate, !!input.managerId),
         },
       })
@@ -298,6 +304,9 @@ export async function updateDeal(actor: AuthUser, id: string, input: UpdateDealI
     .minus(input.discount ?? existing.discount)
   if ((input.salePrice !== undefined || input.discount !== undefined) && netSaleValue.lte(0)) {
     throw new ConflictError('Discount must be below the sale price.')
+  }
+  if (input.managerId && !(await prisma.user.findFirst({ where: { id: input.managerId, organizationId: actor.organizationId }, select: { id: true } }))) {
+    throw new NotFoundError('Manager not found')
   }
 
   return prisma.$transaction(async (tx) => {

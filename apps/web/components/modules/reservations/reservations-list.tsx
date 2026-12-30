@@ -11,9 +11,10 @@ import { Pagination } from '@/components/shared/pagination'
 import { StatusBadge } from '@/components/shared/status-badge'
 import { LoadErrorBanner } from '@/components/shared/data-table'
 import { Badge } from '@/components/ui/badge'
+import { CreateDealDialog } from '@/components/modules/reservations/create-deal-dialog'
 import { useCan } from '@/lib/hooks/use-can'
 import { useFormatters } from '@/lib/hooks/use-formatters'
-import type { ReservationStatus } from '@/lib/types-20b'
+import type { Reservation, ReservationStatus } from '@/lib/types-20b'
 
 const STATUSES: ReservationStatus[] = ['ACTIVE', 'EXPIRED', 'CANCELLED', 'CONVERTED']
 
@@ -50,6 +51,7 @@ export function ReservationsList() {
   const { data, isLoading, isError, refetch } = useReservations(filter)
   const cancel = useCancelReservation(cancelId ?? '')
   const approve = useApproveReservation()
+  const [dealFor, setDealFor] = useState<Reservation | null>(null)
   const { can, role } = useCan()
   const canApprove = can('reservations', 'update') && role !== 'SALES_AGENT'
 
@@ -133,6 +135,15 @@ export function ReservationsList() {
                       {t('approve')}
                     </button>
                   )}
+                  {status === 'ACTIVE' && !res.awaitingApproval && can('deals', 'create') && (
+                    <button
+                      type="button"
+                      onClick={() => setDealFor(res)}
+                      className="rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                    >
+                      {t('createDeal')}
+                    </button>
+                  )}
                   {status === 'ACTIVE' && (
                     <button
                       type="button"
@@ -157,6 +168,8 @@ export function ReservationsList() {
           onChange={(p) => setFilter((f) => ({ ...f, page: p }))}
         />
       )}
+
+      <CreateDealDialog reservation={dealFor} onClose={() => setDealFor(null)} />
 
       <ConfirmDialog
         open={!!cancelId}

@@ -869,7 +869,13 @@
     "selectCustomer": "Choose a customer",
     "holdUntil": "Hold until",
     "awaitingApproval": "Waiting for approval",
-    "approve": "Approve"
+    "approve": "Approve",
+    "createDeal": "Create deal",
+    "dealFailed": "Could not create the deal.",
+    "salePrice": "Sale price",
+    "discount": "Discount amount",
+    "manager": "Manager on this deal",
+    "noManager": "No manager"
   },
   "deals": {
     "title": "Deals",

@@ -869,7 +869,13 @@
     "selectCustomer": "اختر عميلًا",
     "holdUntil": "الحجز حتى",
     "awaitingApproval": "في انتظار الاعتماد",
-    "approve": "اعتماد"
+    "approve": "اعتماد",
+    "createDeal": "إنشاء صفقة",
+    "dealFailed": "تعذر إنشاء الصفقة.",
+    "salePrice": "سعر البيع",
+    "discount": "قيمة الخصم",
+    "manager": "المدير المسؤول عن الصفقة",
+    "noManager": "بدون مدير"
   },
   "deals": {
     "title": "الصفقات",

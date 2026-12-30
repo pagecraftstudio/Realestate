@@ -502,3 +502,16 @@ describe('company commission rules', () => {
     expect((await get()).status).toBe('CANCELLED')
   })
 })
+
+describe('deal from a reservation', () => {
+  it('goes to the agent who reserved, and refuses another company\'s manager', async () => {
+    const org = await makeOrg('conv')
+    const agent = await prisma.user.create({ data: { organizationId: org.org.id, email: `conv-agent-${run}@t.test`, role: 'SALES_AGENT', status: 'ACTIVE', authUserId: crypto.randomUUID() } })
+    const unit = await newUnit(org)
+    const held = await reservations.createReservation({ ...org.actor, id: agent.id, userId: agent.id, role: 'SALES_AGENT' }, { unitId: unit.id, customerId: org.customer.id } as never)
+    const input = { reservationId: held.id }
+    await expect(newDeal(org, unit.id, { ...input, managerId: a.actor.id })).rejects.toThrow('Manager not found')
+    const deal = await newDeal(org, unit.id, input)
+    expect(deal!.agentId).toBe(agent.id)
+  })
+})

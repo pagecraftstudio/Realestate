@@ -38,6 +38,16 @@ export function useDeal(id: string) {
   })
 }
 
+export function useCreateDeal() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (data: Record<string, unknown>) => (await api.post<Deal>('/api/v1/deals', data)).data,
+    onSuccess: () => {
+      for (const key of ['deals', 'pipeline', 'reservations', 'units', 'commissions']) qc.invalidateQueries({ queryKey: [key] })
+    },
+  })
+}
+
 export function useUpdateDealStage(id: string) {
   const qc = useQueryClient()
   return useMutation({
