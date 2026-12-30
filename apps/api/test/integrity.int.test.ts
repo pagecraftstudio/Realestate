@@ -24,7 +24,7 @@ import * as units from '../src/modules/units/units.service.js'
 import * as users from '../src/modules/users/users.service.js'
 import * as perms from '../src/modules/settings/permissions.service.js'
 import * as leads from '../src/modules/leads/leads.service.js'
-import { salesRules, assertDiscountAllowed } from '../src/lib/sales-rules.js'
+import { salesRules, assertDiscountAllowed, reservationRules } from '../src/lib/sales-rules.js'
 import { permissionsFor } from '../src/lib/permissions.js'
 import { can } from '../src/lib/rbac.js'
 import { collectionsSummary } from '../src/modules/payment-plans/collections.service.js'
@@ -412,5 +412,30 @@ describe('company sales rules', () => {
     await prisma.organization.update({ where: { id: orgId }, data: { settings: { sales: { leadAssignment: 'ROUND_ROBIN' } } } })
     const picked = [(await make({})).assignedAgent?.id, (await make({})).assignedAgent?.id]
     expect(picked).toEqual([a.id, b.id])
+  })
+})
+
+describe('company reservation rules', () => {
+  it('limits agent holds and keeps an unapproved one from becoming a deal', async () => {
+    const org = await makeOrg('holds')
+    const orgId = org.org.id
+    const u = await prisma.user.create({ data: { organizationId: orgId, email: `h-${run}@holds.test`, role: 'SALES_AGENT', status: 'ACTIVE' } })
+    const rules = reservationRules({ reservations: { holdDays: 3, minDeposit: 1000, agentNeedsApproval: true } })
+    const agent = { ...org.actor, id: u.id, userId: u.id, role: 'SALES_AGENT' as const, holds: rules }
+    const unit = await prisma.unit.create({ data: { organizationId: orgId, projectId: org.project.id, unitNumber: 'H1', unitType: 'APARTMENT', price: 500000, status: 'AVAILABLE' } })
+    const ask = { unitId: unit.id, customerId: org.customer.id, reservationAmount: 1000 }
+
+    await expect(reservations.createReservation(agent, { ...ask, reservationAmount: 999 })).rejects.toThrow('deposit')
+    await expect(reservations.createReservation(agent, { ...ask, expiresAt: new Date(Date.now() + 10 * 86_400_000).toISOString() })).rejects.toThrow('at most 3 days')
+
+    const held = await reservations.createReservation(agent, ask)
+    expect(held.awaitingApproval).toBe(true)
+    expect(Math.round((held.expiresAt!.getTime() - Date.now()) / 86_400_000)).toBe(3)
+
+    const sale = { unitId: unit.id, customerId: org.customer.id, reservationId: held.id, salePrice: 500000 } as never
+    await expect(deals.createDeal(org.actor, sale)).rejects.toThrow('waiting for approval')
+    await expect(reservations.approveReservation(agent, held.id)).rejects.toThrow('cannot approve')
+    expect((await reservations.approveReservation(org.actor, held.id)).awaitingApproval).toBe(false)
+    await expect(deals.createDeal(org.actor, sale)).resolves.toBeTruthy()
   })
 })

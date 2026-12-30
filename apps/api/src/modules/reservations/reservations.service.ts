@@ -8,7 +8,7 @@ import type {
   CancelReservationInput,
   ListReservationsQuery,
 } from './reservations.schema.js'
-import { readScope } from '../../lib/sales-rules.js'
+import { readScope, assertHoldAllowed, holdExpiry } from '../../lib/sales-rules.js'
 
 // ─── Errors ───────────────────────────────────────────────────────────────────
 
@@ -41,6 +41,7 @@ function reservationSelect() {
     expiresAt:         true,
     reservationAmount: true,
     status:            true,
+    awaitingApproval:  true,
     paymentStatus:     true,
     documentUrl:       true,
     notes:             true,
@@ -115,6 +116,10 @@ export async function createReservation(
   actor: AuthUser,
   input: CreateReservationInput,
 ) {
+  const expiresAt = input.expiresAt ? new Date(input.expiresAt) : holdExpiry(actor.holds)
+  assertHoldAllowed(actor, { expiresAt, amount: input.reservationAmount })
+  const awaitingApproval = actor.role === UserRole.SALES_AGENT && !!actor.holds?.agentNeedsApproval
+
   return prisma.$transaction(async (tx) => {
     const unit = await tx.unit.findFirst({
       where: { id: input.unitId, organizationId: actor.organizationId },
@@ -142,7 +147,8 @@ export async function createReservation(
         unitId:            input.unitId,
         customerId:        input.customerId,
         agentId:           actor.id,
-        expiresAt:         input.expiresAt ? new Date(input.expiresAt) : undefined,
+        expiresAt,
+        awaitingApproval,
         reservationAmount: input.reservationAmount,
         paymentStatus:     input.paymentStatus,
         documentUrl:       input.documentUrl,
@@ -211,6 +217,11 @@ export async function updateReservation(
     throw new ConflictError(`Reservation is ${existing.status} and cannot be modified.`)
   }
 
+  assertHoldAllowed(actor, {
+    expiresAt: input.expiresAt ? new Date(input.expiresAt) : undefined,
+    amount: input.reservationAmount ?? Number(existing.reservationAmount ?? 0),
+  })
+
   return prisma.reservation.update({
     where: { id },
     data: {
@@ -221,6 +232,20 @@ export async function updateReservation(
       ...(input.notes             !== undefined && { notes: input.notes }),
     },
     select: reservationSelect(),
+  })
+}
+
+export async function approveReservation(actor: AuthUser, id: string) {
+  if (actor.role === UserRole.SALES_AGENT) throw new ForbiddenError('Agents cannot approve reservations.')
+
+  return prisma.$transaction(async (tx) => {
+    const { count } = await tx.reservation.updateMany({
+      where: { id, organizationId: actor.organizationId, status: ReservationStatus.ACTIVE, awaitingApproval: true },
+      data: { awaitingApproval: false },
+    })
+    if (!count) throw new ConflictError('There is nothing to approve on this reservation.')
+    await writeAudit(tx, actor, 'UPDATE', 'Reservation', id, { awaitingApproval: true }, { awaitingApproval: false })
+    return tx.reservation.findUniqueOrThrow({ where: { id }, select: reservationSelect() })
   })
 }
 

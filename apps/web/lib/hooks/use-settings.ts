@@ -8,6 +8,12 @@ export interface SalesRules {
   leadAssignment:      'OFF' | 'ROUND_ROBIN' | 'LEAST_BUSY'
 }
 
+export interface ReservationRules {
+  holdDays:           number | null
+  minDeposit:         number | null
+  agentNeedsApproval: boolean
+}
+
 export interface OrgSettings {
   id:       string
   name:     string
@@ -21,6 +27,7 @@ export interface OrgSettings {
     notificationEmail?:    boolean
     notificationWhatsApp?: boolean
     sales?:                SalesRules
+    reservations?:         ReservationRules
   } | null
 }
 

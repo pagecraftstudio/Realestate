@@ -20,6 +20,9 @@ export function SalesRulesSection({ canManage }: { canManage: boolean }) {
   const [assignment, setAssignment] = useState<SalesRules['leadAssignment']>('OFF')
   const [limit, setLimit] = useState('')
   const [seesAll, setSeesAll] = useState(false)
+  const [holdDays, setHoldDays] = useState('')
+  const [minDeposit, setMinDeposit] = useState('')
+  const [approval, setApproval] = useState(false)
 
   useEffect(() => {
     if (!org) return
@@ -27,6 +30,10 @@ export function SalesRulesSection({ canManage }: { canManage: boolean }) {
     setAssignment(s?.leadAssignment ?? 'OFF')
     setLimit(s?.maxAgentDiscountPct?.toString() ?? '')
     setSeesAll(s?.agentSeesAll ?? false)
+    const r = org.settings?.reservations
+    setHoldDays(r?.holdDays?.toString() ?? '')
+    setMinDeposit(r?.minDeposit?.toString() ?? '')
+    setApproval(r?.agentNeedsApproval ?? false)
   }, [org])
 
   if (isLoading) return <Skeleton className="h-64 w-full" />
@@ -39,11 +46,18 @@ export function SalesRulesSection({ canManage }: { canManage: boolean }) {
         onChange={() => update.reset()}
         onSubmit={(e) => {
           e.preventDefault()
-          update.mutate({ settings: { sales: {
-            leadAssignment: assignment,
-            maxAgentDiscountPct: limit === '' ? null : Number(limit),
-            agentSeesAll: seesAll,
-          } } })
+          update.mutate({ settings: {
+            sales: {
+              leadAssignment: assignment,
+              maxAgentDiscountPct: limit === '' ? null : Number(limit),
+              agentSeesAll: seesAll,
+            },
+            reservations: {
+              holdDays: holdDays === '' ? null : Number(holdDays),
+              minDeposit: minDeposit === '' ? null : Number(minDeposit),
+              agentNeedsApproval: approval,
+            },
+          } })
         }}
       >
         <label className="block space-y-1.5 text-sm font-medium text-foreground">
@@ -82,6 +96,24 @@ export function SalesRulesSection({ canManage }: { canManage: boolean }) {
           </label>
           <p className="text-xs text-muted-foreground">{t('seesAllHint')}</p>
         </div>
+
+        <fieldset className="space-y-6 border-t border-border pt-5">
+          <legend className="text-sm font-semibold text-foreground">{t('holds')}</legend>
+          <label className="block space-y-1.5 text-sm font-medium text-foreground">
+            <span className="block">{t('holdDays')}</span>
+            <input type="number" min={1} max={365} step={1} inputMode="numeric" value={holdDays} disabled={!canManage} className={FIELD} onChange={(e) => setHoldDays(e.target.value)} />
+            <span className="block text-xs font-normal text-muted-foreground">{t('holdDaysHint')}</span>
+          </label>
+          <label className="block space-y-1.5 text-sm font-medium text-foreground">
+            <span className="block">{t('minDeposit')}</span>
+            <input type="number" min={1} step="any" inputMode="decimal" value={minDeposit} disabled={!canManage} className={FIELD} onChange={(e) => setMinDeposit(e.target.value)} />
+            <span className="block text-xs font-normal text-muted-foreground">{t('minDepositHint')}</span>
+          </label>
+          <label className="flex min-h-8 cursor-pointer items-center gap-2 text-sm font-medium text-foreground">
+            <Checkbox checked={approval} disabled={!canManage} onChange={(e) => setApproval(e.target.checked)} />
+            {t('approval')}
+          </label>
+        </fieldset>
 
         {update.isError && <Alert tone="destructive">{t('saveFailed')}</Alert>}
         {update.isSuccess && <Alert tone="success">{t('saved')}</Alert>}

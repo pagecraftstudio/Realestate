@@ -2,7 +2,7 @@ import type { FastifyRequest, FastifyReply } from 'fastify'
 import { verifySupabaseToken } from '../lib/supabase.js'
 import { prisma } from '../lib/prisma.js'
 import { permissionsFor } from '../lib/permissions.js'
-import { salesRules } from '../lib/sales-rules.js'
+import { salesRules, reservationRules } from '../lib/sales-rules.js'
 import type { AuthUser } from '../types/auth.js'
 import type { UserRole } from '@prisma/client'
 
@@ -72,6 +72,7 @@ export async function authenticate(
       supabaseUid:    supabaseUser.id,
       permissions:    permissionsFor(appUser.role as UserRole, appUser.organization?.settings),
       sales:          salesRules(appUser.organization?.settings),
+      holds:          reservationRules(appUser.organization?.settings),
     }
 
     prisma.user.update({

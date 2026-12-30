@@ -83,7 +83,7 @@ export async function authRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.get('/me', { preHandler: [authenticate] }, async (request, reply) => {
     const actor = (request as typeof request & { authUser: AuthUser }).authUser
     try {
-      return { ...(await getMe(actor.userId)), permissions: actor.permissions ?? defaultPermissions(actor.role) }
+      return { ...(await getMe(actor.userId)), permissions: actor.permissions ?? defaultPermissions(actor.role), reservationRules: request.authUser!.holds }
     } catch (err) {
       if (err instanceof NotFoundError) return reply.status(404).send({ error: err.message })
       throw err

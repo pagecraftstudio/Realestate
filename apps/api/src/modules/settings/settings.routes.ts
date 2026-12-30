@@ -14,6 +14,11 @@ const OrgSchema = z.object({
     timezone: z.string().max(64),
     notificationEmail: z.boolean(),
     notificationWhatsApp: z.boolean(),
+    reservations: z.object({
+      holdDays: z.number().int().min(1).max(365).nullable(),
+      minDeposit: z.number().positive().nullable(),
+      agentNeedsApproval: z.boolean(),
+    }),
     sales: z.object({
       agentSeesAll: z.boolean(),
       maxAgentDiscountPct: z.number().min(0).max(100).nullable(),

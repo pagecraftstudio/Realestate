@@ -3,13 +3,15 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Shield, Clock, AlertTriangle } from 'lucide-react'
-import { useReservations, useCancelReservation, type ReservationsFilter } from '@/lib/hooks/use-reservations'
+import { useReservations, useCancelReservation, useApproveReservation, type ReservationsFilter } from '@/lib/hooks/use-reservations'
 import { AgentAvatar } from '@/components/shared/agent-avatar'
 import { EmptyState } from '@/components/shared/empty-state'
 import { ConfirmDialog } from '@/components/shared/confirm-dialog'
 import { Pagination } from '@/components/shared/pagination'
 import { StatusBadge } from '@/components/shared/status-badge'
 import { LoadErrorBanner } from '@/components/shared/data-table'
+import { Badge } from '@/components/ui/badge'
+import { useCan } from '@/lib/hooks/use-can'
 import { useFormatters } from '@/lib/hooks/use-formatters'
 import type { ReservationStatus } from '@/lib/types-20b'
 
@@ -47,6 +49,9 @@ export function ReservationsList() {
   const [cancelId, setCancelId] = useState<string | null>(null)
   const { data, isLoading, isError, refetch } = useReservations(filter)
   const cancel = useCancelReservation(cancelId ?? '')
+  const approve = useApproveReservation()
+  const { can, role } = useCan()
+  const canApprove = can('reservations', 'update') && role !== 'SALES_AGENT'
 
   return (
     <div className="space-y-4">
@@ -92,6 +97,7 @@ export function ReservationsList() {
                       {res.customer.fullName}
                     </span>
                     <StatusBadge value={status} />
+                    {status === 'ACTIVE' && res.awaitingApproval && <Badge>{t('awaitingApproval')}</Badge>}
                   </div>
                   <p className="mt-0.5 text-xs text-muted-foreground">
                     {t('unitLine', { unit: res.unit.unitNumber, project: res.unit.project.name })}
@@ -117,6 +123,16 @@ export function ReservationsList() {
                     </p>
                   </div>
                   <AgentAvatar agent={res.agent} size="sm" />
+                  {status === 'ACTIVE' && res.awaitingApproval && canApprove && (
+                    <button
+                      type="button"
+                      disabled={approve.isPending}
+                      onClick={() => approve.mutate(res.id)}
+                      className="rounded-md px-2.5 py-1.5 text-xs font-medium text-success transition-colors hover:bg-success/10 disabled:opacity-50"
+                    >
+                      {t('approve')}
+                    </button>
+                  )}
                   {status === 'ACTIVE' && (
                     <button
                       type="button"

@@ -42,3 +42,11 @@ export function useCancelReservation(id: string) {
     },
   })
 }
+
+export function useApproveReservation() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => api.post(`/api/v1/reservations/${id}/approve`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['reservations'] }),
+  })
+}

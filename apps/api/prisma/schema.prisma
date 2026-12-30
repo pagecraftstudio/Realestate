@@ -955,6 +955,7 @@ model Reservation {
   reservationAmount Decimal?          @db.Decimal(15, 2) @map("reservation_amount")
 
   status            ReservationStatus @default(ACTIVE)
+  awaitingApproval  Boolean           @default(false) @map("awaiting_approval")
   paymentStatus     String?           @map("payment_status")
   documentUrl       String?           @map("document_url")
   notes             String?

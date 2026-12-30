@@ -10,6 +10,7 @@ import { getSupabaseBrowserClient } from './supabase/client'
 import { api } from './api'
 import { isDemoSessionEnabled } from './demo-mode'
 import type { PermissionMap } from './rbac'
+import type { ReservationRules } from './hooks/use-settings'
 
 export interface AuthUser {
   id: string
@@ -17,6 +18,7 @@ export interface AuthUser {
   role: string
   organizationId: string
   permissions?: PermissionMap
+  reservationRules?: ReservationRules
   profile?: {
     firstName: string | null
     lastName: string | null

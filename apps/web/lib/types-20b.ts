@@ -138,6 +138,7 @@ export interface Reservation {
   expiresAt: string | null
   reservationAmount: string | null
   status: ReservationStatus
+  awaitingApproval: boolean
   paymentStatus: string | null
   notes: string | null
   createdAt: string

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { BedDouble, Bath, Car, Eye, Calendar, Edit } from 'lucide-react'
+import { BedDouble, Bath, Car, Eye, Calendar, Edit, Bookmark } from 'lucide-react'
 import { useUnit } from '@/lib/hooks/use-units'
 import { UnitStatusBadge } from '@/components/modules/units/unit-status-badge'
 import { UnitFormDialog } from '@/components/modules/units/unit-form-dialog'
@@ -12,6 +12,8 @@ import { UnitPublishingPanel } from '@/components/modules/marketplace/unit-publi
 import { PageHeader } from '@/components/shared/page-header'
 import { LoadErrorBanner } from '@/components/shared/data-table'
 import { Button } from '@/components/ui/button'
+import { ReserveDialog } from '@/components/modules/reservations/reserve-dialog'
+import { useCan } from '@/lib/hooks/use-can'
 import { useFormatters } from '@/lib/hooks/use-formatters'
 
 const KNOWN_UNIT_TYPES = new Set([
@@ -31,6 +33,9 @@ export default function UnitDetailClient({ id }: { id: string }) {
   const { data: unit, isLoading, isError, refetch } = useUnit(id)
   const [viewingOpen, setViewingOpen] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
+  const [reserveOpen, setReserveOpen] = useState(false)
+  const tReservations = useTranslations('reservations')
+  const { can } = useCan()
 
   if (isLoading) {
     return (
@@ -97,6 +102,12 @@ export default function UnitDetailClient({ id }: { id: string }) {
               <Button type="button" onClick={() => setViewingOpen(true)}>
                 <Calendar className="h-4 w-4" aria-hidden="true" />
                 {tViewings('schedule')}
+              </Button>
+            )}
+            {(unit.status === 'AVAILABLE' || unit.status === 'ON_HOLD') && can('reservations', 'create') && (
+              <Button type="button" onClick={() => setReserveOpen(true)}>
+                <Bookmark className="h-4 w-4" aria-hidden="true" />
+                {tReservations('reserve')}
               </Button>
             )}
           </>
@@ -177,6 +188,8 @@ export default function UnitDetailClient({ id }: { id: string }) {
         prefillUnitId={unit.id}
       />
       <UnitFormDialog open={editOpen} onOpenChange={setEditOpen} unit={unit} />
+
+      <ReserveDialog unitId={unit.id} open={reserveOpen} onOpenChange={setReserveOpen} />
     </div>
   )
 }

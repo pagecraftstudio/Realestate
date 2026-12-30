@@ -36,6 +36,7 @@ export interface AuthUser {
   permissions?: import('../lib/rbac.js').PermissionMap
   /** The company's sales rules; absent means the defaults. */
   sales?: import('../lib/sales-rules.js').SalesRules
+  holds?: import('../lib/sales-rules.js').ReservationRules
   id:             string   // canonical — use this in services
   userId:         string   // alias = id (same value)
   organizationId: string

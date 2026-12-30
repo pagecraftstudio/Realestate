@@ -148,8 +148,9 @@ export async function createDeal(actor: AuthUser, input: CreateDealInput) {
 
     const held = await tx.reservation.findFirst({
       where: { unitId: input.unitId, organizationId: actor.organizationId, status: ReservationStatus.ACTIVE },
-      select: { id: true, customerId: true },
+      select: { id: true, customerId: true, awaitingApproval: true },
     })
+    if (held?.awaitingApproval) throw new ConflictError('The reservation on this unit is still waiting for approval.')
     if (input.reservationId) {
       if (held?.id !== input.reservationId) {
         throw new NotFoundError('Active reservation not found for this unit.')

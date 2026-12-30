@@ -44,6 +44,13 @@ export async function reservationsRoutes(fastify: FastifyInstance) {
     return svc.updateReservation(req.authUser!, id, input)
   })
 
+  fastify.post('/:id/approve', {
+    preHandler: [authenticate, requirePermission('reservations', 'update')],
+  }, async (req) => {
+    const { id } = req.params as { id: string }
+    return svc.approveReservation(req.authUser!, id)
+  })
+
   // ─── Cancel ──────────────────────────────────────────────────────────────
   fastify.post('/:id/cancel', {
     preHandler: [authenticate, requirePermission('reservations', 'update')],

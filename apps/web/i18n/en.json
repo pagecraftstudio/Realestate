@@ -861,7 +861,15 @@
       "EXPIRED": "Expired",
       "CANCELLED": "Cancelled",
       "CONVERTED": "Converted"
-    }
+    },
+    "reserve": "Reserve",
+    "reserveFailed": "Could not reserve the unit.",
+    "needsApproval": "A manager has to approve this hold before it can become a deal.",
+    "customer": "Customer",
+    "selectCustomer": "Choose a customer",
+    "holdUntil": "Hold until",
+    "awaitingApproval": "Waiting for approval",
+    "approve": "Approve"
   },
   "deals": {
     "title": "Deals",
@@ -1305,7 +1313,13 @@
       "seesAllHint": "Leads, customers, viewings, offers, reservations, deals and contracts. They can still change only their own. Tasks and commissions stay private.",
       "save": "Save sales rules",
       "saved": "Saved.",
-      "saveFailed": "Could not save the sales rules."
+      "saveFailed": "Could not save the sales rules.",
+      "holds": "Reservations",
+      "holdDays": "How long a hold lasts (days)",
+      "holdDaysHint": "Agents cannot set a longer one. Leave empty for no limit.",
+      "minDeposit": "Smallest deposit an agent can take",
+      "minDepositHint": "Leave empty to require none. Managers can go below it.",
+      "approval": "An agent's hold needs approval before it becomes a deal"
     }
   },
   "dashboard": {
