@@ -28,6 +28,7 @@ import { prisma } from '../src/lib/prisma.js'
 import * as templates from '../src/modules/templates/templates.service.js'
 import { defaultContract } from '../src/modules/templates/default-contract.js'
 import PizZip from 'pizzip'
+import * as portal from '../src/modules/portal/portal.service.js'
 import * as documents from '../src/modules/documents/documents.service.js'
 import * as customers from '../src/modules/customers/customers.service.js'
 import * as reservations from '../src/modules/reservations/reservations.service.js'
@@ -666,5 +667,35 @@ describe('paper templates', () => {
     await templates.saveTemplate(org.actor, 'reservation', defaultContract(), 'mine.docx')
     expect((await templates.listTemplates(org.org.id)).reservation?.name).toBe('mine.docx')
     expect((await templates.listTemplates(b.org.id)).reservation).toBeNull()
+  })
+})
+
+describe('buyer portal', () => {
+  it('shows a buyer only their own deals, and locks after five wrong tries', async () => {
+    const org = await makeOrg('portal')
+    await expect(portal.createLink(org.actor, org.customer.id)).rejects.toThrow('national ID')
+    await prisma.customer.update({ where: { id: org.customer.id }, data: { idNumber: '29001011234567' } })
+    const deal = await newDeal(org, (await newUnit(org)).id)
+    const other = await prisma.customer.create({ data: { organizationId: org.org.id, fullName: 'Other', phone: '9', idNumber: '11111111111111' } })
+    const theirs = await deals.createDeal(org.actor, { unitId: (await newUnit(org)).id, customerId: other.id, salePrice: 500 } as never)
+    const file = await documents.uploadDocument(org.actor, { relatedType: 'DEAL', relatedId: theirs!.id, name: 'x.pdf' }, Buffer.from('x'), 'application/pdf', 'x.pdf')
+
+    const { token } = await portal.createLink(org.actor, org.customer.id)
+    const seen = await portal.statement(token, '٢٣٤٥٦٧')
+    expect(seen.deals.map((d) => d.dealNumber)).toEqual([deal!.dealNumber])
+    expect(JSON.stringify(seen)).not.toMatch(/commission|agentId|notes/)
+    await expect(portal.documentUrl(token, '234567', file.id)).rejects.toThrow('not found')
+
+    await expect(portal.createLink(b.actor, org.customer.id)).rejects.toThrow('not found')
+    const agent: AuthUser = { ...org.actor, id: crypto.randomUUID(), role: 'SALES_AGENT' }
+    await expect(portal.createLink(agent, org.customer.id)).rejects.toThrow('not found')
+
+    for (let i = 0; i < 5; i++) await expect(portal.statement(token, '000000')).rejects.toThrow('do not match')
+    await expect(portal.statement(token, '234567')).rejects.toThrow('no longer valid')
+
+    const { token: fresh } = await portal.createLink(org.actor, org.customer.id)
+    await portal.statement(fresh, '234567')
+    await portal.revokeLink(org.actor, org.customer.id)
+    await expect(portal.statement(fresh, '234567')).rejects.toThrow('no longer valid')
   })
 })

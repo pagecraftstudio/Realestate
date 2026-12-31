@@ -40,6 +40,6 @@ export async function downloadDocx(url: string, filename: string): Promise<strin
   } catch (error) {
     const body = (error as { response?: { data?: Blob } }).response?.data
     const text = body ? await body.text() : ''
-    try { return (JSON.parse(text) as { message?: string }).message || 'Error' } catch { return 'Error' }
+    try { return (JSON.parse(text) as { error?: string }).error || 'Error' } catch { return 'Error' }
   }
 }

@@ -2140,6 +2140,33 @@
       "phone": "Phone Number",
       "update": "Update Profile",
       "success": "Account details updated successfully"
+    },
+    "buyer": {
+      "title": "Your account",
+      "digits": "Last 6 digits of your national ID or passport",
+      "digitsHint": "The same ID you gave the company.",
+      "show": "Show my statement",
+      "invalid": "This link is no longer valid. Ask the company for a new one.",
+      "wrong": "Those digits do not match. After 5 wrong tries the link stops working.",
+      "wait": "Too many tries. Wait a minute.",
+      "failed": "That did not work. Try again.",
+      "none": "No purchases yet.",
+      "cancelled": "This purchase was cancelled.",
+      "nextDue": "Next payment",
+      "documents": "Documents"
+    },
+    "staff": {
+      "title": "Buyer portal link",
+      "hint": "The buyer sees their installments, payments and deal documents after typing the last 6 digits of their ID. The link lasts 30 days.",
+      "active": "A link is active until {date}.",
+      "inactive": "No active link.",
+      "create": "Create link",
+      "replace": "New link",
+      "revoke": "Switch off",
+      "copy": "Copy",
+      "copied": "Copied",
+      "whatsapp": "Send on WhatsApp",
+      "failed": "That did not work. Try again."
     }
   },
   "superadmin": {
@@ -2833,6 +2860,7 @@
     "confirmDelete": "Tap again to delete",
     "tooLarge": "The file is larger than 4 MB.",
     "failed": "That did not work. Try again.",
-    "loadFailed": "Could not load documents."
+    "loadFailed": "Could not load documents.",
+    "buyerSees": "The buyer can see these files through their portal link."
   }
 }

@@ -36,6 +36,7 @@ import { propertyMatchingRoutes } from './modules/property-matching/property-mat
 import { settingsRoutes } from './modules/settings/settings.routes.js'
 import { importRoutes } from './modules/import/import.routes.js'
 import { templatesRoutes } from './modules/templates/templates.routes.js'
+import { portalRoutes } from './modules/portal/portal.routes.js'
 import { errorHandler } from './utils/errors.js'
 import fastifyMultipart from '@fastify/multipart'
 import fastifyRawBody from 'fastify-raw-body'
@@ -208,6 +209,7 @@ export async function buildApp() {
       await api.register(settingsRoutes, { prefix: '/settings' })
       await api.register(importRoutes, { prefix: '/import' })
       await api.register(templatesRoutes, { prefix: '/templates' })
+      await api.register(portalRoutes, { prefix: '/portal' })
       // Future phases register here:
     },
     { prefix: '/api/v1' },

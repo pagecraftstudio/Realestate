@@ -44,7 +44,7 @@ function Row({ kind, saved }: { kind: TemplateKind; saved: Templates[TemplateKin
   const remove = useRemoveTemplate(kind)
   const [problem, setProblem] = useState('')
   const failed = (error: unknown) =>
-    setProblem((error as { response?: { data?: { message?: string } } }).response?.data?.message ?? t('failed'))
+    setProblem((error as { response?: { data?: { error?: string } } }).response?.data?.error ?? t('failed'))
 
   return (
     <div className="space-y-2 border-t border-border pt-4">

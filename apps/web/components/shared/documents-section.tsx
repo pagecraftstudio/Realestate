@@ -25,7 +25,7 @@ export function DocumentsSection({ type, id }: { type: RelatedType; id: string }
 
   if (!mayRead) return null
   const failed = (error: unknown) =>
-    setProblem((error as { response?: { data?: { message?: string } } }).response?.data?.message ?? t('failed'))
+    setProblem((error as { response?: { data?: { error?: string } } }).response?.data?.error ?? t('failed'))
 
   return (
     <section className="space-y-3 rounded-lg border border-border bg-card p-4">
@@ -33,6 +33,7 @@ export function DocumentsSection({ type, id }: { type: RelatedType; id: string }
         <FileText className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
         {t('title')}
       </h3>
+      {type === 'DEAL' && <p className="text-xs text-muted-foreground">{t('buyerSees')}</p>}
       {problem && <Alert tone="destructive">{problem}</Alert>}
       {list.isError && <Alert tone="destructive">{t('loadFailed')}</Alert>}
       {list.data?.length === 0 && <p className="text-sm text-muted-foreground">{t('empty')}</p>}
