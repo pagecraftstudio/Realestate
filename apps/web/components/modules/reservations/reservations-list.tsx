@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Shield, Clock, AlertTriangle } from 'lucide-react'
 import { useReservations, useCancelReservation, useApproveReservation, type ReservationsFilter } from '@/lib/hooks/use-reservations'
@@ -125,6 +126,9 @@ export function ReservationsList() {
                     </p>
                   </div>
                   <AgentAvatar agent={res.agent} size="sm" />
+                  <Link href={`/print/reservation/${res.id}`} target="_blank" className="rounded-md px-2.5 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-muted">
+                    {t('form')}
+                  </Link>
                   {status === 'ACTIVE' && res.awaitingApproval && canApprove && (
                     <button
                       type="button"

@@ -875,7 +875,8 @@
     "salePrice": "Sale price",
     "discount": "Discount amount",
     "manager": "Manager on this deal",
-    "noManager": "No manager"
+    "noManager": "No manager",
+    "form": "Reservation form"
   },
   "deals": {
     "title": "Deals",
@@ -1078,7 +1079,8 @@
       "left": "Remaining",
       "payments": "Payments",
       "down": "Down payment in the plan",
-      "refunded": "Refunded"
+      "refunded": "Refunded",
+      "checkBeforeSigning": "Check every detail before printing. Missing items can be filled in by hand."
     },
     "reverse": "Reverse",
     "reverseTitle": "Reverse this payment?",
@@ -1420,7 +1422,9 @@
       "payers": "Who can mark payable and paid",
       "stepsHint": "Tick none to let anyone with the Commissions permission do it. Ticked roles need that permission too. The owner can always do both.",
       "rescheduleApprovers": "Who can approve a reschedule",
-      "rescheduleHint": "Tick none to let anyone with the Installments permission approve. Ticked roles need that permission too. Nobody but the owner can approve their own request."
+      "rescheduleHint": "Tick none to let anyone with the Installments permission approve. Ticked roles need that permission too. Nobody but the owner can approve their own request.",
+      "formTerms": "Terms printed on the reservation form",
+      "formTermsHint": "Your company’s own wording, in any language. Have a lawyer check it. Left empty, the form prints blank lines."
     }
   },
   "dashboard": {

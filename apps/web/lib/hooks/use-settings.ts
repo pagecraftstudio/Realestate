@@ -12,6 +12,7 @@ export interface ReservationRules {
   holdDays:           number | null
   minDeposit:         number | null
   agentNeedsApproval: boolean
+  formTerms?:         string
 }
 
 export interface CollectionRules {

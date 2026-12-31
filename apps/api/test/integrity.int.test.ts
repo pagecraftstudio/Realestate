@@ -627,3 +627,17 @@ describe('documents', () => {
     await expect(customers.deleteCustomer(org.actor, spare.id)).rejects.toThrow('documents')
   })
 })
+
+describe('reservation form', () => {
+  it('carries the client, unit and company terms, inside one company only', async () => {
+    const org = await makeOrg('form')
+    await prisma.customer.update({ where: { id: org.customer.id }, data: { idNumber: '29001011234567' } })
+    await prisma.organization.update({ where: { id: org.org.id }, data: { settings: { reservations: { formTerms: 'بند ١' } } } })
+    const unit = await newUnit(org)
+    const r = await reservations.createReservation(org.actor, { unitId: unit.id, customerId: org.customer.id } as never)
+    const form = await reservations.getReservation(org.actor, r.id)
+    expect(form).toMatchObject({ terms: 'بند ١', customer: { idNumber: '29001011234567' }, company: { currency: 'EGP' } })
+    expect(form).not.toHaveProperty('organization')
+    await expect(reservations.getReservation(b.actor, r.id)).rejects.toThrow('not found')
+  })
+})

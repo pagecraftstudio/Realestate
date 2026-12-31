@@ -156,3 +156,113 @@ export function Statement({ dealId }: { dealId: string }) {
     </Sheet>
   )
 }
+
+type ReservationForm = {
+  status: string
+  awaitingApproval: boolean
+  reservationDate: string
+  expiresAt: string | null
+  reservationAmount: string | null
+  customer: { fullName: string; phone: string | null; email: string | null; nationality: string | null; idNumber: string | null; address: string | null; city: string | null }
+  unit: {
+    unitNumber: string; unitType: string; price: string; area: string | null; builtUpArea: string | null
+    project: { name: string }; building: { name: string } | null; floor: { floorNumber: number; label: string | null } | null
+  }
+  company: { name: string; address: string | null; phone: string | null; currency: string }
+  terms: string
+}
+
+const UNIT_TYPES: Record<string, string> = {
+  APARTMENT: 'شقة — Apartment', VILLA: 'فيلا — Villa', TOWNHOUSE: 'تاون هاوس — Townhouse', DUPLEX: 'دوبلكس — Duplex',
+  PENTHOUSE: 'بنتهاوس — Penthouse', STUDIO: 'ستوديو — Studio', OFFICE: 'مكتب — Office', SHOP: 'محل — Shop',
+  WAREHOUSE: 'مخزن — Warehouse', LAND_PLOT: 'أرض — Land', OTHER: 'أخرى — Other',
+}
+
+/** Signed on paper, so every label is in both languages whatever the screen language is. */
+function FormSection({ en, ar, rows }: { en: string; ar: string; rows: [string, string, React.ReactNode?][] }) {
+  return (
+    <table className="w-full table-fixed border-collapse text-sm">
+      <thead>
+        <tr className="bg-black/5 font-semibold" dir="ltr">
+          <th className="border border-black/40 px-2 py-1 text-left">{en}</th>
+          <th className="border border-black/40 px-2 py-1" />
+          <th className="border border-black/40 px-2 py-1 text-right" dir="rtl">{ar}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(([enLabel, arLabel, value]) => (
+          <tr key={enLabel} dir="ltr">
+            <td className="border border-black/40 px-2 py-1.5">{enLabel}</td>
+            <td className="border border-black/40 px-2 py-1.5 text-center font-medium [overflow-wrap:anywhere]" dir="auto">{value}</td>
+            <td className="border border-black/40 px-2 py-1.5 text-right" dir="rtl">{arLabel}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
+export function ReservationFormSheet({ reservationId }: { reservationId: string }) {
+  const t = useTranslations('payments.doc')
+  const { formatDate } = useFormatters()
+  const money = useMoney()
+  const { data: r, isLoading, isError, refetch } = useQuery({
+    queryKey: ['reservations', reservationId, 'form'],
+    queryFn: async () => (await api.get<ReservationForm>(`/api/v1/reservations/${reservationId}`)).data,
+  })
+
+  if (isLoading) return <Skeleton className="m-6 h-64" />
+  if (isError || !r) return <LoadErrorBanner onRetry={() => void refetch()} />
+
+  const { customer: c, unit: u, company } = r
+  const sqm = (v: string | null) => (v ? `${Number(v)} m²` : undefined)
+
+  return (
+    <Sheet title="استمارة حجز وحدة — Unit Reservation Form">
+      {(r.status === 'CANCELLED' || r.status === 'EXPIRED') && <p className="border-2 border-black p-3 text-center font-semibold" dir="rtl">هذا الحجز غير سارٍ — This reservation is no longer valid</p>}
+      {r.status === 'ACTIVE' && r.awaitingApproval && <p className="border-2 border-black p-3 text-center font-semibold" dir="rtl">في انتظار الموافقة — Awaiting approval</p>}
+      {(company.address || company.phone) && <p className="text-xs" dir="auto">{[company.address, company.phone].filter(Boolean).join(' · ')}</p>}
+
+      <FormSection en="Client details" ar="بيانات العميل (الحاجز)" rows={[
+        ['Date', 'التاريخ', formatDate(r.reservationDate)],
+        ['Client name', 'اسم العميل', c.fullName],
+        ['National ID / Passport', 'الرقم القومي / جواز السفر', c.idNumber],
+        ['Mobile', 'تليفون محمول', c.phone && <span dir="ltr">{c.phone}</span>],
+        ['Email', 'البريد الإلكتروني', c.email],
+        ['Nationality', 'الجنسية', c.nationality],
+        ['Address (as on ID)', 'العنوان وفقًا للبطاقة', [c.address, c.city].filter(Boolean).join('، ')],
+        ['Other correspondence address', 'عنوان آخر للمراسلات'],
+      ]} />
+
+      <FormSection en="Unit" ar="بيانات الوحدة" rows={[
+        ['Project', 'المشروع', u.project.name],
+        ['Unit number', 'رقم الوحدة', u.unitNumber],
+        ['Unit type', 'نوع الوحدة', UNIT_TYPES[u.unitType] ?? u.unitType],
+        ['Building', 'المبنى', u.building?.name],
+        ['Floor', 'الدور', u.floor && (u.floor.label ?? u.floor.floorNumber)],
+        ['Area', 'المساحة', sqm(u.area)],
+        ['Built-up area', 'مساحة المباني', sqm(u.builtUpArea)],
+      ]} />
+
+      <FormSection en="Price and payment" ar="السعر والسداد" rows={[
+        ['Unit price', 'سعر الوحدة', money(u.price, company.currency)],
+        ['Reservation deposit', 'مبلغ الحجز', r.reservationAmount && money(r.reservationAmount, company.currency)],
+        ['Reservation valid until', 'الحجز سارٍ حتى', r.expiresAt && formatDate(r.expiresAt)],
+        ['Payment method', 'طريقة السداد'],
+      ]} />
+
+      <section className="break-inside-avoid space-y-2 text-sm">
+        <h2 className="font-semibold" dir="rtl">الشروط — Terms</h2>
+        {r.terms
+          ? <p className="whitespace-pre-wrap" dir="auto">{r.terms}</p>
+          : [1, 2, 3, 4].map((n) => <div key={n} className="h-6 border-b border-black/30" />)}
+      </section>
+
+      <div className="grid break-inside-avoid grid-cols-2 gap-8 pt-10 text-sm" dir="rtl">
+        <p>توقيع العميل — Client<br /><br />______________________</p>
+        <p>توقيع الشركة — Company<br /><br />______________________</p>
+      </div>
+      <p className="text-center text-xs text-black/50 print:hidden">{t('checkBeforeSigning')}</p>
+    </Sheet>
+  )
+}

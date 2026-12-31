@@ -196,10 +196,24 @@ export async function getReservation(actor: AuthUser, id: string) {
   const scope = readScope(actor, actor.role === UserRole.SALES_AGENT ? { agentId: actor.id } : {})
   const reservation = await prisma.reservation.findFirst({
     where: { id, organizationId: actor.organizationId, ...scope },
-    select: reservationSelect(),
+    select: {
+      ...reservationSelect(),
+      // Everything the printed reservation form needs.
+      customer: { select: { id: true, fullName: true, phone: true, email: true, nationality: true, idNumber: true, address: true, city: true } },
+      unit: {
+        select: {
+          ...reservationSelect().unit.select,
+          builtUpArea: true,
+          floor: { select: { floorNumber: true, label: true } },
+        },
+      },
+      organization: { select: { name: true, address: true, phone: true, currency: true, settings: true } },
+    },
   })
   if (!reservation) throw new NotFoundError('Reservation not found')
-  return reservation
+  const { organization: { settings, ...company }, ...rest } = reservation
+  const terms = (settings as { reservations?: { formTerms?: string } } | null)?.reservations?.formTerms ?? ''
+  return { ...rest, company, terms }
 }
 
 export async function updateReservation(

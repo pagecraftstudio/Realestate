@@ -18,6 +18,7 @@ const OrgSchema = z.object({
       holdDays: z.number().int().min(1).max(365).nullable(),
       minDeposit: z.number().positive().nullable(),
       agentNeedsApproval: z.boolean(),
+      formTerms: z.string().max(8000).optional(),
     }),
     collections: z.object({
       graceDays: z.number().int().min(0).max(90),

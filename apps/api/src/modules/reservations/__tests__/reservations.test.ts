@@ -188,9 +188,9 @@ describe('expireReservation', () => {
 
 describe('getReservation', () => {
   it('returns reservation', async () => {
-    vi.mocked(prisma.reservation.findFirst).mockResolvedValue(baseReservation as any)
+    vi.mocked(prisma.reservation.findFirst).mockResolvedValue({ ...baseReservation, organization: { name: 'Co', settings: {} } } as any)
     const result = await getReservation(managerActor as any, RES_ID)
-    expect(result).toEqual(baseReservation)
+    expect(result).toEqual({ ...baseReservation, company: { name: 'Co' }, terms: '' })
   })
 
   it('throws NotFoundError when missing', async () => {

@@ -26,6 +26,7 @@ export function SalesRulesSection({ canManage }: { canManage: boolean }) {
   const [holdDays, setHoldDays] = useState('')
   const [minDeposit, setMinDeposit] = useState('')
   const [approval, setApproval] = useState(false)
+  const [formTerms, setFormTerms] = useState('')
   const [grace, setGrace] = useState('')
   const [feeType, setFeeType] = useState<CollectionRules['lateFeeType']>('NONE')
   const [fee, setFee] = useState('')
@@ -47,6 +48,7 @@ export function SalesRulesSection({ canManage }: { canManage: boolean }) {
     setHoldDays(r?.holdDays?.toString() ?? '')
     setMinDeposit(r?.minDeposit?.toString() ?? '')
     setApproval(r?.agentNeedsApproval ?? false)
+    setFormTerms(r?.formTerms ?? '')
     const c = org.settings?.collections
     setGrace(c?.graceDays?.toString() ?? '0')
     setFeeType(c?.lateFeeType ?? 'NONE')
@@ -87,6 +89,7 @@ export function SalesRulesSection({ canManage }: { canManage: boolean }) {
               holdDays: holdDays === '' ? null : Number(holdDays),
               minDeposit: minDeposit === '' ? null : Number(minDeposit),
               agentNeedsApproval: approval,
+              formTerms,
             },
             commissions: {
               agentRate: Number(agentRate || 0),
@@ -149,6 +152,11 @@ export function SalesRulesSection({ canManage }: { canManage: boolean }) {
           <label className="flex min-h-8 cursor-pointer items-center gap-2 text-sm font-medium text-foreground">
             <Checkbox checked={approval} disabled={!canManage} onChange={(e) => setApproval(e.target.checked)} />
             {t('approval')}
+          </label>
+          <label className="block space-y-1.5 text-sm font-medium text-foreground">
+            <span className="block">{t('formTerms')}</span>
+            <textarea rows={8} maxLength={8000} dir="auto" value={formTerms} disabled={!canManage} className="w-full rounded-md border border-input bg-surface px-3 py-2 text-sm font-normal text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60" onChange={(e) => setFormTerms(e.target.value)} />
+            <span className="block text-xs font-normal text-muted-foreground">{t('formTermsHint')}</span>
           </label>
         </fieldset>
 
