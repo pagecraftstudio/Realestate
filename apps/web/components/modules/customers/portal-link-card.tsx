@@ -41,7 +41,7 @@ export function PortalLinkCard({ customerId }: { customerId: string }) {
     <section className="space-y-3 rounded-lg border border-border bg-card p-4">
       <h3 className="text-sm font-semibold text-foreground">{t('title')}</h3>
       <p className="text-xs text-muted-foreground">{t('hint')}</p>
-      {create.isError && <Alert tone="destructive">{error ?? t('failed')}</Alert>}
+      {create.isError && <Alert tone="destructive">{error?.includes('national ID') ? t('needId') : error ?? t('failed')}</Alert>}
       {revoke.isError && <Alert tone="destructive">{t('failed')}</Alert>}
       <p className="text-sm text-foreground">{status.data.expiresAt ? t('active', { date: formatDate(status.data.expiresAt) }) : t('inactive')}</p>
       {link && (

@@ -17,6 +17,8 @@ export const createPaymentPlanSchema = z.object({
   installmentCount:  z.number().int().positive().max(360),
   frequencyMonths:   z.number().int().positive().max(12).default(1),
   startDate:         z.string().datetime(),
+  // Also list the down payment and handover as due rows, so they show as due and overdue like the rest.
+  fullSchedule:      z.boolean().optional(),
   notes:             z.string().max(2000).optional(),
 })
 

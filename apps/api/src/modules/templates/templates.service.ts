@@ -102,13 +102,21 @@ async function partyData(organizationId: string, customerId: string, unitId: str
   }
 }
 
+/** The contract states the down payment on its own line, so its list of "the rest" must not repeat it. */
+export function afterDownPayment<T extends { amount: unknown }>(rows: T[], downPayment: unknown): T[] {
+  const down = Number(downPayment ?? 0)
+  const at = down > 0 ? rows.findIndex((row) => Number(row.amount) === down) : -1
+  return rows.filter((_, i) => i !== at)
+}
+
 export async function fillContract(actor: AuthUser, dealId: string) {
   const deal = await getDeal(actor, dealId) // ownership and permission scope
   if (deal.status === 'CANCELLED') throw new TemplateError('This deal is cancelled', 409)
   const data = {
     ...(await partyData(actor.organizationId, deal.customerId, deal.unitId)),
+    installments: afterDownPayment(deal.installments.filter((i) => i.status !== 'CANCELLED'), deal.paymentPlan?.downPayment)
+      .map((i, n) => ({ n: n + 1, due_date: day(i.dueDate), amount: money(i.amount) })),
     deal_number: deal.dealNumber, sale_price: money(deal.netSaleValue), down_payment: money(deal.paymentPlan?.downPayment),
-    installments: deal.installments.filter((i) => i.status !== 'CANCELLED').map((i, n) => ({ n: n + 1, due_date: day(i.dueDate), amount: money(i.amount) })),
   }
   return { file: render(await templateFile(actor.organizationId, 'contract'), data), name: `contract-${deal.dealNumber}.docx` }
 }

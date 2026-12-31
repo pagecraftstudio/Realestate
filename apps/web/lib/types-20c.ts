@@ -82,6 +82,7 @@ export interface Commission {
 }
 
 export interface DealDetail {
+  reservation?: { id: string; reservationAmount: number | string | null } | null
   id: string
   organizationId: string
   dealNumber: string

@@ -104,7 +104,7 @@ export function RecordPaymentDialog({
 
   // A payment bigger than its installment carries over; without one, the user chooses.
   const open_ = useOpenInstallments(resolvedDealId).data ?? []
-  const [spreadOpen, setSpreadOpen] = useState(false)
+  const [spreadOpen, setSpreadOpen] = useState(true)
   const chosen = open_.find((i) => i.id === installmentId)
   const spread = installmentId
     ? !!chosen && Number(form.amount) > Number(chosen.remainingAmount)

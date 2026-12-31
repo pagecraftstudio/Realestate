@@ -969,7 +969,25 @@
       "reason": "Reason",
       "failed": "Could not do that."
     },
-    "contractFile": "Download contract (Word)"
+    "contractFile": "Download contract (Word)",
+    "plan": {
+      "title": "Add the installment schedule",
+      "down": "Down payment",
+      "handover": "Due on handover",
+      "count": "Number of installments",
+      "every": "Every",
+      "months": {
+        "1": "Month",
+        "3": "3 months",
+        "6": "6 months",
+        "12": "Year"
+      },
+      "first": "First installment date",
+      "each": "{count} installments of about {amount}",
+      "deposit": "Reservation deposit: {amount}. After adding the schedule, record it as a payment.",
+      "create": "Create schedule",
+      "failed": "The schedule could not be saved."
+    }
   },
   "contracts": {
     "title": "Contracts",
@@ -2166,7 +2184,8 @@
       "copy": "Copy",
       "copied": "Copied",
       "whatsapp": "Send on WhatsApp",
-      "failed": "That did not work. Try again."
+      "failed": "That did not work. Try again.",
+      "needId": "Save the client's national ID or passport number first (Edit, then ID / Passport)."
     }
   },
   "superadmin": {

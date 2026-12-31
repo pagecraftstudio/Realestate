@@ -39,6 +39,14 @@ export class ValidationError extends Error {
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 import { collectionRules, lateFee } from '../../lib/collection-rules.js'
+/** 31 January + 1 month is the end of February, not 3 March. */
+function addMonths(date: Date, months: number): Date {
+  const d = new Date(date)
+  d.setUTCMonth(d.getUTCMonth() + months)
+  if (d.getUTCDate() !== date.getUTCDate()) d.setUTCDate(0)
+  return d
+}
+
 /**
  * Generate installment schedule from payment plan params.
  * Down payment + installments + optional handover = totalAmount.
@@ -50,9 +58,7 @@ function generateInstallmentDates(
 ): Date[] {
   const dates: Date[] = []
   for (let i = 0; i < count; i++) {
-    const d = new Date(startDate)
-    d.setMonth(d.getMonth() + i * frequencyMonths)
-    dates.push(d)
+    dates.push(addMonths(startDate, i * frequencyMonths))
   }
   return dates
 }
@@ -173,10 +179,13 @@ export async function createPaymentPlan(
   const handover  = new Prisma.Decimal(input.handoverAmount ?? 0).toDecimalPlaces(2)
   const remaining = total.minus(down).minus(handover)
 
-  if (remaining.lt(0)) {
+  if (remaining.lte(0)) {
     throw new ValidationError(
-      'downPayment + handoverAmount cannot exceed totalAmount',
+      'downPayment + handoverAmount must be less than totalAmount',
     )
+  }
+  if (input.fullSchedule && !total.equals(deal.netSaleValue)) {
+    throw new ValidationError('The plan total must equal the sale price of the deal')
   }
 
   const count = input.installmentCount
@@ -192,6 +201,12 @@ export async function createPaymentPlan(
 
   // Create plan + installments in transaction
   const plan = await prisma.$transaction(async (tx) => {
+    // shortcut: money recorded before the schedule is not allocated onto it; allocate when a company needs that.
+    await lockDeal(tx, input.dealId, actor.organizationId)
+    if ((await paidTotal(tx, input.dealId)).gt(0)) {
+      throw new ConflictError('This deal already has payments. Reverse them, add the schedule, then record them again.')
+    }
+
     const p = await tx.paymentPlan.create({
       data: {
         dealId:           input.dealId,
@@ -209,19 +224,24 @@ export async function createPaymentPlan(
       select: { id: true },
     })
 
-    if (dates.length > 0) {
-      await tx.installment.createMany({
-        data: dates.map((dueDate, i) => ({
-          paymentPlanId:   p.id,
-          dealId:          input.dealId,
-          organizationId:  actor.organizationId,
-          dueDate,
-          amount:          i === count - 1 ? lastAmount : instAmount,
-          remainingAmount: i === count - 1 ? lastAmount : instAmount,
-          status:          InstallmentStatus.UPCOMING,
-        })),
-      })
-    }
+    // shortcut: handover falls one interval after the last installment; add its own date field when a company asks.
+    const rows = [
+      { dueDate: new Date(Math.min(Date.now(), startDate.getTime())), amount: input.fullSchedule ? down : new Prisma.Decimal(0) },
+      ...dates.map((dueDate, i) => ({ dueDate, amount: i === count - 1 ? lastAmount : instAmount })),
+      { dueDate: addMonths(startDate, count * input.frequencyMonths), amount: input.fullSchedule ? handover : new Prisma.Decimal(0) },
+    ].filter((row) => row.amount.gt(0))
+
+    await tx.installment.createMany({
+      data: rows.map((row) => ({
+        paymentPlanId:   p.id,
+        dealId:          input.dealId,
+        organizationId:  actor.organizationId,
+        dueDate:         row.dueDate,
+        amount:          row.amount,
+        remainingAmount: row.amount,
+        status:          InstallmentStatus.UPCOMING,
+      })),
+    })
 
     return p
   })

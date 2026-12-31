@@ -19,6 +19,7 @@ import { downloadDocx } from '@/lib/hooks/use-templates'
 import { DocumentsSection } from '@/components/shared/documents-section'
 import { CancelAndRefunds } from '@/components/modules/deals/cancel-and-refunds'
 import { PendingReschedules, RescheduleButton } from '@/components/modules/installments/reschedules'
+import { PaymentPlanForm } from '@/components/modules/deals/payment-plan-form'
 import { RecordPaymentDialog } from '@/components/modules/payments/record-payment-dialog'
 import type { InstallmentStatus } from '@/lib/types-20c'
 import {
@@ -171,6 +172,8 @@ export function DealDetailPanel({ dealId }: Props) {
           </div>
         </div>
       </div>
+
+      <PaymentPlanForm deal={deal} />
 
       {/* Payment Plan */}
       {deal.paymentPlan && (

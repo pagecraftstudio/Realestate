@@ -157,6 +157,34 @@ describe('createPaymentPlan', () => {
     expect(result).toMatchObject({ id: PLAN_ID })
   })
 
+  it('adds down payment and handover rows that add up, keeping month ends', async () => {
+    ;(prisma.deal.findFirst as any).mockResolvedValue(baseDeal)
+    ;(prisma.paymentPlan.findUnique as any).mockResolvedValueOnce(null).mockResolvedValue(basePlan)
+    mockTx.paymentPlan.create.mockResolvedValue({ id: PLAN_ID })
+    mockTx.installment.createMany.mockResolvedValue({ count: 4 })
+
+    await createPaymentPlan(adminActor, {
+      dealId: DEAL_ID, totalAmount: 1_000_000, downPayment: 100_000, handoverAmount: 200_000,
+      installmentCount: 3, frequencyMonths: 1, startDate: '2027-01-31T12:00:00.000Z', fullSchedule: true,
+    })
+
+    const rows = mockTx.installment.createMany.mock.calls[0][0].data
+    expect(rows.map((r: any) => Number(r.amount))).toEqual([100_000, 233_333.33, 233_333.33, 233_333.34, 200_000])
+    expect(rows.slice(1).map((r: any) => r.dueDate.toISOString().slice(0, 10)))
+      .toEqual(['2027-01-31', '2027-02-28', '2027-03-31', '2027-04-30'])
+  })
+
+  it('refuses a total that is not the sale price', async () => {
+    ;(prisma.deal.findFirst as any).mockResolvedValue(baseDeal)
+    ;(prisma.paymentPlan.findUnique as any).mockResolvedValue(null)
+    await expect(
+      createPaymentPlan(adminActor, {
+        dealId: DEAL_ID, totalAmount: 900_000, downPayment: 0, handoverAmount: 0, fullSchedule: true,
+        installmentCount: 4, frequencyMonths: 1, startDate: '2027-01-01T00:00:00.000Z',
+      }),
+    ).rejects.toThrow('sale price')
+  })
+
   it('throws if deal not found', async () => {
     ;(prisma.deal.findFirst as any).mockResolvedValue(null)
     await expect(
