@@ -11,6 +11,7 @@ import {
   webhookChallengeQuerySchema,
 } from './communications.schema.js'
 import * as svc from './communications.service.js'
+import { aiEnabled, ask, askSchema, draftMessage, draftSchema } from './ai.service.js'
 import { followUps } from './follow-ups.service.js'
 
 export async function communicationsRoutes(fastify: FastifyInstance) {
@@ -25,6 +26,19 @@ export async function communicationsRoutes(fastify: FastifyInstance) {
   fastify.get('/follow-ups', {
     preHandler: [authenticate, requirePermission('communications', 'read')],
   }, async (req) => followUps(req.authUser!))
+
+  // ─── AI help (read-only; needs GROQ_API_KEY) ─────────────────────────
+  fastify.get('/ai', {
+    preHandler: [authenticate, requirePermission('communications', 'read')],
+  }, async () => ({ enabled: aiEnabled() }))
+
+  fastify.post('/ai/draft', {
+    preHandler: [authenticate, requirePermission('communications', 'create')],
+  }, async (req) => draftMessage(req.authUser!, draftSchema.parse(req.body)))
+
+  fastify.post('/ai/ask', {
+    preHandler: [authenticate, requirePermission('communications', 'read')],
+  }, async (req) => ask(req.authUser!, askSchema.parse(req.body)))
 
   // ─── Log manual communication ─────────────────────────────────────────────
   fastify.post('/', {

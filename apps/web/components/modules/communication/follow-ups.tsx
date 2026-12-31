@@ -1,8 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useTranslations } from 'next-intl'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useLocale, useTranslations } from 'next-intl'
 import { LoadErrorBanner } from '@/components/shared/data-table'
 import { api } from '@/lib/api'
 import { useCan } from '@/lib/hooks/use-can'
@@ -32,6 +32,20 @@ export function FollowUps() {
     queryFn: async () => (await api.get<FollowUpData>('/api/v1/communications/follow-ups')).data,
   })
 
+  const locale = useLocale().startsWith('ar') ? 'ar' : 'en'
+  const [question, setQuestion] = useState('')
+  const ai = useQuery({
+    queryKey: ['ai-enabled'],
+    queryFn: async () => (await api.get<{ enabled: boolean }>('/api/v1/communications/ai')).data.enabled,
+  })
+  const answer = useMutation({
+    mutationFn: async () => (await api.post<{ text: string }>('/api/v1/communications/ai/ask', { question, locale })).data.text,
+  })
+  const draft = useMutation({
+    mutationFn: async (id: string) =>
+      ({ id, text: (await api.post<{ text: string }>('/api/v1/communications/ai/draft', { kind: tab, id, locale })).data.text }),
+  })
+
   if (isError) return <LoadErrorBanner onRetry={() => void refetch()} />
   if (!data) return <div className="h-24 animate-pulse rounded-lg border border-border bg-muted" />
 
@@ -59,6 +73,17 @@ export function FollowUps() {
   return (
     <section className="mb-6 space-y-3 rounded-lg border border-border bg-card p-4" aria-label={t('title')}>
       <h2 className="text-sm font-semibold text-foreground">{t('title')}</h2>
+      {ai.data && (
+        <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); if (question.trim().length > 1) answer.mutate() }}>
+          <div className="flex gap-2">
+            <input value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={500} aria-label={t('ask')} placeholder={t('askPlaceholder')} className="min-h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+            <button type="submit" disabled={answer.isPending || question.trim().length < 2} className="min-h-9 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground disabled:opacity-50">{answer.isPending ? t('thinking') : t('ask')}</button>
+          </div>
+          <p className="text-xs text-muted-foreground">{t('aiNote')}</p>
+          {answer.isError && <p role="alert" className="text-sm text-destructive">{t('aiFailed')}</p>}
+          {answer.data && <p role="status" dir="auto" className="whitespace-pre-wrap rounded-md border border-border p-3 text-sm text-foreground">{answer.data}</p>}
+        </form>
+      )}
       <div className="flex flex-wrap gap-2">
         {TABS.map((key) => (
           <button
@@ -85,6 +110,10 @@ export function FollowUps() {
             {open === row.id && row.phone && (
               <div className="space-y-2">
                 <textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} aria-label={t('message')} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                {ai.data && can('communications', 'create') && (
+                  <button type="button" disabled={draft.isPending} onClick={() => draft.mutate(row.id, { onSuccess: (d) => setOpen((now) => { if (now === d.id) setText(d.text); return now }) })} className="me-3 min-h-9 rounded-md border border-border px-3 text-sm text-foreground hover:bg-muted disabled:opacity-50">{draft.isPending ? t('thinking') : t('aiDraft')}</button>
+                )}
+                {draft.isError && draft.variables === row.id && <p role="alert" className="text-destructive">{t('aiFailed')}</p>}
                 <a className="inline-flex min-h-9 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground" href={waLink(row.phone, text)} target="_blank" rel="noreferrer" onClick={() => record(row, text)}>{t('openWhatsapp')}</a>
               </div>
             )}

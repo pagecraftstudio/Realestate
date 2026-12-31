@@ -1320,6 +1320,12 @@
     "send": "Send",
     "sending": "Sending…",
     "followUps": {
+      "ask": "Ask",
+      "askPlaceholder": "Ask about this list: who is late?",
+      "thinking": "Writing…",
+      "aiDraft": "Write with AI",
+      "aiNote": "Names, amounts and dates from this list are sent to the AI provider. Check answers against the list.",
+      "aiFailed": "The AI did not answer. Try again.",
       "title": "Who to message today",
       "late": "Late",
       "due": "Due this month",
