@@ -16,7 +16,16 @@ vi.mock('../src/lib/supabase.js', () => ({
   verifySupabaseToken: vi.fn(async (t: string) => (identities.has(t) ? { id: identities.get(t) } : null)),
 }))
 
+vi.mock('../src/lib/storage.js', async (real) => ({
+  ...(await real<typeof import('../src/lib/storage.js')>()),
+  uploadFile: vi.fn(async (p: { mimeType: string; body: Buffer }) => ({ mimeType: p.mimeType, sizeBytes: p.body.byteLength })),
+  getPresignedDownloadUrl: vi.fn(async () => 'https://signed.example'),
+  deleteFile: vi.fn(async () => undefined),
+}))
+
 import { prisma } from '../src/lib/prisma.js'
+import * as documents from '../src/modules/documents/documents.service.js'
+import * as customers from '../src/modules/customers/customers.service.js'
 import * as reservations from '../src/modules/reservations/reservations.service.js'
 import * as deals from '../src/modules/deals/deals.service.js'
 import * as payments from '../src/modules/payment-plans/payment-plans.service.js'
@@ -593,5 +602,28 @@ describe('refunds', () => {
     await expect(refunds.voidRefund(b.actor, first.id, 'not mine')).rejects.toThrow('not found')
     await refunds.voidRefund(org.actor, first.id, 'typed wrong')
     expect(await total()).toBe(400)
+  })
+})
+
+describe('documents', () => {
+  it('stores files on a client or a deal, and keeps agents to their own', async () => {
+    const org = await makeOrg('docs')
+    const deal = await newDeal(org, (await newUnit(org)).id)
+    const put = (actor: AuthUser, relatedType: 'CUSTOMER' | 'DEAL', relatedId: string) =>
+      documents.uploadDocument(actor, { relatedType, relatedId, name: 'id.pdf' }, Buffer.from('x'), 'application/pdf', 'id.pdf')
+
+    const onClient = await put(org.actor, 'CUSTOMER', org.customer.id)
+    await put(org.actor, 'DEAL', deal!.id)
+    expect((await documents.listDocumentsForEntity(org.actor, 'DEAL', deal!.id))).toHaveLength(1)
+
+    const agent: AuthUser = { ...org.actor, id: crypto.randomUUID(), role: 'SALES_AGENT' }
+    await expect(documents.listDocumentsForEntity(agent, 'CUSTOMER', org.customer.id)).rejects.toThrow('not found')
+    await expect(documents.getDocumentDownloadUrl(agent, onClient.id, { expiresIn: 60 })).rejects.toThrow('not found')
+    await expect(documents.listDocuments(agent, { page: 1, limit: 20 })).rejects.toThrow('required')
+    await expect(documents.getDocumentDownloadUrl(b.actor, onClient.id, { expiresIn: 60 })).rejects.toThrow('not found')
+
+    const spare = await prisma.customer.create({ data: { organizationId: org.org.id, fullName: 'S', phone: '2' } })
+    await put(org.actor, 'CUSTOMER', spare.id)
+    await expect(customers.deleteCustomer(org.actor, spare.id)).rejects.toThrow('documents')
   })
 })

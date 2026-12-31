@@ -17,7 +17,8 @@ import type {
   UpdateDocumentInput,
   DownloadQuery,
 } from './documents.schema.js'
-import { DocumentRelatedType } from '@prisma/client'
+import { DocumentRelatedType, UserRole } from '@prisma/client'
+import { readScope } from '../../lib/sales-rules.js'
 
 // ─── Errors ───────────────────────────────────────────────────────────────────
 
@@ -60,27 +61,31 @@ async function assertRelatedEntityExists(
   actor: AuthUser,
   relatedType: DocumentRelatedType,
   relatedId: string,
+  mode: 'read' | 'write' = 'read',
 ): Promise<void> {
   const orgId = actor.organizationId
+  // An agent reaches the papers of their own records (everyone's, to read, if the company allows it).
+  const own = <T extends object>(where: T) =>
+    actor.role !== UserRole.SALES_AGENT ? {} : mode === 'write' ? where : readScope(actor, where)
 
   switch (relatedType) {
     case 'LEAD': {
-      const r = await prisma.lead.findFirst({ where: { id: relatedId, organizationId: orgId } })
+      const r = await prisma.lead.findFirst({ where: { id: relatedId, organizationId: orgId, ...own({ assignedAgentId: actor.id }) } })
       if (!r) throw new NotFoundError('Lead not found')
       break
     }
     case 'CUSTOMER': {
-      const r = await prisma.customer.findFirst({ where: { id: relatedId, organizationId: orgId } })
+      const r = await prisma.customer.findFirst({ where: { id: relatedId, organizationId: orgId, ...own({ assignedAgentId: actor.id }) } })
       if (!r) throw new NotFoundError('Customer not found')
       break
     }
     case 'DEAL': {
-      const r = await prisma.deal.findFirst({ where: { id: relatedId, organizationId: orgId } })
+      const r = await prisma.deal.findFirst({ where: { id: relatedId, organizationId: orgId, ...own({ agentId: actor.id }) } })
       if (!r) throw new NotFoundError('Deal not found')
       break
     }
     case 'RESERVATION': {
-      const r = await prisma.reservation.findFirst({ where: { id: relatedId, organizationId: orgId } })
+      const r = await prisma.reservation.findFirst({ where: { id: relatedId, organizationId: orgId, ...own({ agentId: actor.id }) } })
       if (!r) throw new NotFoundError('Reservation not found')
       break
     }
@@ -100,11 +105,12 @@ async function assertRelatedEntityExists(
   }
 }
 
-async function findDocumentOrThrow(id: string, organizationId: string) {
+async function findDocumentOrThrow(actor: AuthUser, id: string, mode: 'read' | 'write' = 'read') {
   const doc = await prisma.document.findFirst({
-    where: { id, organizationId },
+    where: { id, organizationId: actor.organizationId },
   })
   if (!doc) throw new NotFoundError(`Document ${id} not found`)
+  await assertRelatedEntityExists(actor, doc.relatedType, doc.relatedId, mode)
   return doc
 }
 
@@ -131,7 +137,7 @@ export async function uploadDocument(
   }
 
   // Verify related entity belongs to org
-  await assertRelatedEntityExists(actor, input.relatedType as DocumentRelatedType, input.relatedId)
+  await assertRelatedEntityExists(actor, input.relatedType as DocumentRelatedType, input.relatedId, 'write')
 
   // Generate storage key scoped to org
   const storageKey = generateStorageKey(
@@ -179,6 +185,12 @@ export async function listDocuments(actor: AuthUser, query: ListDocumentsQuery) 
   const { page, limit, relatedType, relatedId } = query
   const skip = (page - 1) * limit
 
+  if (relatedType && relatedId) {
+    await assertRelatedEntityExists(actor, relatedType as DocumentRelatedType, relatedId)
+  } else if (actor.role === UserRole.SALES_AGENT) {
+    throw new BadRequestError('relatedType and relatedId are required')
+  }
+
   const where = {
     organizationId: actor.organizationId,
     ...(relatedType ? { relatedType: relatedType as DocumentRelatedType } : {}),
@@ -205,11 +217,7 @@ export async function listDocuments(actor: AuthUser, query: ListDocumentsQuery) 
 // ─── Get one (no signed URL — use /download for that) ─────────────────────────
 
 export async function getDocument(actor: AuthUser, id: string) {
-  const doc = await prisma.document.findFirst({
-    where: { id, organizationId: actor.organizationId },
-    select: docSelect(),
-  })
-  if (!doc) throw new NotFoundError(`Document ${id} not found`)
+  const { fileUrl: _key, ...doc } = await findDocumentOrThrow(actor, id)
   return doc
 }
 
@@ -220,7 +228,7 @@ export async function getDocumentDownloadUrl(
   id: string,
   query: DownloadQuery,
 ): Promise<{ url: string; expiresIn: number }> {
-  const doc = await findDocumentOrThrow(id, actor.organizationId)
+  const doc = await findDocumentOrThrow(actor, id)
 
   const url = await getPresignedDownloadUrl(doc.fileUrl, query.expiresIn)
   return { url, expiresIn: query.expiresIn }
@@ -233,7 +241,7 @@ export async function updateDocument(
   id: string,
   input: UpdateDocumentInput,
 ) {
-  await findDocumentOrThrow(id, actor.organizationId)
+  await findDocumentOrThrow(actor, id, 'write')
 
   const updated = await prisma.document.update({
     where: { id },
@@ -250,7 +258,7 @@ export async function updateDocument(
 // ─── Delete ───────────────────────────────────────────────────────────────────
 
 export async function deleteDocument(actor: AuthUser, id: string): Promise<void> {
-  const doc = await findDocumentOrThrow(id, actor.organizationId)
+  const doc = await findDocumentOrThrow(actor, id, 'write')
 
   // Delete from storage first; if S3 fails, don't remove DB record
   try {

@@ -45,7 +45,8 @@ export const ALLOWED_MIME_TYPES = new Set([
   'text/csv',
 ])
 
-export const MAX_FILE_SIZE_BYTES = 20 * 1024 * 1024 // 20 MB
+// Vercel refuses request bodies over 4.5 MB, and uploads pass through the API.
+export const MAX_FILE_SIZE_BYTES = 4 * 1024 * 1024
 
 // ─── Key generation (preserved from S3 implementation) ────────────────────────
 

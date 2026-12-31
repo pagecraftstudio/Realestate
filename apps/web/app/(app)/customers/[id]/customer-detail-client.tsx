@@ -11,6 +11,7 @@ import { PageHeader } from '@/components/shared/page-header'
 import { LoadErrorBanner } from '@/components/shared/data-table'
 import { CustomerFormDialog } from '@/components/modules/customers/customer-form-dialog'
 import { Button } from '@/components/ui/button'
+import { DocumentsSection } from '@/components/shared/documents-section'
 import { getPipelineStageLabel } from '@/lib/contracts/pipeline-stages'
 
 export function CustomerDetailClient({ id }: { id: string }) {
@@ -170,6 +171,8 @@ export function CustomerDetailClient({ id }: { id: string }) {
           </div>
         </div>
       </div>
+
+      <DocumentsSection type="CUSTOMER" id={id} />
 
       <CustomerFormDialog open={showEdit} onOpenChange={setShowEdit} customer={customer} />
     </div>

@@ -2799,5 +2799,17 @@
       "delete": "Delete",
       "manage": "Manage"
     }
+  },
+  "documents": {
+    "title": "Documents",
+    "empty": "No documents yet.",
+    "add": "Add a file (PDF, image or Office, up to 4 MB)",
+    "uploading": "Uploading…",
+    "open": "Open",
+    "delete": "Delete",
+    "confirmDelete": "Tap again to delete",
+    "tooLarge": "The file is larger than 4 MB.",
+    "failed": "That did not work. Try again.",
+    "loadFailed": "Could not load documents."
   }
 }

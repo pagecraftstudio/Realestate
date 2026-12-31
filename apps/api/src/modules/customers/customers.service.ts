@@ -308,6 +308,10 @@ export async function deleteCustomer(actor: AuthUser, customerId: string) {
     throw new ConflictError('Cannot delete customer with active reservation')
   }
 
+  if (await prisma.document.count({ where: { organizationId: actor.organizationId, relatedType: 'CUSTOMER', relatedId: customerId } })) {
+    throw new ConflictError('Delete the customer\'s documents first')
+  }
+
   await prisma.customer.delete({ where: { id: customerId } })
   return { success: true }
 }

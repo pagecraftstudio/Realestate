@@ -1656,37 +1656,11 @@ on conflict (id) do update set
 -- Only org members can INSERT (upload — goes through Fastify, not direct browser)
 -- Only org admins can DELETE
 
+-- Identity papers and contracts: only the API (service role) reaches them, after its own
+-- permission and ownership checks. No browser policy on purpose.
 drop policy if exists "documents_storage_select" on storage.objects;
-create policy "documents_storage_select"
-  on storage.objects for select
-  using (
-    bucket_id = 'recrm-documents'
-    and (
-      -- Path starts with orgs/{current_user_org_id}/
-      (storage.foldername(name))[1] = 'orgs'
-      and (storage.foldername(name))[2] = public.current_org_id()
-    )
-  );
-
 drop policy if exists "documents_storage_insert" on storage.objects;
-create policy "documents_storage_insert"
-  on storage.objects for insert
-  with check (
-    bucket_id = 'recrm-documents'
-    and (storage.foldername(name))[1] = 'orgs'
-    and (storage.foldername(name))[2] = public.current_org_id()
-    -- Insertions via service role (Fastify) bypass RLS — this covers any future direct upload path
-  );
-
 drop policy if exists "documents_storage_delete" on storage.objects;
-create policy "documents_storage_delete"
-  on storage.objects for delete
-  using (
-    bucket_id = 'recrm-documents'
-    and (storage.foldername(name))[1] = 'orgs'
-    and (storage.foldername(name))[2] = public.current_org_id()
-    and public.current_user_role() in ('COMPANY_ADMIN', 'SALES_MANAGER', 'SUPER_ADMIN')
-  );
 
 -- ─── recrm-avatars (PUBLIC) ──────────────────────────────────────────────────
 -- Public reads. Only users can update their own avatar.

@@ -693,7 +693,6 @@ model Customer {
   reservations    Reservation[]
   deals           Deal[]
   savedUnits      CustomerSavedUnit[]
-  documents       Document[]    @relation("CustomerDocuments")
   contracts       Contract[]
   matchRequests   PropertyMatchRequest[]
 
@@ -1018,7 +1017,6 @@ model Deal {
   paymentPlan     PaymentPlan?
   payments        Payment[]
   commissions     Commission[]
-  documents       Document[]    @relation("DealDocuments")
   contract        Contract?
   cheques Cheque[]
   rescheduleRequests RescheduleRequest[]
@@ -1279,8 +1277,6 @@ model Document {
   createdAt      DateTime            @default(now()) @map("created_at")
 
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  customer       Customer?    @relation("CustomerDocuments", fields: [relatedId], references: [id], map: "documents_customer_fk")
-  deal           Deal?        @relation("DealDocuments", fields: [relatedId], references: [id], map: "documents_deal_fk")
 
   @@index([organizationId])
   @@index([relatedType, relatedId])
