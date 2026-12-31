@@ -1318,7 +1318,27 @@
     "message": "الرسالة",
     "messagePlaceholder": "اكتب رسالتك…",
     "send": "إرسال",
-    "sending": "جارٍ الإرسال…"
+    "sending": "جارٍ الإرسال…",
+    "followUps": {
+      "title": "من تراسل اليوم",
+      "late": "متأخرون",
+      "due": "مستحق هذا الشهر",
+      "viewings": "معاينات اليوم وغدًا",
+      "leads": "عملاء بلا متابعة",
+      "empty": "لا يوجد شيء هنا.",
+      "write": "كتابة رسالة",
+      "message": "الرسالة",
+      "openWhatsapp": "فتح واتساب",
+      "sentToday": "تمت مراسلته اليوم",
+      "noPhone": "لا يوجد رقم هاتف",
+      "lateDetail": "متأخر {amount} · عدد الأقساط: {count} · منذ {date}",
+      "dueDetail": "{amount} · عدد الأقساط: {count} · من {date}",
+      "leadsDetail": "لا توجد رسائل منذ {date}",
+      "lateMessage": "أهلاً {name}، معك {company}. يوجد مبلغ {amount} متأخر منذ {date}. برجاء السداد، وإذا كنت قد سددت فتجاهل الرسالة.",
+      "dueMessage": "أهلاً {name}، معك {company}. نذكّرك بأن مبلغ {amount} يستحق في {date}. شكرًا لك.",
+      "viewingsMessage": "أهلاً {name}، معك {company}. نؤكد موعد المعاينة يوم {date}. هل الموعد مناسب؟",
+      "leadsMessage": "أهلاً {name}، معك {company}. هل ما زلت تبحث عن عقار؟ يسعدنا مساعدتك."
+    }
   },
   "marketing": {
     "title": "التسويق والحملات",

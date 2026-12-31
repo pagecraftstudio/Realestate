@@ -11,6 +11,7 @@ import {
   webhookChallengeQuerySchema,
 } from './communications.schema.js'
 import * as svc from './communications.service.js'
+import { followUps } from './follow-ups.service.js'
 
 export async function communicationsRoutes(fastify: FastifyInstance) {
   // ─── List ────────────────────────────────────────────────────────────────
@@ -20,6 +21,10 @@ export async function communicationsRoutes(fastify: FastifyInstance) {
     const query = listCommunicationsQuerySchema.parse(req.query)
     return svc.listCommunications(req.authUser!, query)
   })
+
+  fastify.get('/follow-ups', {
+    preHandler: [authenticate, requirePermission('communications', 'read')],
+  }, async (req) => followUps(req.authUser!))
 
   // ─── Log manual communication ─────────────────────────────────────────────
   fastify.post('/', {

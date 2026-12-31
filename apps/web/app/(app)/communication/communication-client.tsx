@@ -6,6 +6,7 @@ import { Send } from 'lucide-react'
 import { PageHeader } from '@/components/shared/page-header'
 import { Button } from '@/components/ui/button'
 import { CommsList } from '@/components/modules/communication/comms-list'
+import { FollowUps } from '@/components/modules/communication/follow-ups'
 import { WhatsAppDialog } from '@/components/modules/communication/whatsapp-dialog'
 import { useCan } from '@/lib/hooks/use-can'
 
@@ -36,6 +37,7 @@ export function CommunicationClient() {
         }
       />
 
+      <FollowUps />
       <CommsList onReply={canCreate ? (phone) => openComposer(phone) : undefined} />
       {canCreate && (
         <WhatsAppDialog

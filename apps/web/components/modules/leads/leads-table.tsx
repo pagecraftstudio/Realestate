@@ -1,4 +1,5 @@
 'use client'
+import { waLink } from '@/lib/whatsapp'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Phone, MessageCircle, ChevronRight } from 'lucide-react'
@@ -76,7 +77,7 @@ export function LeadsTable({ leads, loading }: Props) {
                     )}
                     {lead.whatsapp && (
                       <a
-                        href={`https://wa.me/${lead.whatsapp.replace(/\D/g, '')}`}
+                        href={waLink(lead.whatsapp)}
                         target="_blank"
                         rel="noreferrer"
                         onClick={(e) => e.stopPropagation()}

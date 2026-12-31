@@ -33,6 +33,8 @@ import * as documents from '../src/modules/documents/documents.service.js'
 import * as customers from '../src/modules/customers/customers.service.js'
 import * as reservations from '../src/modules/reservations/reservations.service.js'
 import * as deals from '../src/modules/deals/deals.service.js'
+import { followUps } from '../src/modules/communications/follow-ups.service.js'
+import { logCommunication } from '../src/modules/communications/communications.service.js'
 import * as payments from '../src/modules/payment-plans/payment-plans.service.js'
 import * as units from '../src/modules/units/units.service.js'
 import * as users from '../src/modules/users/users.service.js'
@@ -343,6 +345,31 @@ describe('collections summary', () => {
     expect(s.months.map((m) => m.amount)).toEqual([300])
     expect(s.projects).toEqual([{ name: 'P', overdue: 200, next30: 300 }])
     expect((await collectionsSummary((await makeOrg('delta')).actor)).projects).toEqual([])
+  })
+})
+
+describe('follow-ups', () => {
+  it('splits late from due this month, keeps agents and other companies out, and drops a messaged lead', async () => {
+    const org = await makeOrg('follow')
+    const deal = await newDeal(org, (await newUnit(org)).id)
+    await payments.createPaymentPlan(org.actor, {
+      dealId: deal!.id, totalAmount: 1000, downPayment: 0, handoverAmount: 0,
+      installmentCount: 2, frequencyMonths: 1, startDate: new Date().toISOString(),
+    })
+    const [first] = await prisma.installment.findMany({ where: { dealId: deal!.id }, orderBy: { dueDate: 'asc' } })
+    await prisma.installment.update({ where: { id: first!.id }, data: { dueDate: new Date(Date.now() - 45 * 86400000) } })
+    const lead = await prisma.lead.create({ data: { organizationId: org.org.id, fullName: 'Quiet', phone: '01001234567', createdAt: new Date(Date.now() - 30 * 86400000) } })
+
+    const before = await followUps(org.actor)
+    expect(before.late).toMatchObject([{ name: 'C', amount: 500, count: 1 }])
+    expect(before.leads).toMatchObject([{ name: 'Quiet' }])
+    const agent = await followUps({ ...org.actor, id: 'nobody', userId: 'nobody', role: 'SALES_AGENT' })
+    expect([agent.late, agent.due, agent.leads, agent.viewings]).toEqual([[], [], [], []])
+    const stranger = await followUps((await makeOrg('follow2')).actor)
+    expect([stranger.late, stranger.leads]).toEqual([[], []])
+
+    await logCommunication(org.actor, { leadId: lead.id, channel: 'WHATSAPP', direction: 'OUTBOUND', attachmentUrls: [], metadata: {} })
+    expect((await followUps(org.actor)).leads).toEqual([])
   })
 })
 

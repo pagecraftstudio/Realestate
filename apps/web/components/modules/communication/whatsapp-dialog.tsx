@@ -12,7 +12,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { useSendWhatsApp } from '@/lib/hooks/use-comms'
+import { waLink } from '@/lib/whatsapp'
 import { useFormatters } from '@/lib/hooks/use-formatters'
 
 interface Props {
@@ -24,33 +24,24 @@ interface Props {
 export function WhatsAppDialog({ open, onOpenChange, defaultPhone = '' }: Props) {
   const t = useTranslations('communication')
   const tCommon = useTranslations('common')
-  const tErrors = useTranslations('errors')
   const { formatNumber } = useFormatters()
 
-  const send = useSendWhatsApp()
   const [phone, setPhone] = useState(defaultPhone)
   const [message, setMessage] = useState('')
-  const [submitError, setSubmitError] = useState('')
 
   useEffect(() => {
     if (open) {
       setPhone(defaultPhone)
-      setSubmitError('')
     }
   }, [open, defaultPhone])
 
-  async function submit(e: React.FormEvent) {
+  // No WhatsApp service is connected, so the person's own WhatsApp sends the message.
+  function submit(e: React.FormEvent) {
     e.preventDefault()
     if (!phone.trim() || !message.trim()) return
-    setSubmitError('')
-    try {
-      await send.mutateAsync({ phone: phone.trim(), message: message.trim() })
-      setPhone('')
-      setMessage('')
-      onOpenChange(false)
-    } catch {
-      setSubmitError(tErrors('saveFailed'))
-    }
+    window.open(waLink(phone, message.trim()), '_blank', 'noopener,noreferrer')
+    setMessage('')
+    onOpenChange(false)
   }
 
   return (
@@ -63,15 +54,6 @@ export function WhatsAppDialog({ open, onOpenChange, defaultPhone = '' }: Props)
           </DialogTitle>
           <DialogDescription>{t('subtitle')}</DialogDescription>
         </DialogHeader>
-
-        {submitError && (
-          <div
-            role="alert"
-            className="mt-3 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
-          >
-            {submitError}
-          </div>
-        )}
 
         <form onSubmit={submit} className="mt-4 space-y-4">
           <div className="space-y-1.5">
@@ -116,11 +98,10 @@ export function WhatsAppDialog({ open, onOpenChange, defaultPhone = '' }: Props)
             </Button>
             <Button
               type="submit"
-              loading={send.isPending}
               disabled={!phone.trim() || !message.trim()}
             >
               <Send className="h-3.5 w-3.5" aria-hidden="true" />
-              {send.isPending ? t('sending') : t('send')}
+              {t('followUps.openWhatsapp')}
             </Button>
           </DialogFooter>
         </form>

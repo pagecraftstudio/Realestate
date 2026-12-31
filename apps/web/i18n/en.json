@@ -1318,7 +1318,27 @@
     "message": "Message",
     "messagePlaceholder": "Type your message…",
     "send": "Send",
-    "sending": "Sending…"
+    "sending": "Sending…",
+    "followUps": {
+      "title": "Who to message today",
+      "late": "Late",
+      "due": "Due this month",
+      "viewings": "Viewings today and tomorrow",
+      "leads": "Quiet leads",
+      "empty": "Nothing here.",
+      "write": "Write message",
+      "message": "Message",
+      "openWhatsapp": "Open WhatsApp",
+      "sentToday": "messaged today",
+      "noPhone": "No phone number",
+      "lateDetail": "{amount} late · installments: {count} · since {date}",
+      "dueDetail": "{amount} · installments: {count} · from {date}",
+      "leadsDetail": "No message since {date}",
+      "lateMessage": "Hello {name}, this is {company}. An amount of {amount} is overdue since {date}. Please arrange payment, or ignore this if you have already paid.",
+      "dueMessage": "Hello {name}, this is {company}. A reminder that {amount} is due on {date}. Thank you.",
+      "viewingsMessage": "Hello {name}, this is {company}. We are confirming your viewing on {date}. Does the time still suit you?",
+      "leadsMessage": "Hello {name}, this is {company}. Are you still looking for a property? We would be glad to help."
+    }
   },
   "marketing": {
     "title": "Marketing & Campaigns",

@@ -77,6 +77,9 @@ export async function logCommunication(actor: AuthUser, input: LogCommunicationI
 
   // Log activity on lead if present
   if (input.leadId) {
+    if (input.direction === 'OUTBOUND') {
+      await prisma.lead.updateMany({ where: { id: input.leadId, organizationId: actor.organizationId }, data: { lastContactedAt: new Date() } })
+    }
     await prisma.leadActivity.create({
       data: {
         leadId:         input.leadId,
