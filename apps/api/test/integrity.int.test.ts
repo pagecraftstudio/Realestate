@@ -21,9 +21,13 @@ vi.mock('../src/lib/storage.js', async (real) => ({
   uploadFile: vi.fn(async (p: { mimeType: string; body: Buffer }) => ({ mimeType: p.mimeType, sizeBytes: p.body.byteLength })),
   getPresignedDownloadUrl: vi.fn(async () => 'https://signed.example'),
   deleteFile: vi.fn(async () => undefined),
+  downloadFile: vi.fn(),
 }))
 
 import { prisma } from '../src/lib/prisma.js'
+import * as templates from '../src/modules/templates/templates.service.js'
+import { defaultContract } from '../src/modules/templates/default-contract.js'
+import PizZip from 'pizzip'
 import * as documents from '../src/modules/documents/documents.service.js'
 import * as customers from '../src/modules/customers/customers.service.js'
 import * as reservations from '../src/modules/reservations/reservations.service.js'
@@ -639,5 +643,28 @@ describe('reservation form', () => {
     expect(form).toMatchObject({ terms: 'بند ١', customer: { idNumber: '29001011234567' }, company: { currency: 'EGP' } })
     expect(form).not.toHaveProperty('organization')
     await expect(reservations.getReservation(b.actor, r.id)).rejects.toThrow('not found')
+  })
+})
+
+describe('paper templates', () => {
+  it('fills the built-in contract, refuses a broken file and keeps companies apart', async () => {
+    const org = await makeOrg('paper')
+    await prisma.customer.update({ where: { id: org.customer.id }, data: { idNumber: '29001011234567' } })
+    const deal = await newDeal(org, (await newUnit(org)).id)
+    await payments.createPaymentPlan(org.actor, { dealId: deal!.id, totalAmount: 1000, downPayment: 100, installmentCount: 3, frequencyMonths: 1, startDate: new Date().toISOString() } as never)
+    const text = (file: Buffer) => new PizZip(file).file('word/document.xml')!.asText()
+
+    const { file } = await templates.fillContract(org.actor, deal!.id)
+    expect(text(file)).toContain('29001011234567')
+    expect(text(file)).toContain('القسط 3')
+    expect(text(file)).not.toMatch(/\{|undefined|null/)
+    await expect(templates.fillContract(b.actor, deal!.id)).rejects.toThrow('not found')
+
+    const broken = new PizZip(defaultContract())
+    broken.file('word/document.xml', broken.file('word/document.xml')!.asText().replace('{client_name}', '{client_name'))
+    await expect(templates.saveTemplate(org.actor, 'contract', broken.generate({ type: 'nodebuffer' }), 'x.docx')).rejects.toThrow('tags')
+    await templates.saveTemplate(org.actor, 'reservation', defaultContract(), 'mine.docx')
+    expect((await templates.listTemplates(org.org.id)).reservation?.name).toBe('mine.docx')
+    expect((await templates.listTemplates(b.org.id)).reservation).toBeNull()
   })
 })

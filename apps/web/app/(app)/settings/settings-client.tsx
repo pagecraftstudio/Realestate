@@ -22,6 +22,7 @@ import {
   LoadErrorBanner,
 } from '@/components/shared/data-table'
 import { Button } from '@/components/ui/button'
+import { TemplatesSection } from '@/components/modules/settings/templates-section'
 import { SalesRulesSection } from '@/components/modules/settings/sales-rules-section'
 import { MarketplaceSettingsSection } from '@/components/modules/marketplace/marketplace-settings-section'
 import { cn } from '@/lib/utils'
@@ -366,7 +367,10 @@ export function SettingsClient() {
         {activeTab === 'organization' ? (
           <OrgSection canManage={canManage} />
         ) : activeTab === 'sales' ? (
-          <SalesRulesSection canManage={canManage} />
+          <div className="space-y-4">
+            <SalesRulesSection canManage={canManage} />
+            {canManage && <TemplatesSection />}
+          </div>
         ) : activeTab === 'scoring' ? (
           <ScoringRulesSection canManage={canManage} />
         ) : (

@@ -34,6 +34,8 @@ const nextConfig = {
       '@supabase/supabase-js',
       '@supabase/ssr',
       'zod',
+      'docxtemplater',
+      'pizzip',
     ],
   },
 

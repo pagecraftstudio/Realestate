@@ -876,7 +876,8 @@
     "discount": "Discount amount",
     "manager": "Manager on this deal",
     "noManager": "No manager",
-    "form": "Reservation form"
+    "form": "Reservation form",
+    "formWord": "Word"
   },
   "deals": {
     "title": "Deals",
@@ -967,7 +968,8 @@
       "reference": "Reference",
       "reason": "Reason",
       "failed": "Could not do that."
-    }
+    },
+    "contractFile": "Download contract (Word)"
   },
   "contracts": {
     "title": "Contracts",
@@ -1425,6 +1427,23 @@
       "rescheduleHint": "Tick none to let anyone with the Installments permission approve. Ticked roles need that permission too. Nobody but the owner can approve their own request.",
       "formTerms": "Terms printed on the reservation form",
       "formTermsHint": "Your company’s own wording, in any language. Have a lawyer check it. Left empty, the form prints blank lines."
+    },
+    "templates": {
+      "title": "Paper templates",
+      "hint": "Upload your own Word file (.docx, up to 4 MB). Write a tag, listed below, wherever the app should fill something in.",
+      "contractName": "Sale contract",
+      "contractDefault": "Using the built-in Arabic draft. A lawyer must review it before anyone signs.",
+      "reservationName": "Reservation form",
+      "reservationDefault": "Using the built-in printable form.",
+      "download": "Download to edit",
+      "remove": "Remove mine",
+      "upload": "Upload your file",
+      "uploading": "Uploading…",
+      "failed": "That did not work. Try again.",
+      "tags": "Tags you can use",
+      "both": "In both files",
+      "contract": "Contract only",
+      "reservation": "Reservation only"
     }
   },
   "dashboard": {

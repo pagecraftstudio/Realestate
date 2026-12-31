@@ -15,6 +15,7 @@ import {
   DataTableHeaderCell,
   LoadErrorBanner,
 } from '@/components/shared/data-table'
+import { downloadDocx } from '@/lib/hooks/use-templates'
 import { DocumentsSection } from '@/components/shared/documents-section'
 import { CancelAndRefunds } from '@/components/modules/deals/cancel-and-refunds'
 import { PendingReschedules, RescheduleButton } from '@/components/modules/installments/reschedules'
@@ -257,6 +258,15 @@ export function DealDetailPanel({ dealId }: Props) {
       <Link href={`/print/statement/${dealId}`} target="_blank" className="inline-flex min-h-8 items-center text-sm font-medium text-primary underline-offset-4 hover:underline">
         {t('statement')}
       </Link>
+      {deal.status !== 'CANCELLED' && (
+        <button
+          type="button"
+          className="inline-flex min-h-8 items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
+          onClick={async () => { const problem = await downloadDocx(`/api/v1/templates/contract/fill/${dealId}`, `contract-${deal.dealNumber}.docx`); if (problem) alert(problem) }}
+        >
+          {t('contractFile')}
+        </button>
+      )}
 
       {/* Payment history */}
       {deal.payments.length > 0 && (

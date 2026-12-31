@@ -93,6 +93,7 @@ export async function uploadFile(params: {
   mimeType:       string
   organizationId: string
   bucket?:        string
+  upsert?:        boolean
 }): Promise<UploadResult> {
   const bucket = params.bucket ?? BUCKETS.DOCUMENTS
 
@@ -100,7 +101,7 @@ export async function uploadFile(params: {
     .from(bucket)
     .upload(params.key, params.body, {
       contentType:  params.mimeType,
-      upsert:       false,
+      upsert:       params.upsert ?? false,
       cacheControl: '3600',
     })
 
@@ -141,6 +142,12 @@ export async function getPresignedDownloadUrl(
 export function getPublicUrl(storageKey: string, bucket: string): string {
   const { data } = supabaseAdmin.storage.from(bucket).getPublicUrl(storageKey)
   return data.publicUrl
+}
+
+export async function downloadFile(storageKey: string, bucket = BUCKETS.DOCUMENTS): Promise<Buffer> {
+  const { data, error } = await supabaseAdmin.storage.from(bucket).download(storageKey)
+  if (error || !data) throw new Error(`Supabase Storage download failed: ${error?.message ?? 'unknown'}`)
+  return Buffer.from(await data.arrayBuffer())
 }
 
 // ─── Delete ───────────────────────────────────────────────────────────────────

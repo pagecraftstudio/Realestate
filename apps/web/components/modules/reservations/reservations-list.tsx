@@ -12,6 +12,7 @@ import { Pagination } from '@/components/shared/pagination'
 import { StatusBadge } from '@/components/shared/status-badge'
 import { LoadErrorBanner } from '@/components/shared/data-table'
 import { Badge } from '@/components/ui/badge'
+import { downloadDocx, useTemplates } from '@/lib/hooks/use-templates'
 import { CreateDealDialog } from '@/components/modules/reservations/create-deal-dialog'
 import { useCan } from '@/lib/hooks/use-can'
 import { useFormatters } from '@/lib/hooks/use-formatters'
@@ -52,6 +53,7 @@ export function ReservationsList() {
   const { data, isLoading, isError, refetch } = useReservations(filter)
   const cancel = useCancelReservation(cancelId ?? '')
   const approve = useApproveReservation()
+  const templates = useTemplates()
   const [dealFor, setDealFor] = useState<Reservation | null>(null)
   const { can, role } = useCan()
   const canApprove = can('reservations', 'update') && role !== 'SALES_AGENT'
@@ -129,6 +131,15 @@ export function ReservationsList() {
                   <Link href={`/print/reservation/${res.id}`} target="_blank" className="rounded-md px-2.5 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-muted">
                     {t('form')}
                   </Link>
+                  {status === 'ACTIVE' && templates.data?.reservation && (
+                    <button
+                      type="button"
+                      onClick={async () => { const problem = await downloadDocx(`/api/v1/templates/reservation/fill/${res.id}`, `reservation-${res.unit.unitNumber}.docx`); if (problem) alert(problem) }}
+                      className="rounded-md px-2.5 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-muted"
+                    >
+                      {t('formWord')}
+                    </button>
+                  )}
                   {status === 'ACTIVE' && res.awaitingApproval && canApprove && (
                     <button
                       type="button"
