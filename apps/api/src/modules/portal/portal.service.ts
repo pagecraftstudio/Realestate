@@ -91,6 +91,7 @@ export async function statement(token: string, digits: string) {
     // Named fields only: nothing about commissions, discounts, agents or notes leaves the company.
     select: {
       id: true, dealNumber: true, status: true, netSaleValue: true,
+      transfers: { where: { status: 'APPROVED' }, orderBy: { decidedAt: 'desc' }, take: 1, select: { decidedAt: true } },
       handover: { select: { handedOverAt: true } },
       unitCharges: { where: { voidedAt: null }, orderBy: { dueDate: 'asc' }, select: { name: true, amount: true, dueDate: true, paidAt: true } },
       // The vendor and cost stay inside the company; the buyer sees status, visit date and reply.
@@ -104,20 +105,21 @@ export async function statement(token: string, digits: string) {
   const files = await prisma.document.findMany({
     where: { organizationId: link.organizationId, relatedType: 'DEAL', relatedId: { in: deals.map((d) => d.id) } },
     orderBy: { createdAt: 'desc' },
-    select: { id: true, name: true, relatedId: true },
+    select: { id: true, name: true, relatedId: true, createdAt: true },
   })
 
   return {
     customer: link.customer.fullName,
     company: link.organization,
-    deals: deals.map(({ id, handover, maintenanceRequests, unitCharges, unit, paymentPlan, payments, refunds, netSaleValue, ...deal }) => {
+    deals: deals.map(({ id, transfers, handover, maintenanceRequests, unitCharges, unit, paymentPlan, payments, refunds, netSaleValue, ...deal }) => {
       const cancelled = deal.status === 'CANCELLED'
+      const since = transfers[0]?.decidedAt ?? new Date(0)
       const installments = paymentPlan?.installments ?? []
       const next = installments.find((i) => i.remainingAmount.gt(0))
       return {
         ...deal,
         canRequest: !cancelled && !!handover?.handedOverAt,
-        requests: maintenanceRequests,
+        requests: maintenanceRequests.filter((r) => r.createdAt >= since),
         charges: unitCharges,
         unit: `${unit.unitNumber} · ${unit.project.name}`,
         price: netSaleValue,
@@ -128,7 +130,7 @@ export async function statement(token: string, digits: string) {
         nextDue: next ? { dueDate: next.dueDate, amount: next.remainingAmount } : null,
         installments,
         payments: payments.map(({ id: paymentId, ...p }) => ({ ...p, receipt: paymentId.slice(-8).toUpperCase() })),
-        documents: files.filter((f) => f.relatedId === id).map(({ id: fileId, name }) => ({ id: fileId, name })),
+        documents: files.filter((f) => f.relatedId === id && f.createdAt >= since).map(({ id: fileId, name }) => ({ id: fileId, name })),
       }
     }),
   }
@@ -156,7 +158,13 @@ export async function requestMaintenance(token: string, digits: string, dealNumb
 export async function documentUrl(token: string, digits: string, documentId: string) {
   const link = await open(token, digits)
   const file = await prisma.document.findFirst({ where: { id: documentId, organizationId: link.organizationId, relatedType: 'DEAL' } })
-  const theirs = file && await prisma.deal.count({ where: { id: file.relatedId, organizationId: link.organizationId, customerId: link.customerId } })
+  const theirs = file && await prisma.deal.count({
+    where: {
+      id: file.relatedId, organizationId: link.organizationId, customerId: link.customerId,
+      // Files from before a transfer belong to the previous buyer.
+      transfers: { none: { status: 'APPROVED', decidedAt: { gt: file.createdAt } } },
+    },
+  })
   if (!file || !theirs) throw new PortalError('Document not found', 404)
   return { url: await getPresignedDownloadUrl(file.fileUrl, 60) }
 }

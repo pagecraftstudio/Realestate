@@ -28,6 +28,7 @@ import {
   Share2,
   Upload,
   Wrench,
+  KeyRound,
 } from 'lucide-react'
 import { can, canAny, type PermissionMap, type PermissionRequirement } from './rbac'
 
@@ -137,6 +138,13 @@ export const NAV_GROUPS: NavGroupConfig[] = [
     id: 'inventory',
     labelKey: 'groups.inventory',
     items: [
+      {
+        id: 'leases',
+        labelKey: 'leases',
+        href: '/leases',
+        icon: KeyRound,
+        permission: { resource: 'deals', action: 'read' },
+      },
       {
         id: 'maintenance',
         labelKey: 'maintenance',
@@ -316,6 +324,7 @@ export const ROUTE_LABEL_KEYS: Record<string, string> = {
   installments: 'installments',
   cheques: 'cheques',
   maintenance: 'maintenance',
+  leases: 'leases',
   commissions: 'commissions',
   tasks: 'tasks',
   calendar: 'calendar',

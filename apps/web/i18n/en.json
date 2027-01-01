@@ -58,6 +58,7 @@
     }
   },
   "nav": {
+    "leases": "Leases",
     "maintenance": "Maintenance",
     "dashboard": "Dashboard",
     "leads": "Leads",
@@ -908,6 +909,77 @@
     "formWord": "Word"
   },
   "deals": {
+    "lease": {
+      "title": "Renting",
+      "empty": "This unit has no lease.",
+      "add": "New lease",
+      "help": "Add the tenant as a client first. Rent is due at the start of each period.",
+      "search": "Search clients",
+      "tenant": "Tenant",
+      "start": "Start date",
+      "months": "Length in months",
+      "frequency": "Paid",
+      "frequencies": {
+        "MONTHLY": "monthly",
+        "QUARTERLY": "every 3 months",
+        "YEARLY": "yearly"
+      },
+      "rent": "Rent",
+      "rentEach": "Rent per payment",
+      "deposit": "Deposit",
+      "registry": "Registration number (Ejar, Ejari or other)",
+      "noticeDays": "Notice period in days",
+      "noticeBy": "give notice by {date}",
+      "save": "Save lease",
+      "ended": "ended",
+      "paid": "paid",
+      "markPaid": "Mark paid",
+      "undo": "Undo payment",
+      "confirm": "Confirm",
+      "method": "Payment method",
+      "reference": "Reference",
+      "lastDay": "Last day of the lease",
+      "end": "End lease",
+      "loadFailed": "Lease details could not be loaded.",
+      "failed": "That did not save. Check the values and try again."
+    },
+    "leaseList": {
+      "title": "Running leases",
+      "empty": "No running leases.",
+      "loading": "Loading…",
+      "loadFailed": "Leases could not be loaded.",
+      "ends": "Ends {date}",
+      "noticeDue": "The notice date has arrived. Agree renewal or ending now.",
+      "overdue": "Overdue rent:"
+    },
+    "transfer": {
+      "title": "Transfer to a new buyer",
+      "to": "to",
+      "fee": "Fee:",
+      "start": "Request a transfer",
+      "search": "Search clients",
+      "newBuyer": "New buyer",
+      "send": "Send for approval",
+      "help": "Add the new buyer as a client first. Transfer fee: {fee}. Any tax on the sale is not calculated or collected here.",
+      "approveNote": "Approval moves the deal, its installments and its payment history to the new buyer. The sale contract is not rewritten, so sign the transfer paper separately.",
+      "receipt": "Fee receipt number",
+      "approve": "Approve transfer",
+      "reject": "Reject",
+      "loadFailed": "Transfer details could not be loaded.",
+      "failed": "That did not work. Try again.",
+      "statuses": {
+        "PENDING": "Waiting for approval",
+        "APPROVED": "Transferred",
+        "REJECTED": "Rejected"
+      },
+      "blockers": {
+        "minPaid": "Less than the required share has been paid.",
+        "overdue": "There are overdue installments.",
+        "charges": "Maintenance charges are due and unpaid.",
+        "cheques": "Cheques from the current buyer are still open. Cancel or replace them first.",
+        "reschedule": "A reschedule request is waiting."
+      }
+    },
     "charges": {
       "title": "Maintenance and service charges",
       "empty": "No charges on this unit.",
@@ -1468,6 +1540,18 @@
     }
   },
   "settings": {
+    "transfer": {
+      "title": "Unit transfer (resale) rules",
+      "fee": "Transfer fee",
+      "feeType": "Fee type",
+      "percent": "% of sale price",
+      "fixed": "fixed amount",
+      "minPaid": "Minimum paid before a transfer (%)",
+      "blockOverdue": "Block while installments are overdue",
+      "blockUnpaidCharges": "Block while due maintenance charges are unpaid",
+      "save": "Save",
+      "failed": "The rules could not be loaded or saved."
+    },
     "charges": {
       "title": "Maintenance and service charges",
       "help": "Define your own charges. To change a price, remove the charge and add it again; amounts already billed stay as they are.",

@@ -18,6 +18,8 @@ import {
 import { downloadDocx } from '@/lib/hooks/use-templates'
 import { DocumentsSection } from '@/components/shared/documents-section'
 import { ChargesSection } from '@/components/modules/deals/charges-section'
+import { LeaseSection } from '@/components/modules/deals/lease-section'
+import { TransferSection } from '@/components/modules/deals/transfer-section'
 import { HandoverSection } from '@/components/modules/deals/handover-section'
 import { CancelAndRefunds } from '@/components/modules/deals/cancel-and-refunds'
 import { PendingReschedules, RescheduleButton } from '@/components/modules/installments/reschedules'
@@ -259,6 +261,8 @@ export function DealDetailPanel({ dealId }: Props) {
       <RescheduleButton dealId={dealId} installments={deal.installments} />
       <CancelAndRefunds deal={deal} />
       {deal.status !== 'CANCELLED' && <HandoverSection dealId={dealId} />}
+      <TransferSection dealId={dealId} />
+      <LeaseSection dealId={dealId} cancelled={deal.status === 'CANCELLED'} />
       <ChargesSection dealId={dealId} cancelled={deal.status === 'CANCELLED'} />
       <DocumentsSection type="DEAL" id={dealId} />
 
