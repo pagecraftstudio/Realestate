@@ -1658,6 +1658,8 @@ model MaintenanceRequest {
   description    String
   status         String   @default("OPEN")
   vendor         String?
+  visitOn        DateTime? @map("visit_on") @db.Date
+  cost           Decimal?  @db.Decimal(15, 2)
   reply          String?
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")

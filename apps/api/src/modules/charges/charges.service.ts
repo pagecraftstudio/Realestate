@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client'
 import { z } from 'zod'
 import { prisma } from '../../lib/prisma.js'
 import { writeAudit } from '../../lib/audit.js'
+import { readScope } from '../../lib/sales-rules.js'
 import type { AuthUser } from '../../types/auth.js'
 
 export const METHODS = ['FIXED', 'PER_METER', 'PERCENT'] as const
@@ -59,7 +60,7 @@ export async function retireType(actor: AuthUser, id: string) {
 
 async function findDeal(actor: AuthUser, dealId: string) {
   const deal = await prisma.deal.findFirst({
-    where: { id: dealId, organizationId: actor.organizationId },
+    where: { id: dealId, organizationId: actor.organizationId, ...readScope(actor, actor.role === 'SALES_AGENT' ? { agentId: actor.id } : {}) },
     select: { status: true, netSaleValue: true, unit: { select: { area: true } } },
   })
   if (!deal) throw new ChargeError('Deal not found', 404)

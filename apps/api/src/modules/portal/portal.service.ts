@@ -93,8 +93,8 @@ export async function statement(token: string, digits: string) {
       id: true, dealNumber: true, status: true, netSaleValue: true,
       handover: { select: { handedOverAt: true } },
       unitCharges: { where: { voidedAt: null }, orderBy: { dueDate: 'asc' }, select: { name: true, amount: true, dueDate: true, paidAt: true } },
-      // The vendor stays inside the company; the buyer sees the status and the reply.
-      maintenanceRequests: { orderBy: { createdAt: 'desc' }, select: { description: true, status: true, reply: true, createdAt: true } },
+      // The vendor and cost stay inside the company; the buyer sees status, visit date and reply.
+      maintenanceRequests: { orderBy: { createdAt: 'desc' }, select: { description: true, status: true, reply: true, visitOn: true, createdAt: true } },
       unit: { select: { unitNumber: true, project: { select: { name: true } } } },
       paymentPlan: { select: { downPayment: true, installments: { where: { status: { not: 'CANCELLED' } }, orderBy: { dueDate: 'asc' }, select: { dueDate: true, amount: true, remainingAmount: true, status: true } } } },
       payments: { where: { status: 'COMPLETED' }, orderBy: { paidAt: 'asc' }, select: { id: true, amount: true, method: true, referenceNumber: true, paidAt: true } },

@@ -17,7 +17,7 @@ interface Deal {
   documents: { id: string; name: string }[]
   canRequest: boolean
   charges: { name: string; amount: Money; dueDate: string; paidAt: string | null }[]
-  requests: { description: string; status: string; reply: string | null; createdAt: string }[]
+  requests: { description: string; status: string; reply: string | null; visitOn: string | null; createdAt: string }[]
 }
 interface Statement { customer: string; company: { name: string; phone: string | null; currency: string }; deals: Deal[] }
 
@@ -204,7 +204,7 @@ function Repairs({ deal, onRequest }: { deal: Deal; onRequest: Send }) {
       {deal.requests.map((r, n) => (
         <div key={n} className="border-t border-border pt-2">
           <p className="whitespace-pre-wrap text-foreground" dir="auto">{r.description}</p>
-          <p className="text-xs text-muted-foreground">{formatDate(r.createdAt)} · {t(`statuses.${r.status}`)}</p>
+          <p className="text-xs text-muted-foreground">{formatDate(r.createdAt)} · {t(`statuses.${r.status}`)}{r.visitOn && ` · ${t('visit', { date: formatDate(r.visitOn) })}`}</p>
           {r.reply && <p className="rounded-md bg-muted p-2 text-foreground" dir="auto">{r.reply}</p>}
         </div>
       ))}

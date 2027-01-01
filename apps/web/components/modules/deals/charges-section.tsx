@@ -43,7 +43,7 @@ export function ChargesSection({ dealId, cancelled }: { dealId: string; cancelle
   return (
     <section className="space-y-3 rounded-lg border border-border bg-card p-4 text-sm">
       <h3 className="font-semibold text-foreground">{t('title')}</h3>
-      {(run.isError || list.isError) && <Alert tone="destructive">{problem ?? t('failed')}</Alert>}
+      {(run.isError || list.isError) && <Alert tone="destructive">{t(problem?.includes('area') ? 'noArea' : 'failed')}</Alert>}
       {list.data?.length === 0 && <p className="text-muted-foreground">{t('empty')}</p>}
       {list.data?.map((c) => (
         <div key={c.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2 text-foreground">

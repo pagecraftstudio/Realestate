@@ -35,3 +35,14 @@ describe('buyer maintenance request', () => {
     expect(db.maintenanceRequest.create).not.toHaveBeenCalled()
   })
 })
+
+describe('work order fields', () => {
+  it('accepts a real date and money, and refuses the rest', async () => {
+    const { vendorsSchema, updateSchema } = await import('../maintenance.routes.js')
+    const base = { status: 'OPEN', vendor: 'Ali', reply: '' }
+    expect(updateSchema.safeParse({ ...base, visitOn: '2027-02-28', cost: '150.50' }).success).toBe(true)
+    expect(updateSchema.safeParse({ ...base, visitOn: '2027-02-30' }).success).toBe(false)
+    expect(updateSchema.safeParse({ ...base, cost: '-1' }).success).toBe(false)
+    expect(vendorsSchema.safeParse([{ name: 'A', phone: '', trade: '' }]).success).toBe(false)
+  })
+})

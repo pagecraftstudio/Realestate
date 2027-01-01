@@ -602,13 +602,23 @@
         "CANCELLED": "Cancelled"
       },
       "status": "Status",
-      "vendor": "Vendor or technician (the buyer does not see this)",
+      "vendor": "Choose a vendor (hidden from the buyer)",
       "reply": "Reply the buyer will see",
       "save": "Save",
       "loading": "Loading…",
       "empty": "No requests here.",
       "loadFailed": "Requests could not be loaded.",
-      "failed": "That did not save. Try again."
+      "failed": "That did not save. Try again.",
+      "vendors": "Vendors",
+      "vendorName": "Vendor name",
+      "vendorPhone": "Phone",
+      "trade": "Trade (plumbing, electricity…)",
+      "addVendor": "Add vendor",
+      "remove": "Remove",
+      "visitOn": "Visit date",
+      "cost": "Cost",
+      "workOrder": "Work order",
+      "sendOrder": "Send work order on WhatsApp"
     },
     "title": "Units",
     "detailTitle": "Unit",
@@ -914,7 +924,8 @@
       "paid": "Paid",
       "method": "Payment method",
       "reference": "Reference",
-      "failed": "That did not save. Try again."
+      "failed": "That did not save. Try again.",
+      "noArea": "This unit has no area saved."
     },
     "handover": {
       "title": "Handover",
@@ -2314,7 +2325,8 @@
           "CANCELLED": "Cancelled"
         },
         "describe": "What needs fixing?",
-        "send": "Send request"
+        "send": "Send request",
+        "visit": "Visit: {date}"
       },
       "title": "Your account",
       "digits": "Last 6 digits of your national ID or passport",
