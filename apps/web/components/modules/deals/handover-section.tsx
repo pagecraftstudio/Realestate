@@ -48,7 +48,6 @@ export function HandoverSection({ dealId }: { dealId: string }) {
   const edit = can('deals', 'update')
   const done = !!data.handedOverAt
   const open = data.defects.filter((d) => !d.fixedAt).length
-  const problem = (run.error as { response?: { data?: { error?: string } } } | null)?.response?.data?.error
 
   async function addDefect() {
     let documentId: string | undefined
@@ -71,7 +70,7 @@ export function HandoverSection({ dealId }: { dealId: string }) {
         <KeyRound className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
         {t('title')}
       </h3>
-      {run.isError && <Alert tone="destructive">{problem ?? t('failed')}</Alert>}
+      {run.isError && <Alert tone="destructive">{t('failed')}</Alert>}
 
       <div className="grid gap-2 sm:grid-cols-2">
         {data.items.map((item) => (
@@ -80,9 +79,11 @@ export function HandoverSection({ dealId }: { dealId: string }) {
               type="checkbox"
               checked={data.checked.includes(item)}
               disabled={!edit || done || run.isPending}
-              onChange={(e) => run.mutate(() => api.put(`${url}/checklist`, {
-                checked: e.target.checked ? [...data.checked, item] : data.checked.filter((x) => x !== item),
-              }))}
+              onChange={(e) => {
+                // Read now: the box is controlled, so it has reset by the time the request runs.
+                const checked = e.target.checked ? [...data.checked, item] : data.checked.filter((x) => x !== item)
+                run.mutate(() => api.put(`${url}/checklist`, { checked }))
+              }}
             />
             {t(`items.${item}`)}
           </label>
