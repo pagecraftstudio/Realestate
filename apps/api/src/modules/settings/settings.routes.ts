@@ -5,6 +5,7 @@ import { requirePermission } from '../../middleware/rbac.js'
 import { prisma } from '../../lib/prisma.js'
 import { lockOrgSettings } from '../../lib/org-settings.js'
 import { writeAudit } from '../../lib/audit.js'
+import { followUpRulesSchema } from '../../lib/follow-up-rules.js'
 import { LEAD_ASSIGNMENT } from '../../lib/sales-rules.js'
 
 const OrgSchema = z.object({
@@ -27,6 +28,7 @@ const OrgSchema = z.object({
       redepositBounced: z.boolean(),
       rescheduleApproverRoles: z.array(z.string()).max(10).default([]),
     }),
+    followUpRules: followUpRulesSchema,
     commissions: z.object({
       agentRate: z.number().min(0).max(100),
       managerRate: z.number().min(0).max(100),

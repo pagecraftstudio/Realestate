@@ -8,7 +8,7 @@ import type { AuthUser } from '../../types/auth.js'
 import { followUps } from './follow-ups.service.js'
 
 const locale = z.enum(['ar', 'en']).default('ar')
-export const draftSchema = z.object({ kind: z.enum(['late', 'due', 'viewings', 'leads']), id: z.string().min(1).max(100), locale })
+export const draftSchema = z.object({ kind: z.enum(['late', 'due', 'viewings', 'leads']), id: z.string().min(1).max(100), ruleId: z.string().max(40).optional(), locale })
 export const askSchema = z.object({ question: z.string().trim().min(2).max(500), locale })
 
 class AiError extends Error {
@@ -59,7 +59,9 @@ async function context(actor: AuthUser) {
 
 export async function draftMessage(actor: AuthUser, input: z.infer<typeof draftSchema>) {
   const { lists, org } = await context(actor)
-  const row = lists[input.kind].find((x) => ('key' in x ? x.key : 'customerId' in x && x.customerId ? x.customerId : (x as { leadId?: string }).leadId) === input.id)
+  const rule = input.ruleId ? lists.custom.find((r) => r.id === input.ruleId && r.kind === input.kind) : undefined
+  if (input.ruleId && !rule) throw new AiError(404, 'This client is not on your list')
+  const row = (rule ? rule.rows : lists[input.kind]).find((x) => ('key' in x ? x.key : 'customerId' in x && x.customerId ? x.customerId : (x as { leadId?: string }).leadId) === input.id)
   if (!row) throw new AiError(404, 'This client is not on your list')
 
   const { phone: _phone, sentToday: _sent, ...rest } = row
@@ -72,8 +74,8 @@ export async function draftMessage(actor: AuthUser, input: z.infer<typeof draftS
   }[input.kind]
   return {
     text: await complete(
-      `Write one WhatsApp message in ${LANGUAGE[input.locale]}: ${purpose}. Use only the facts given, keep amounts and dates exactly, promise nothing, add no links. Times are UTC; Egypt local time may differ, so mention only the date. Reply with the message only.`,
-      { company: org.name, currency: org.currency, ...facts },
+      `Write one WhatsApp message in ${LANGUAGE[input.locale]}: ${purpose}. Use only the facts given (if there is a companyTemplate, keep its point and tone), keep amounts and dates exactly, promise nothing, add no links. Times are UTC; Egypt local time may differ, so mention only the date. Reply with the message only.`,
+      { company: org.name, currency: org.currency, ...facts, ...(rule && { companyTemplate: rule.message }) },
     ),
   }
 }

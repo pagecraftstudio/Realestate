@@ -8,6 +8,7 @@ vi.mock('../follow-ups.service.js', () => ({
     late: [{ customerId: 'c1', name: 'Mona', phone: '01000000000', amount: 0.1, count: 1, dueDate: new Date('2026-12-01'), sentToday: false },
       { customerId: 'c2', name: 'Ali', phone: '01111111111', amount: 0.2, count: 1, dueDate: new Date('2026-12-02'), sentToday: false }],
     due: [], viewings: [], leads: [],
+    custom: [{ id: 'r1', name: 'Big', kind: 'late', message: 'Pay please', rows: [{ customerId: 'c9', name: 'Hoda', phone: '01222222222', amount: 5 }] }],
   }),
 }))
 
@@ -33,6 +34,13 @@ describe('AI follow-up help', () => {
     await expect(draftMessage(actor, { kind: 'late', id: 'c1', locale: 'ar' })).resolves.toEqual({ text: 'ok' })
     expect(sent()).toContain('Mona')
     expect(sent()).not.toMatch(/Ali|0100000/)
+  })
+
+  it('drafts from a company rule’s own list and wording', async () => {
+    await expect(draftMessage(actor, { kind: 'late', ruleId: 'nope', id: 'c9', locale: 'en' })).rejects.toMatchObject({ statusCode: 404 })
+    await draftMessage(actor, { kind: 'late', ruleId: 'r1', id: 'c9', locale: 'en' })
+    expect(sent()).toContain('Pay please')
+    expect(sent()).not.toMatch(/0122222/)
   })
 
   it('stays off without a key', async () => {

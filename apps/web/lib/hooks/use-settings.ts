@@ -30,6 +30,15 @@ export interface CommissionSettings {
   payerRoles:    string[]
 }
 
+export interface FollowUpRule {
+  id:        string
+  name:      string
+  kind:      'late' | 'due' | 'viewings' | 'leads'
+  days:      number
+  minAmount: number | null
+  message:   string
+}
+
 export interface OrgSettings {
   id:       string
   name:     string
@@ -46,6 +55,7 @@ export interface OrgSettings {
     reservations?:         ReservationRules
     collections?:          CollectionRules
     commissions?:          CommissionSettings
+    followUpRules?:        FollowUpRule[]
   } | null
 }
 

@@ -368,6 +368,18 @@ describe('follow-ups', () => {
     const stranger = await followUps((await makeOrg('follow2')).actor)
     expect([stranger.late, stranger.leads]).toEqual([[], []])
 
+    const rules = [
+      { id: 'a', name: 'Very late', kind: 'late', days: 40, minAmount: 400, message: 'm' },
+      { id: 'b', name: 'Too late', kind: 'late', days: 60, message: 'm' },
+      { id: 'c', name: 'Too small', kind: 'late', days: 1, minAmount: 501, message: 'm' },
+      { id: 'd', name: 'Soon', kind: 'due', days: 45, message: 'm' },
+      { id: 'e', name: 'Quiet 20', kind: 'leads', days: 20, message: 'm' },
+      { id: 'f', name: 'Quiet 40', kind: 'leads', days: 40, message: 'm' },
+    ]
+    await prisma.organization.update({ where: { id: org.org.id }, data: { settings: { followUpRules: rules } } })
+    expect((await followUps(org.actor)).custom.map((r) => r.rows.length)).toEqual([1, 0, 0, 1, 1, 0])
+    expect((await followUps({ ...org.actor, id: 'nobody', userId: 'nobody', role: 'SALES_AGENT' })).custom.flatMap((r) => r.rows)).toEqual([])
+
     await logCommunication(org.actor, { leadId: lead.id, channel: 'WHATSAPP', direction: 'OUTBOUND', attachmentUrls: [], metadata: {} })
     expect((await followUps(org.actor)).leads).toEqual([])
   })

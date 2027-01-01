@@ -13,7 +13,10 @@ import { useAuthStore } from '@/stores/auth.store'
 
 type Who = { customerId?: string; leadId?: string; name: string; phone: string | null; sentToday: boolean }
 type Owed = Who & { amount: number; count: number; dueDate: string }
-type FollowUpData = { late: Owed[]; due: Owed[]; viewings: (Who & { key: string; at: string })[]; leads: (Who & { since: string })[] }
+type Viewing = Who & { key: string; at: string }
+type Quiet = Who & { since: string }
+type Rule = { id: string; name: string; message: string } & ({ kind: 'late' | 'due'; rows: Owed[] } | { kind: 'viewings'; rows: Viewing[] } | { kind: 'leads'; rows: Quiet[] })
+type FollowUpData = { late: Owed[]; due: Owed[]; viewings: Viewing[]; leads: Quiet[]; custom: Rule[] }
 const TABS = ['late', 'due', 'viewings', 'leads'] as const
 
 /** Who to message today. Nothing is sent here: WhatsApp opens with the text, and the person sends it. */
@@ -24,7 +27,7 @@ export function FollowUps() {
   const company = useAuthStore((s) => s.user?.organization?.name) ?? ''
   const qc = useQueryClient()
   const log = useLogCommunication()
-  const [tab, setTab] = useState<(typeof TABS)[number]>('late')
+  const [tab, setTab] = useState<string>('late') // a fixed list, or a company rule's id
   const [open, setOpen] = useState('')
   const [text, setText] = useState('')
   const { data, isError, refetch } = useQuery({
@@ -43,22 +46,28 @@ export function FollowUps() {
   })
   const draft = useMutation({
     mutationFn: async (id: string) =>
-      ({ id, text: (await api.post<{ text: string }>('/api/v1/communications/ai/draft', { kind: tab, id, locale })).data.text }),
+      ({ id, text: (await api.post<{ text: string }>('/api/v1/communications/ai/draft', { kind: rule?.kind ?? tab, ruleId: rule?.id, id, locale })).data.text }),
   })
 
   if (isError) return <LoadErrorBanner onRetry={() => void refetch()} />
   if (!data) return <div className="h-24 animate-pulse rounded-lg border border-border bg-muted" />
 
-  const owedRow = (key: 'late' | 'due') => data[key].map((x) => {
-    const values = { name: x.name, company, amount: formatAmount(x.amount), date: formatDate(x.dueDate) }
-    return { ...x, id: x.customerId!, detail: t(`${key}Detail`, { ...values, count: formatNumber(x.count) }), message: t(`${key}Message`, values) }
-  })
-  const rows = tab === 'late' || tab === 'due' ? owedRow(tab)
-    : tab === 'viewings' ? data.viewings.map((x) => ({
-        ...x, id: x.key, detail: formatDateTime(x.at), message: t('viewingsMessage', { name: x.name, company, date: formatDateTime(x.at) }),
+  const rule = data.custom.find((r) => r.id === tab)
+  const kind = rule?.kind ?? (TABS.find((k) => k === tab) ?? 'late')
+  const list = rule ?? ({ kind, rows: data[kind] } as Pick<Rule, 'kind' | 'rows'>)
+  // A company's own wording; unknown {words} stay as written.
+  const fill = (template: string, values: Record<string, string>) => template.replace(/\{(\w+)\}/g, (m, k: string) => values[k] ?? m)
+  const say = (key: Rule['kind'], values: Record<string, string>) => (rule ? fill(rule.message, values) : t(`${key}Message`, values))
+  const rows = list.kind === 'late' || list.kind === 'due' ? (list.rows as Owed[]).map((x) => {
+        const key = list.kind as 'late' | 'due'
+        const values = { name: x.name, company, amount: formatAmount(x.amount), date: formatDate(x.dueDate) }
+        return { ...x, id: x.customerId!, detail: t(`${key}Detail`, { ...values, count: formatNumber(x.count) }), message: say(key, values) }
+      })
+    : list.kind === 'viewings' ? (list.rows as Viewing[]).map((x) => ({
+        ...x, id: x.key, detail: formatDateTime(x.at), message: say('viewings', { name: x.name, company, date: formatDateTime(x.at) }),
       }))
-    : data.leads.map((x) => ({
-        ...x, id: x.leadId!, detail: t('leadsDetail', { date: formatDate(x.since) }), message: t('leadsMessage', { name: x.name, company }),
+    : (list.rows as Quiet[]).map((x) => ({
+        ...x, id: x.leadId!, detail: t('leadsDetail', { date: formatDate(x.since) }), message: say('leads', { name: x.name, company, date: formatDate(x.since) }),
       }))
 
   function record(row: Who, content: string) {
@@ -85,12 +94,13 @@ export function FollowUps() {
         </form>
       )}
       <div className="flex flex-wrap gap-2">
-        {TABS.map((key) => (
+        {[...TABS.map((key) => ({ id: key as string, label: t(key), count: data[key].length })),
+          ...data.custom.map((r) => ({ id: r.id, label: r.name, count: r.rows.length }))].map((x) => (
           <button
-            key={key} type="button" aria-pressed={tab === key} onClick={() => { setTab(key); setOpen('') }}
-            className={`min-h-9 rounded-md border px-3 text-sm ${tab === key ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-foreground hover:bg-muted'}`}
+            key={x.id} type="button" aria-pressed={tab === x.id} onClick={() => { setTab(x.id); setOpen('') }}
+            className={`min-h-9 rounded-md border px-3 text-sm ${tab === x.id ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-foreground hover:bg-muted'}`}
           >
-            {t(key)} <span className="tabular-nums">({formatNumber(data[key].length)})</span>
+            <bdi>{x.label}</bdi> <span className="tabular-nums">({formatNumber(x.count)})</span>
           </button>
         ))}
       </div>

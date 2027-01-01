@@ -1488,6 +1488,38 @@
       "both": "In both files",
       "contract": "Contract only",
       "reservation": "Reservation only"
+    },
+    "followUpRules": {
+      "title": "Your own follow-up rules",
+      "hint": "Each rule adds a tab to “Who to message today”. A person still sends every message. Up to 10 rules.",
+      "none": "No rules of your own yet.",
+      "add": "Add rule",
+      "remove": "Remove",
+      "save": "Save rules",
+      "saved": "Rules saved.",
+      "saveFailed": "Could not save. Check that every field is filled in.",
+      "name": "Tab name",
+      "kind": "Who it catches",
+      "kinds": {
+        "late": "Clients with late installments",
+        "due": "Clients with installments coming due",
+        "viewings": "Clients with viewings",
+        "leads": "Quiet leads"
+      },
+      "days": {
+        "late": "Late by at least (days)",
+        "due": "Due within (days)",
+        "viewings": "Viewing within (days)",
+        "leads": "No contact for (days)"
+      },
+      "minAmount": "Only if the total is at least (optional)",
+      "message": "Message",
+      "words": {
+        "late": "You can use '{name}', '{company}', '{amount}' and '{date}'.",
+        "due": "You can use '{name}', '{company}', '{amount}' and '{date}'.",
+        "viewings": "You can use '{name}', '{company}' and '{date}'.",
+        "leads": "You can use '{name}', '{company}' and '{date}' (last contact)."
+      }
     }
   },
   "dashboard": {
