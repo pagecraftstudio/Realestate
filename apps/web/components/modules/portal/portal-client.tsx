@@ -15,11 +15,14 @@ interface Deal {
   installments: { dueDate: string; amount: Money; remainingAmount: Money; status: string }[]
   payments: { receipt: string; amount: Money; method: string; referenceNumber: string | null; paidAt: string }[]
   documents: { id: string; name: string }[]
+  canRequest: boolean
+  charges: { name: string; amount: Money; dueDate: string; paidAt: string | null }[]
+  requests: { description: string; status: string; reply: string | null; createdAt: string }[]
 }
 interface Statement { customer: string; company: { name: string; phone: string | null; currency: string }; deals: Deal[] }
 
 /** Plain fetch on purpose: the staff API client signs out and redirects, and a buyer has no session. */
-async function call<T>(path: '/api/v1/portal/open' | '/api/v1/portal/document', body: object): Promise<T> {
+async function call<T>(path: '/api/v1/portal/open' | '/api/v1/portal/document' | '/api/v1/portal/request', body: object): Promise<T> {
   const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
   if (!res.ok) throw new Error(String(res.status))
   return res.json() as Promise<T>
@@ -57,6 +60,15 @@ export function PortalClient() {
     } catch (error) { tab?.close(); explain(error) }
   }
 
+  async function sendRequest(dealNumber: string, description: string) {
+    setProblem('')
+    try {
+      await call('/api/v1/portal/request', { token, digits, dealNumber, description })
+      setData(await call<Statement>('/api/v1/portal/open', { token, digits }))
+      return true
+    } catch (error) { explain(error); return false }
+  }
+
   if (token === null) return null
 
   return (
@@ -80,13 +92,15 @@ export function PortalClient() {
           <Button type="submit" loading={busy}>{t('show')}</Button>
         </form>
       ) : (
-        <Deals data={data} onFile={openFile} />
+        <Deals data={data} onFile={openFile} onRequest={sendRequest} />
       )}
     </main>
   )
 }
 
-function Deals({ data, onFile }: { data: Statement; onFile: (id: string) => void }) {
+type Send = (dealNumber: string, description: string) => Promise<boolean>
+
+function Deals({ data, onFile, onRequest }: { data: Statement; onFile: (id: string) => void; onRequest: Send }) {
   const t = useTranslations('customerPortal.buyer')
   const tDoc = useTranslations('payments.doc')
   const tMethods = useTranslations('payments.methods')
@@ -156,9 +170,58 @@ function Deals({ data, onFile }: { data: Statement; onFile: (id: string) => void
               ))}
             </div>
           )}
+          {d.charges.length > 0 && (
+            <table className="w-full text-sm text-foreground">
+              <caption className="pb-1 text-start font-semibold">{t('charges')}</caption>
+              <tbody>
+                {d.charges.map((c, n) => (
+                  <tr key={n}>
+                    <td className={cell}><bdi>{c.name}</bdi><span className="block text-xs text-muted-foreground">{formatDate(c.dueDate)}</span></td>
+                    <td className={cell}>{c.paidAt ? t('chargePaid') : t('chargeDue')}</td>
+                    <td className={cell}>{money(c.amount)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {(d.canRequest || d.requests.length > 0) && <Repairs deal={d} onRequest={onRequest} />}
         </section>
       ))}
       <Button type="button" variant="outline" className="print:hidden" onClick={() => window.print()}>{tDoc('print')}</Button>
     </>
+  )
+}
+
+function Repairs({ deal, onRequest }: { deal: Deal; onRequest: Send }) {
+  const t = useTranslations('customerPortal.buyer.repairs')
+  const { formatDate } = useFormatters()
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  return (
+    <div className="space-y-2 text-sm print:hidden">
+      <h3 className="font-semibold text-foreground">{t('title')}</h3>
+      {deal.requests.map((r, n) => (
+        <div key={n} className="border-t border-border pt-2">
+          <p className="whitespace-pre-wrap text-foreground" dir="auto">{r.description}</p>
+          <p className="text-xs text-muted-foreground">{formatDate(r.createdAt)} · {t(`statuses.${r.status}`)}</p>
+          {r.reply && <p className="rounded-md bg-muted p-2 text-foreground" dir="auto">{r.reply}</p>}
+        </div>
+      ))}
+      {deal.canRequest && (
+        <form
+          className="space-y-2"
+          onSubmit={async (e) => {
+            e.preventDefault()
+            setBusy(true)
+            if (await onRequest(deal.dealNumber, text)) setText('')
+            setBusy(false)
+          }}
+        >
+          <textarea required minLength={5} maxLength={1000} rows={3} value={text} onChange={(e) => setText(e.target.value)} aria-label={t('describe')} placeholder={t('describe')} className="w-full rounded-md border border-input bg-background px-3 py-2 text-foreground" />
+          <Button type="submit" loading={busy}>{t('send')}</Button>
+        </form>
+      )}
+    </div>
   )
 }

@@ -20,6 +20,12 @@ export async function portalRoutes(fastify: FastifyInstance) {
     reply.header('cache-control', 'no-store')
     return svc.statement(token, digits)
   })
+  fastify.post('/request', async (req) => {
+    const { token, digits, dealNumber, description } = Key.extend({
+      dealNumber: z.string().max(60), description: z.string().trim().min(5).max(1000),
+    }).parse(req.body)
+    return svc.requestMaintenance(token, digits, dealNumber, description)
+  })
   fastify.post('/document', async (req) => {
     const { token, digits, documentId } = Key.extend({ documentId: z.string().max(40) }).parse(req.body)
     return svc.documentUrl(token, digits, documentId)

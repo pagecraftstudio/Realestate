@@ -58,6 +58,7 @@
     }
   },
   "nav": {
+    "maintenance": "Maintenance",
     "dashboard": "Dashboard",
     "leads": "Leads",
     "customers": "Customers",
@@ -592,6 +593,23 @@
     }
   },
   "units": {
+    "maintenance": {
+      "title": "Maintenance requests",
+      "statuses": {
+        "OPEN": "New",
+        "IN_PROGRESS": "In progress",
+        "DONE": "Done",
+        "CANCELLED": "Cancelled"
+      },
+      "status": "Status",
+      "vendor": "Vendor or technician (the buyer does not see this)",
+      "reply": "Reply the buyer will see",
+      "save": "Save",
+      "loading": "Loading…",
+      "empty": "No requests here.",
+      "loadFailed": "Requests could not be loaded.",
+      "failed": "That did not save. Try again."
+    },
     "title": "Units",
     "detailTitle": "Unit",
     "subtitle": "All units across all projects",
@@ -880,6 +898,50 @@
     "formWord": "Word"
   },
   "deals": {
+    "charges": {
+      "title": "Maintenance and service charges",
+      "empty": "No charges on this unit.",
+      "type": "Charge",
+      "firstDue": "First due date",
+      "count": "How many",
+      "amount": "Amount (leave empty to calculate)",
+      "add": "Add",
+      "noTypes": "Define your charges in Settings first.",
+      "markPaid": "Mark paid",
+      "undoPayment": "Undo payment",
+      "cancel": "Cancel charge",
+      "confirm": "Confirm",
+      "paid": "Paid",
+      "method": "Payment method",
+      "reference": "Reference",
+      "failed": "That did not save. Try again."
+    },
+    "handover": {
+      "title": "Handover",
+      "loadFailed": "Handover details could not be loaded.",
+      "failed": "That did not save. Try again.",
+      "items": {
+        "electricity": "Electricity works",
+        "water": "Water works",
+        "plumbing": "Plumbing and drainage checked",
+        "doorsWindows": "Doors, windows and locks checked",
+        "finishing": "Finishing matches the contract",
+        "meters": "Meters recorded"
+      },
+      "defects": "Defects",
+      "noDefects": "No defects recorded.",
+      "describe": "Describe the defect",
+      "photo": "Defect photo",
+      "addDefect": "Add defect",
+      "markFixed": "Mark fixed",
+      "reopen": "Reopen",
+      "buyerSees": "Photos are saved with the deal's files, so the buyer can see them.",
+      "receivedBy": "Received by",
+      "keys": "Keys",
+      "accept": "Hand over with open defects ({count})",
+      "handOver": "Record key handover",
+      "done": "Handed over on {date} to {name}. Keys: {keys}."
+    },
     "title": "Deals",
     "detailTitle": "Deal Detail",
     "subtitle": "Track active deals, stages, and payment progress",
@@ -1395,6 +1457,28 @@
     }
   },
   "settings": {
+    "charges": {
+      "title": "Maintenance and service charges",
+      "help": "Define your own charges. To change a price, remove the charge and add it again; amounts already billed stay as they are.",
+      "name": "Charge name",
+      "method": "Calculation",
+      "value": "Value",
+      "frequency": "Repeats",
+      "add": "Add charge",
+      "remove": "Remove",
+      "failed": "That did not work. Check the values and try again.",
+      "methods": {
+        "FIXED": "fixed amount",
+        "PER_METER": "per square metre",
+        "PERCENT": "% of sale price"
+      },
+      "frequencies": {
+        "ONCE": "once",
+        "MONTHLY": "monthly",
+        "QUARTERLY": "every 3 months",
+        "YEARLY": "yearly"
+      }
+    },
     "title": "Settings",
     "subtitle": "Organization configuration and system preferences",
     "orgProfile": "Organization Profile",
@@ -2218,6 +2302,20 @@
       "success": "Account details updated successfully"
     },
     "buyer": {
+      "charges": "Maintenance and service charges",
+      "chargePaid": "Paid",
+      "chargeDue": "Not paid",
+      "repairs": {
+        "title": "Maintenance",
+        "statuses": {
+          "OPEN": "New",
+          "IN_PROGRESS": "In progress",
+          "DONE": "Done",
+          "CANCELLED": "Cancelled"
+        },
+        "describe": "What needs fixing?",
+        "send": "Send request"
+      },
       "title": "Your account",
       "digits": "Last 6 digits of your national ID or passport",
       "digitsHint": "The same ID you gave the company.",

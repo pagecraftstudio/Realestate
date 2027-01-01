@@ -91,6 +91,10 @@ export async function statement(token: string, digits: string) {
     // Named fields only: nothing about commissions, discounts, agents or notes leaves the company.
     select: {
       id: true, dealNumber: true, status: true, netSaleValue: true,
+      handover: { select: { handedOverAt: true } },
+      unitCharges: { where: { voidedAt: null }, orderBy: { dueDate: 'asc' }, select: { name: true, amount: true, dueDate: true, paidAt: true } },
+      // The vendor stays inside the company; the buyer sees the status and the reply.
+      maintenanceRequests: { orderBy: { createdAt: 'desc' }, select: { description: true, status: true, reply: true, createdAt: true } },
       unit: { select: { unitNumber: true, project: { select: { name: true } } } },
       paymentPlan: { select: { downPayment: true, installments: { where: { status: { not: 'CANCELLED' } }, orderBy: { dueDate: 'asc' }, select: { dueDate: true, amount: true, remainingAmount: true, status: true } } } },
       payments: { where: { status: 'COMPLETED' }, orderBy: { paidAt: 'asc' }, select: { id: true, amount: true, method: true, referenceNumber: true, paidAt: true } },
@@ -106,12 +110,15 @@ export async function statement(token: string, digits: string) {
   return {
     customer: link.customer.fullName,
     company: link.organization,
-    deals: deals.map(({ id, unit, paymentPlan, payments, refunds, netSaleValue, ...deal }) => {
+    deals: deals.map(({ id, handover, maintenanceRequests, unitCharges, unit, paymentPlan, payments, refunds, netSaleValue, ...deal }) => {
       const cancelled = deal.status === 'CANCELLED'
       const installments = paymentPlan?.installments ?? []
       const next = installments.find((i) => i.remainingAmount.gt(0))
       return {
         ...deal,
+        canRequest: !cancelled && !!handover?.handedOverAt,
+        requests: maintenanceRequests,
+        charges: unitCharges,
         unit: `${unit.unitNumber} · ${unit.project.name}`,
         price: netSaleValue,
         downPayment: paymentPlan?.downPayment ?? null,
@@ -125,6 +132,25 @@ export async function statement(token: string, digits: string) {
       }
     }),
   }
+}
+
+const MAX_OPEN_REQUESTS = 10
+
+/** A buyer asks for a repair on a unit whose keys they already have. */
+export async function requestMaintenance(token: string, digits: string, dealNumber: string, description: string) {
+  const link = await open(token, digits)
+  const deal = await prisma.deal.findFirst({
+    where: {
+      organizationId: link.organizationId, customerId: link.customerId, dealNumber,
+      status: { not: 'CANCELLED' }, handover: { is: { handedOverAt: { not: null } } },
+    },
+    select: { id: true },
+  })
+  if (!deal) throw new PortalError('Unit not found', 404)
+  const waiting = await prisma.maintenanceRequest.count({ where: { dealId: deal.id, status: { in: ['OPEN', 'IN_PROGRESS'] } } })
+  if (waiting >= MAX_OPEN_REQUESTS) throw new PortalError('Too many open requests', 409)
+  await prisma.maintenanceRequest.create({ data: { organizationId: link.organizationId, dealId: deal.id, description } })
+  return { sent: true }
 }
 
 export async function documentUrl(token: string, digits: string, documentId: string) {

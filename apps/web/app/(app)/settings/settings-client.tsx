@@ -23,6 +23,7 @@ import {
 } from '@/components/shared/data-table'
 import { Button } from '@/components/ui/button'
 import { TemplatesSection } from '@/components/modules/settings/templates-section'
+import { ChargeTypesSection } from '@/components/modules/settings/charge-types-section'
 import { FollowUpRulesSection } from '@/components/modules/settings/follow-up-rules-section'
 import { SalesRulesSection } from '@/components/modules/settings/sales-rules-section'
 import { MarketplaceSettingsSection } from '@/components/modules/marketplace/marketplace-settings-section'
@@ -371,6 +372,7 @@ export function SettingsClient() {
           <div className="space-y-4">
             <SalesRulesSection canManage={canManage} />
             <FollowUpRulesSection canManage={canManage} />
+            <ChargeTypesSection canManage={canManage} />
             {canManage && <TemplatesSection />}
           </div>
         ) : activeTab === 'scoring' ? (

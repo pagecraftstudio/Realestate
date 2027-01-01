@@ -27,6 +27,7 @@ import {
   Settings,
   Share2,
   Upload,
+  Wrench,
 } from 'lucide-react'
 import { can, canAny, type PermissionMap, type PermissionRequirement } from './rbac'
 
@@ -136,6 +137,13 @@ export const NAV_GROUPS: NavGroupConfig[] = [
     id: 'inventory',
     labelKey: 'groups.inventory',
     items: [
+      {
+        id: 'maintenance',
+        labelKey: 'maintenance',
+        href: '/maintenance',
+        icon: Wrench,
+        permission: { resource: 'units', action: 'update' },
+      },
       {
         id: 'projects',
         labelKey: 'projects',
@@ -307,6 +315,7 @@ export const ROUTE_LABEL_KEYS: Record<string, string> = {
   payments: 'payments',
   installments: 'installments',
   cheques: 'cheques',
+  maintenance: 'maintenance',
   commissions: 'commissions',
   tasks: 'tasks',
   calendar: 'calendar',

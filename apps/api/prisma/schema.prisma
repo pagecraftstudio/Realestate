@@ -427,6 +427,11 @@ model Organization {
   refunds Refund[]
 
   portalLinks PortalLink[]
+  handovers       Handover[]
+  chargeTypes ChargeType[]
+  unitCharges UnitCharge[]
+  maintenanceRequests MaintenanceRequest[]
+  handoverDefects HandoverDefect[]
   @@map("organizations")
 }
 
@@ -1023,6 +1028,10 @@ model Deal {
   cheques Cheque[]
   rescheduleRequests RescheduleRequest[]
   refunds Refund[]
+  handover        Handover?
+  unitCharges UnitCharge[]
+  maintenanceRequests MaintenanceRequest[]
+  handoverDefects HandoverDefect[]
 
   @@index([organizationId])
   @@index([organizationId, agentId])
@@ -1609,4 +1618,91 @@ model PortalLink {
 
   @@index([organizationId, customerId])
   @@map("portal_links")
+}
+
+model Handover {
+  dealId         String    @id @map("deal_id")
+  organizationId String    @map("organization_id")
+  checked        String[]  @default([])
+  handedOverAt   DateTime? @map("handed_over_at")
+  receivedBy     String?   @map("received_by")
+  keysCount      Int?      @map("keys_count")
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  deal           Deal         @relation(fields: [dealId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@map("handovers")
+}
+
+model HandoverDefect {
+  id             String    @id @default(cuid())
+  organizationId String    @map("organization_id")
+  dealId         String    @map("deal_id")
+  description    String
+  documentId     String?   @map("document_id")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  fixedAt        DateTime? @map("fixed_at")
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  deal           Deal         @relation(fields: [dealId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, dealId])
+  @@map("handover_defects")
+}
+
+model MaintenanceRequest {
+  id             String   @id @default(cuid())
+  organizationId String   @map("organization_id")
+  dealId         String   @map("deal_id")
+  description    String
+  status         String   @default("OPEN")
+  vendor         String?
+  reply          String?
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  deal           Deal         @relation(fields: [dealId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, status])
+  @@index([dealId])
+  @@map("maintenance_requests")
+}
+
+model ChargeType {
+  id             String   @id @default(cuid())
+  organizationId String   @map("organization_id")
+  name           String
+  method         String
+  value          Decimal  @db.Decimal(15, 2)
+  frequency      String
+  active         Boolean  @default(true)
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  charges        UnitCharge[]
+
+  @@index([organizationId])
+  @@map("charge_types")
+}
+
+model UnitCharge {
+  id             String    @id @default(cuid())
+  organizationId String    @map("organization_id")
+  dealId         String    @map("deal_id")
+  typeId         String    @map("type_id")
+  name           String
+  amount         Decimal   @db.Decimal(15, 2)
+  dueDate        DateTime  @db.Date @map("due_date")
+  paidAt         DateTime? @map("paid_at")
+  paidMethod     String?   @map("paid_method")
+  reference      String?
+  voidedAt       DateTime? @map("voided_at")
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  deal           Deal         @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  type           ChargeType   @relation(fields: [typeId], references: [id])
+
+  @@index([organizationId, dealId])
+  @@map("unit_charges")
 }

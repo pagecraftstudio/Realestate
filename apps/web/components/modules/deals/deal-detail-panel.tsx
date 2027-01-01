@@ -17,6 +17,8 @@ import {
 } from '@/components/shared/data-table'
 import { downloadDocx } from '@/lib/hooks/use-templates'
 import { DocumentsSection } from '@/components/shared/documents-section'
+import { ChargesSection } from '@/components/modules/deals/charges-section'
+import { HandoverSection } from '@/components/modules/deals/handover-section'
 import { CancelAndRefunds } from '@/components/modules/deals/cancel-and-refunds'
 import { PendingReschedules, RescheduleButton } from '@/components/modules/installments/reschedules'
 import { PaymentPlanForm } from '@/components/modules/deals/payment-plan-form'
@@ -256,6 +258,8 @@ export function DealDetailPanel({ dealId }: Props) {
       <PendingReschedules dealId={dealId} />
       <RescheduleButton dealId={dealId} installments={deal.installments} />
       <CancelAndRefunds deal={deal} />
+      {deal.status !== 'CANCELLED' && <HandoverSection dealId={dealId} />}
+      <ChargesSection dealId={dealId} cancelled={deal.status === 'CANCELLED'} />
       <DocumentsSection type="DEAL" id={dealId} />
 
       <Link href={`/print/statement/${dealId}`} target="_blank" className="inline-flex min-h-8 items-center text-sm font-medium text-primary underline-offset-4 hover:underline">

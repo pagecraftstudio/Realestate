@@ -37,6 +37,9 @@ import { settingsRoutes } from './modules/settings/settings.routes.js'
 import { importRoutes } from './modules/import/import.routes.js'
 import { templatesRoutes } from './modules/templates/templates.routes.js'
 import { portalRoutes } from './modules/portal/portal.routes.js'
+import { handoverRoutes } from './modules/handover/handover.routes.js'
+import { chargesRoutes } from './modules/charges/charges.routes.js'
+import { maintenanceRoutes } from './modules/maintenance/maintenance.routes.js'
 import { errorHandler } from './utils/errors.js'
 import fastifyMultipart from '@fastify/multipart'
 import fastifyRawBody from 'fastify-raw-body'
@@ -210,6 +213,9 @@ export async function buildApp() {
       await api.register(importRoutes, { prefix: '/import' })
       await api.register(templatesRoutes, { prefix: '/templates' })
       await api.register(portalRoutes, { prefix: '/portal' })
+      await api.register(handoverRoutes, { prefix: '/handover' })
+      await api.register(maintenanceRoutes, { prefix: '/maintenance' })
+      await api.register(chargesRoutes, { prefix: '/charges' })
       // Future phases register here:
     },
     { prefix: '/api/v1' },
