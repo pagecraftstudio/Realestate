@@ -961,7 +961,7 @@
       "newBuyer": "New buyer",
       "send": "Send for approval",
       "help": "Add the new buyer as a client first. Transfer fee: {fee}. Any tax on the sale is not calculated or collected here.",
-      "approveNote": "Approval moves the deal, its installments and its payment history to the new buyer. The sale contract is not rewritten, so sign the transfer paper separately.",
+      "approveNote": "Approval moves the deal, its installments and its payment history to the new buyer. The sale contract is not rewritten, so sign the transfer paper separately. Add the new buyer's papers after approving: their portal shows only files added after approval.",
       "receipt": "Fee receipt number",
       "approve": "Approve transfer",
       "reject": "Reject",
@@ -1488,7 +1488,13 @@
       "lateMessage": "Hello {name}, this is {company}. An amount of {amount} is overdue since {date}. Please arrange payment, or ignore this if you have already paid.",
       "dueMessage": "Hello {name}, this is {company}. A reminder that {amount} is due on {date}. Thank you.",
       "viewingsMessage": "Hello {name}, this is {company}. We are confirming your viewing on {date}. Does the time still suit you?",
-      "leadsMessage": "Hello {name}, this is {company}. Are you still looking for a property? We would be glad to help."
+      "leadsMessage": "Hello {name}, this is {company}. Are you still looking for a property? We would be glad to help.",
+      "rent": "Rent",
+      "renewals": "Lease renewals",
+      "rentDetail": "{amount} · rent payments: {count} · from {date}",
+      "rentMessage": "Hello {name}, this is {company}. A reminder that rent of {amount} is due from {date}. Please ignore this if you have already paid.",
+      "renewalsDetail": "Lease ends {date}",
+      "renewalsMessage": "Hello {name}, this is {company}. Your lease ends on {date}. Would you like to renew it?"
     }
   },
   "marketing": {

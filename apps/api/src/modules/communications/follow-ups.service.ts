@@ -6,6 +6,7 @@ import { prisma } from '../../lib/prisma.js'
 import { can } from '../../lib/rbac.js'
 import { collectionRules } from '../../lib/collection-rules.js'
 import { followUpRules } from '../../lib/follow-up-rules.js'
+import { noticeBy } from '../leases/leases.service.js'
 import type { AuthUser } from '../../types/auth.js'
 
 const DAY = 86_400_000
@@ -90,7 +91,44 @@ export async function followUps(actor: AuthUser) {
     }))
   }
 
-  const [late, due, viewings, leads, custom] = await Promise.all([
+  const rentScope = { organizationId, deal: { status: { not: 'CANCELLED' as const }, ...(own && { agentId: actor.id }) } }
+
+  /** One row per tenant: rent that is late or due within a week. */
+  async function rentOwed() {
+    if (!can(actor, 'deals', 'read')) return []
+    const dues = await prisma.rentDue.findMany({
+      where: { organizationId, paidAt: null, voidedAt: null, dueDate: { lt: inDays(8) }, lease: rentScope },
+      select: { dueDate: true, amount: true, lease: { select: { tenant: { select: person } } } },
+      orderBy: { dueDate: 'asc' },
+      take: 1000,
+    })
+    const byTenant = new Map<string, { customerId: string; name: string; phone: string | null; amount: number; count: number; dueDate: Date; sentToday: boolean }>()
+    for (const row of dues) {
+      const c = row.lease.tenant
+      const item = byTenant.get(c.id) ?? { customerId: c.id, name: c.fullName, phone: c.whatsapp || c.phone, amount: 0, count: 0, dueDate: row.dueDate, sentToday: messaged.has(c.id) }
+      item.amount = Math.round((item.amount + Number(row.amount)) * 100) / 100
+      item.count += 1
+      byTenant.set(c.id, item)
+    }
+    return [...byTenant.values()]
+  }
+
+  /** Running leases whose notice date has arrived. */
+  async function renewalsDue() {
+    if (!can(actor, 'deals', 'read')) return []
+    const leases = await prisma.lease.findMany({
+      where: { ...rentScope, endedAt: null, endDate: { gte: new Date(today), lte: inDays(365) } }, // notice is 365 days at most
+      select: { id: true, endDate: true, noticeDays: true, tenant: { select: person } },
+      orderBy: { endDate: 'asc' },
+    })
+    return leases.filter((l) => noticeBy(l).getTime() <= today).map((l) => ({
+      key: l.id, customerId: l.tenant.id, name: l.tenant.fullName, phone: l.tenant.whatsapp || l.tenant.phone, endDate: l.endDate, sentToday: messaged.has(l.tenant.id),
+    }))
+  }
+
+  const [rent, renewals, late, due, viewings, leads, custom] = await Promise.all([
+    rentOwed(),
+    renewalsDue(),
     owed({ lt: lateBefore }),
     owed({ gte: lateBefore, lt: monthEnd }),
     viewingsBefore(inDays(2)),
@@ -103,5 +141,5 @@ export async function followUps(actor: AuthUser) {
         : await quietLeads(days),
     }))),
   ])
-  return { late, due, viewings, leads, custom }
+  return { late, due, viewings, leads, rent, renewals, custom }
 }

@@ -15,9 +15,10 @@ type Who = { customerId?: string; leadId?: string; name: string; phone: string |
 type Owed = Who & { amount: number; count: number; dueDate: string }
 type Viewing = Who & { key: string; at: string }
 type Quiet = Who & { since: string }
+type Renewal = Who & { key: string; endDate: string }
 type Rule = { id: string; name: string; message: string } & ({ kind: 'late' | 'due'; rows: Owed[] } | { kind: 'viewings'; rows: Viewing[] } | { kind: 'leads'; rows: Quiet[] })
-type FollowUpData = { late: Owed[]; due: Owed[]; viewings: Viewing[]; leads: Quiet[]; custom: Rule[] }
-const TABS = ['late', 'due', 'viewings', 'leads'] as const
+type FollowUpData = { late: Owed[]; due: Owed[]; viewings: Viewing[]; leads: Quiet[]; rent: Owed[]; renewals: Renewal[]; custom: Rule[] }
+const TABS = ['late', 'due', 'viewings', 'leads', 'rent', 'renewals'] as const
 
 /** Who to message today. Nothing is sent here: WhatsApp opens with the text, and the person sends it. */
 export function FollowUps() {
@@ -54,11 +55,20 @@ export function FollowUps() {
 
   const rule = data.custom.find((r) => r.id === tab)
   const kind = rule?.kind ?? (TABS.find((k) => k === tab) ?? 'late')
-  const list = rule ?? ({ kind, rows: data[kind] } as Pick<Rule, 'kind' | 'rows'>)
+  const lease = tab === 'rent' || tab === 'renewals' ? tab : null
+  const list = rule ?? ({ kind, rows: data[kind as 'late' | 'due' | 'viewings' | 'leads'] } as Pick<Rule, 'kind' | 'rows'>)
   // A company's own wording; unknown {words} stay as written.
   const fill = (template: string, values: Record<string, string>) => template.replace(/\{(\w+)\}/g, (m, k: string) => values[k] ?? m)
   const say = (key: Rule['kind'], values: Record<string, string>) => (rule ? fill(rule.message, values) : t(`${key}Message`, values))
-  const rows = list.kind === 'late' || list.kind === 'due' ? (list.rows as Owed[]).map((x) => {
+  const rows = lease === 'rent' ? data.rent.map((x) => {
+        const values = { name: x.name, company, amount: formatAmount(x.amount), date: formatDate(x.dueDate) }
+        return { ...x, id: x.customerId!, detail: t('rentDetail', { ...values, count: formatNumber(x.count) }), message: t('rentMessage', values) }
+      })
+    : lease === 'renewals' ? data.renewals.map((x) => {
+        const values = { name: x.name, company, date: formatDate(x.endDate) }
+        return { ...x, id: x.key, detail: t('renewalsDetail', values), message: t('renewalsMessage', values) }
+      })
+    : list.kind === 'late' || list.kind === 'due' ? (list.rows as Owed[]).map((x) => {
         const key = list.kind as 'late' | 'due'
         const values = { name: x.name, company, amount: formatAmount(x.amount), date: formatDate(x.dueDate) }
         return { ...x, id: x.customerId!, detail: t(`${key}Detail`, { ...values, count: formatNumber(x.count) }), message: say(key, values) }
@@ -120,7 +130,7 @@ export function FollowUps() {
             {open === row.id && row.phone && (
               <div className="space-y-2">
                 <textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} aria-label={t('message')} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-                {ai.data && can('communications', 'create') && (
+                {ai.data && !lease && can('communications', 'create') && (
                   <button type="button" disabled={draft.isPending} onClick={() => draft.mutate(row.id, { onSuccess: (d) => setOpen((now) => { if (now === d.id) setText(d.text); return now }) })} className="me-3 min-h-9 rounded-md border border-border px-3 text-sm text-foreground hover:bg-muted disabled:opacity-50">{draft.isPending ? t('thinking') : t('aiDraft')}</button>
                 )}
                 {draft.isError && draft.variables === row.id && <p role="alert" className="text-destructive">{t('aiFailed')}</p>}

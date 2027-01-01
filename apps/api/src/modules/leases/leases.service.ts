@@ -58,15 +58,18 @@ export async function dealLeases(actor: AuthUser, dealId: string) {
   return leases.map((l) => ({ ...l, noticeBy: noticeBy(l) }))
 }
 
-/** Running leases, the ones ending soonest first. */
+/** Leases not yet over: open, ended with a last day still ahead, or ended with rent unpaid. Soonest end first. */
 export async function runningLeases(actor: AuthUser) {
   const today = new Date(new Date().toISOString().slice(0, 10))
   const leases = await prisma.lease.findMany({
-    where: { organizationId: actor.organizationId, endedAt: null, deal: ownDeals(actor) },
+    where: {
+      organizationId: actor.organizationId, deal: ownDeals(actor),
+      OR: [{ endedAt: null }, { endDate: { gte: today } }, { dues: { some: { paidAt: null, voidedAt: null } } }],
+    },
     orderBy: { endDate: 'asc' },
     take: 200,
     select: {
-      id: true, dealId: true, endDate: true, noticeDays: true, rent: true,
+      id: true, dealId: true, endDate: true, endedAt: true, noticeDays: true, rent: true,
       tenant: { select: { fullName: true, phone: true } },
       deal: { select: { unit: { select: { unitNumber: true, project: { select: { name: true } } } } } },
       dues: { where: { voidedAt: null, paidAt: null, dueDate: { lt: today } }, select: { amount: true } },
@@ -104,6 +107,13 @@ export async function createLease(actor: AuthUser, dealId: string, input: z.infe
     await writeAudit(tx, actor, 'CREATE', 'lease', lease.id, undefined, input)
     return lease
   })
+}
+
+/** A cancelled sale ends its leases today. Rent already due stays owed; later rent is cancelled. */
+export async function closeLeases(tx: Prisma.TransactionClient, organizationId: string, dealId: string) {
+  const today = new Date(new Date().toISOString().slice(0, 10))
+  await tx.rentDue.updateMany({ where: { organizationId, lease: { dealId }, paidAt: null, voidedAt: null, dueDate: { gt: today } }, data: { voidedAt: new Date() } })
+  await tx.lease.updateMany({ where: { organizationId, dealId, OR: [{ endedAt: null }, { endDate: { gt: today } }] }, data: { endedAt: new Date(), endDate: today } })
 }
 
 /** Ends a lease on its last day or earlier. Unpaid rent for later periods is cancelled. */

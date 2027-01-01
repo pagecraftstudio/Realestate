@@ -77,7 +77,7 @@ export function LeaseSection({ dealId, cancelled }: { dealId: string; cancelled:
         </details>
       ))}
 
-      {running && can('payments', 'create') && (
+      {list.data.some((l) => l.dues.some((d) => !d.paidAt)) && can('payments', 'create') && (
         <div className="flex flex-wrap gap-2">
           <select className={FIELD} value={method} aria-label={t('method')} onChange={(e) => setMethod(e.target.value as (typeof METHODS)[number])}>
             {METHODS.map((m) => <option key={m} value={m}>{tMethods(m)}</option>)}

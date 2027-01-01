@@ -9,7 +9,7 @@ import { api } from '@/lib/api'
 import { useFormatters } from '@/lib/hooks/use-formatters'
 
 type Row = {
-  id: string; dealId: string; endDate: string; noticeBy: string; overdue: string
+  id: string; dealId: string; endDate: string; endedAt: string | null; noticeBy: string; overdue: string
   tenant: { fullName: string; phone: string | null }
   deal: { unit: { unitNumber: string; project: { name: string } } }
 }
@@ -31,7 +31,7 @@ export function LeasesClient() {
           <Link href={`/deals/${l.dealId}`} className="font-semibold text-primary" dir="auto">{l.deal.unit.unitNumber} · {l.deal.unit.project.name}</Link>
           <p><bdi>{l.tenant.fullName}</bdi> {l.tenant.phone && <a href={`tel:${l.tenant.phone}`} dir="ltr" className="text-primary">{l.tenant.phone}</a>}</p>
           <p className="text-muted-foreground">{t('ends', { date: formatDate(l.endDate) })}</p>
-          {l.noticeBy.slice(0, 10) <= today && <p className="text-warning">{t('noticeDue')}</p>}
+          {!l.endedAt && l.noticeBy.slice(0, 10) <= today && <p className="text-warning">{t('noticeDue')}</p>}
           {Number(l.overdue) > 0 && <p className="text-destructive">{t('overdue')} <bdi>{formatNumber(Number(l.overdue), { maximumFractionDigits: 2 })}</bdi></p>}
         </div>
       ))}
