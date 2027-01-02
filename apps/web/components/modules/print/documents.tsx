@@ -70,7 +70,7 @@ export function Receipt({ paymentId }: { paymentId: string }) {
         // shortcut: derived from the payment id, not a running serial; add a sequence if the accountant needs one.
         [t('number'), <span dir="ltr" key="n">{p.id.slice(-8).toUpperCase()}</span>],
         [t('date'), formatDate(p.paidAt)],
-        [t('customer'), p.deal?.customer.fullName ?? '—'],
+        [t('customer'), p.payer ?? p.deal?.customer.fullName ?? '—'],
         [t('unit'), p.deal?.unit ? `${p.deal.unit.unitNumber} · ${p.deal.unit.project.name}` : '—'],
         [t('deal'), <span dir="ltr" key="d">{p.deal?.dealNumber}</span>],
         [t('method'), tPayments(`methods.${p.method}`)],

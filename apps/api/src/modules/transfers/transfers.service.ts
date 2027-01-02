@@ -118,6 +118,8 @@ export async function decide(actor: AuthUser, id: string, input: z.infer<typeof 
       const state = await blockers(tx, actor, transfer.dealId, await getRules(actor, tx))
       if (state.blockers.length) throw new TransferError('The deal no longer meets the transfer rules', 409)
       if (transfer.fee.gt(0) && !input.feeReference) throw new TransferError('Enter the receipt number of the transfer fee', 409)
+      // Payments with no name on them stay with the owner who made them.
+      await tx.payment.updateMany({ where: { dealId: transfer.dealId, customerId: null }, data: { customerId: transfer.fromCustomerId } })
       const moved = await tx.deal.updateMany({
         where: { id: transfer.dealId, organizationId: actor.organizationId, customerId: transfer.fromCustomerId },
         data: { customerId: transfer.toCustomerId },

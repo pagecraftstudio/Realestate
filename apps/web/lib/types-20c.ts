@@ -54,6 +54,7 @@ export interface Payment {
   receiptUrl: string | null
   paidAt: string
   notes: string | null
+  payer?: string | null
   createdAt: string
   deal?: { id: string; dealNumber: string; customer: { fullName: string }; unit?: { unitNumber: string; project: { name: string } } }
   installment?: { id: string; installmentNumber: number; dueDate: string } | null

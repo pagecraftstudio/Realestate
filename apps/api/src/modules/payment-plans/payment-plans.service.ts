@@ -634,7 +634,11 @@ export async function getPayment(actor: AuthUser, id: string) {
     select: paymentSelect(),
   })
   if (!p) throw new NotFoundError('Payment not found')
-  return p
+  // A receipt names whoever paid, who may no longer own the unit.
+  const payer = p.customerId
+    ? await prisma.customer.findFirst({ where: { id: p.customerId, organizationId: actor.organizationId }, select: { fullName: true } })
+    : null
+  return { ...p, payer: payer?.fullName ?? null }
 }
 
 /** Reverse a payment. The row is kept (REFUNDED) and the reason appended to it. */
