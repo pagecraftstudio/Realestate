@@ -13,6 +13,11 @@ export type PublicPropertyType =
   | 'DUPLEX'
   | 'PENTHOUSE'
   | 'OFFICE'
+  | 'STUDIO'
+  | 'SHOP'
+  | 'WAREHOUSE'
+  | 'LAND_PLOT'
+  | 'OTHER'
 
 export type PublicTransactionType = 'BUY' | 'RENT'
 

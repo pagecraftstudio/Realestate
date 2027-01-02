@@ -121,7 +121,7 @@ export function PropertyCard({
           <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
             <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>
-              {district}, {city}
+              {[district, city].filter(Boolean).join(', ')}
             </span>
           </p>
         </div>

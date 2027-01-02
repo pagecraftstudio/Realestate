@@ -4,7 +4,10 @@ import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { isSupportedLocale, type Locale } from '@/i18n/config'
 import { buildPublicMetadata } from '@/lib/seo'
+import { loadMarketplace } from '@/lib/marketplace-server'
 import { MarketplaceSearchClient } from '@/components/public-marketplace/marketplace-search-client'
+
+export const dynamic = 'force-dynamic'
 
 interface PageProps {
   params: { locale: string }
@@ -25,9 +28,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   })
 }
 
-export default function MarketplaceSearchPage({ params }: PageProps) {
+export default async function MarketplaceSearchPage({ params }: PageProps) {
   if (!isSupportedLocale(params.locale)) notFound()
   const locale = params.locale as Locale
+  const { listings, organizations } = await loadMarketplace()
 
   return (
     <Suspense
@@ -41,7 +45,7 @@ export default function MarketplaceSearchPage({ params }: PageProps) {
         </div>
       }
     >
-      <MarketplaceSearchClient locale={locale} />
+      <MarketplaceSearchClient locale={locale} listings={listings} organizations={organizations} />
     </Suspense>
   )
 }

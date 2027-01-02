@@ -2485,6 +2485,40 @@
     }
   },
   "superadmin": {
+    "live": {
+      "reviewTitle": "Listing review",
+      "companiesTitle": "Marketplace companies",
+      "empty": "Nothing here.",
+      "failed": "That did not work. Reload and try again.",
+      "reason": "Reason (needed unless you approve)",
+      "rooms": "{beds} beds, {baths} baths",
+      "statuses": {
+        "PENDING_REVIEW": "Waiting",
+        "PUBLISHED": "Published",
+        "SUSPENDED": "Suspended",
+        "REJECTED": "Rejected",
+        "RESUBMISSION_REQUIRED": "Changes asked"
+      },
+      "actions": {
+        "APPROVE": "Approve",
+        "CHANGES": "Ask for changes",
+        "REJECT": "Reject",
+        "SUSPEND": "Suspend"
+      },
+      "participation": {
+        "ACTIVE": "participating",
+        "PAUSED": "paused",
+        "WITHDRAWN": "withdrawn",
+        "NOT_ENROLLED": "not enrolled"
+      },
+      "trusted": "trusted",
+      "suspended": "suspended",
+      "trust": "Mark trusted",
+      "removeTrust": "Remove trust",
+      "suspend": "Suspend company",
+      "restore": "Lift suspension",
+      "confirm": "Confirm"
+    },
     "brand": "MALAKY Studio",
     "eyebrow": "Platform Control Plane",
     "previewBanner": "Control plane preview — wired to local state pending backend contracts (17.6–17.9).",
@@ -2848,6 +2882,7 @@
     }
   },
   "marketplace": {
+    "noListings": "No properties are published yet.",
     "meta": {
       "homeTitle": "Property Marketplace",
       "homeDescription": "Discover verified residential and commercial listings published by participating developers and brokerages on ABLAJ.",
@@ -2930,6 +2965,11 @@
       "pageOf": "Page {page} of {total}"
     },
     "types": {
+      "STUDIO": "Studio",
+      "SHOP": "Shop",
+      "WAREHOUSE": "Warehouse",
+      "LAND_PLOT": "Land plot",
+      "OTHER": "Other",
       "APARTMENT": "Apartment",
       "VILLA": "Villa",
       "TOWNHOUSE": "Townhouse",

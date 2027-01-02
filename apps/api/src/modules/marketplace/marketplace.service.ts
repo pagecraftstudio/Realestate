@@ -62,7 +62,7 @@ export async function saveProfile(actor: AuthUser, input: z.infer<typeof profile
 
 const unitFields = {
   id: true, unitNumber: true, unitType: true, propertyType: true, status: true, price: true, area: true, builtUpArea: true,
-  bedrooms: true, bathrooms: true, finishing: true, imageUrls: true, projectId: true,
+  bedrooms: true, bathrooms: true, parking: true, finishing: true, imageUrls: true, projectId: true,
   project: { select: { name: true, city: true } },
 } satisfies Prisma.UnitSelect
 
@@ -81,6 +81,7 @@ export function snapshotOf(unit: Unit, currency: string) {
     area: Number(unit.builtUpArea ?? unit.area ?? 0),
     bedrooms: unit.bedrooms ?? 0,
     bathrooms: unit.bathrooms ?? 0,
+    parking: unit.parking ?? 0,
     images: unit.imageUrls.filter((u) => u.startsWith('https://')).slice(0, 20),
   }
 }
@@ -162,7 +163,7 @@ const visible: Prisma.MarketplaceListingWhereInput = {
 }
 const publicSelect = {
   id: true, snapshot: true, publishedAt: true,
-  organization: { select: { slug: true, name: true, marketplaceProfile: { select: { details: true } } } },
+  organization: { select: { slug: true, name: true, marketplaceProfile: { select: { details: true, trusted: true } } } },
 } satisfies Prisma.MarketplaceListingSelect
 
 function toPublic(r: Prisma.MarketplaceListingGetPayload<{ select: typeof publicSelect }>) {
@@ -174,6 +175,9 @@ function toPublic(r: Prisma.MarketplaceListingGetPayload<{ select: typeof public
     company: {
       slug: r.organization.slug, name: d['displayName'] || r.organization.name, nameAr: d['displayNameAr'] ?? '',
       phone: d['publicPhone'] ?? '', email: d['publicEmail'] ?? '',
+      bio: d['bio'] ?? '', bioAr: d['bioAr'] ?? '',
+      cities: (d['operatingCities'] as unknown as string[] | undefined) ?? [],
+      trusted: r.organization.marketplaceProfile?.trusted ?? false,
     },
   }
 }

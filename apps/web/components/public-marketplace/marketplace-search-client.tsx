@@ -19,15 +19,13 @@ import { SaveSearchDialog } from '@/components/modules/customer/save-search-dial
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import {
-  filterPublicListings,
-  getAvailableCities,
-  getOrganizationBySlug,
-} from '@/lib/marketplace-data'
+import { marketplaceFrom } from '@/lib/marketplace-data'
 import { useFormatters } from '@/lib/hooks/use-formatters'
 import { getLocaleDirection, type Locale } from '@/i18n/config'
 import { cn } from '@/lib/utils'
 import type {
+  PublicListing,
+  PublicOrganizationProfile,
   MarketplaceSort,
   PublicPropertyType,
   PublicTransactionType,
@@ -46,9 +44,12 @@ const CURRENCIES = ['AED', 'EGP', 'SAR', 'USD'] as const
 
 interface MarketplaceSearchClientProps {
   locale: Locale
+  listings: PublicListing[]
+  organizations: PublicOrganizationProfile[]
 }
 
-export function MarketplaceSearchClient({ locale }: MarketplaceSearchClientProps) {
+export function MarketplaceSearchClient({ locale, listings, organizations }: MarketplaceSearchClientProps) {
+  const { filterPublicListings, getAvailableCities, getOrganizationBySlug } = marketplaceFrom(listings, organizations)
   const t = useTranslations('marketplace')
   const { formatNumber } = useFormatters()
   const router = useRouter()

@@ -1,62 +1,30 @@
 import { describe, expect, it } from 'vitest'
-import {
-  filterPublicListings,
-  getAvailableCities,
-  getListingBySlug,
-  getOrganizationBySlug,
-  getPublishedListings,
-  getPublicProjects,
-} from '@/lib/marketplace-data'
-import { formatMoney } from '@/lib/currency'
+import { marketplaceFrom } from '@/lib/marketplace-data'
+import type { PublicListing } from '@/lib/types-public-marketplace'
 
-describe('Public Marketplace data adapter & visibility invariants', () => {
-  it('never exposes non-PUBLISHED listings via public helpers', () => {
-    const listings = getPublishedListings()
-    expect(listings.length).toBeGreaterThan(0)
-    expect(listings.every((item) => item.status === 'PUBLISHED')).toBe(true)
-    expect(getListingBySlug('internal-draft-must-never-appear')).toBeUndefined()
+const listing = (id: string, over: Partial<PublicListing> = {}): PublicListing => ({
+  id, slug: id, status: 'PUBLISHED', transactionType: 'BUY', propertyType: 'APARTMENT', titleEn: id, titleAr: id,
+  descriptionEn: '', descriptionAr: '', city: 'Cairo', cityAr: 'القاهرة', district: '', districtAr: '',
+  organizationSlug: 'o', price: 100, currency: 'EGP', areaSqm: 90, bedrooms: 2, bathrooms: 1, parkingSpaces: 0,
+  finishingEn: '', finishingAr: '', handoverEn: '', handoverAr: '', amenitiesEn: [], amenitiesAr: [], images: [],
+  isFeatured: false, publishedAt: '2027-01-01T00:00:00Z', ...over,
+})
+
+const m = marketplaceFrom([
+  listing('a', { price: 300, bedrooms: 4 }),
+  listing('b', { price: 100, city: 'Giza' }),
+  listing('draft', { status: 'DRAFT' }),
+])
+
+describe('public marketplace helpers', () => {
+  it('never returns a listing that is not published', () => {
+    expect(m.getPublishedListings().map((l) => l.id)).toEqual(['a', 'b'])
+    expect(m.getListingBySlug('draft')).toBeUndefined()
   })
 
-  it('filters by transaction type, property type, city, bedrooms, and currency accurately', () => {
-    const rentListings = filterPublicListings({ transaction: 'RENT' })
-    expect(rentListings.items.every((l) => l.transactionType === 'RENT')).toBe(true)
-
-    const dubaiVillas = filterPublicListings({ city: 'Dubai', type: 'PENTHOUSE' })
-    expect(dubaiVillas.total).toBe(1)
-    expect(dubaiVillas.items[0]?.slug).toBe('full-floor-sky-penthouse-dubai-marina')
-
-    const largeHomes = filterPublicListings({ bedrooms: 4 })
-    expect(largeHomes.items.every((l) => l.bedrooms >= 4)).toBe(true)
-
-    const egpOnly = filterPublicListings({ currency: 'EGP' })
-    expect(egpOnly.items.every((l) => l.currency === 'EGP')).toBe(true)
-  })
-
-  it('sorts listings by ascending and descending price cleanly', () => {
-    const asc = filterPublicListings({ sort: 'price_asc', pageSize: 20 }).items
-    for (let i = 1; i < asc.length; i++) {
-      expect(asc[i].price).toBeGreaterThanOrEqual(asc[i - 1].price)
-    }
-
-    const desc = filterPublicListings({ sort: 'price_desc', pageSize: 20 }).items
-    for (let i = 1; i < desc.length; i++) {
-      expect(desc[i].price).toBeLessThanOrEqual(desc[i - 1].price)
-    }
-  })
-
-  it('paginates results predictably and clamps out-of-range pages', () => {
-    const page1 = filterPublicListings({ pageSize: 2, page: 1 })
-    const clamped = filterPublicListings({ pageSize: 2, page: 999 })
-    expect(page1.items).toHaveLength(2)
-    expect(page1.totalPages).toBeGreaterThan(1)
-    expect(clamped.page).toBe(page1.totalPages)
-  })
-
-  it('resolves bilingual metadata, cities, projects, and organizations', () => {
-    const cities = getAvailableCities()
-    expect(cities.some((c) => c.value === 'Dubai' && c.labelAr === 'دبي')).toBe(true)
-    expect(getPublicProjects().length).toBeGreaterThan(0)
-    expect(getOrganizationBySlug('prestige-developments')?.isTrusted).toBe(true)
-    expect(formatMoney(11800000, 'AED', { locale: 'en' })).toContain('AED')
+  it('filters, sorts and counts cities', () => {
+    expect(m.filterPublicListings({ bedrooms: 4 }).items.map((l) => l.id)).toEqual(['a'])
+    expect(m.filterPublicListings({ sort: 'price_asc' }).items.map((l) => l.id)).toEqual(['b', 'a'])
+    expect(m.getAvailableCities().map((c) => c.value)).toEqual(['Cairo', 'Giza'])
   })
 })

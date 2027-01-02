@@ -5,20 +5,19 @@ import { getTranslations } from 'next-intl/server'
 import { MapPin, Mail, Phone, ShieldCheck, Building2, ArrowLeft } from 'lucide-react'
 import { isSupportedLocale, type Locale } from '@/i18n/config'
 import { buildPublicMetadata } from '@/lib/seo'
-import {
-  filterPublicListings,
-  getOrganizationBySlug,
-  getPublicProjects,
-} from '@/lib/marketplace-data'
+import { loadMarketplace } from '@/lib/marketplace-server'
 import { PropertyCard } from '@/components/public-marketplace/property-card'
 import { badgeStyles } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
+
+export const dynamic = 'force-dynamic'
 
 interface PageProps {
   params: { locale: string; slug: string }
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { getOrganizationBySlug } = await loadMarketplace()
   if (!isSupportedLocale(params.locale)) return {}
   const locale = params.locale as Locale
   const org = getOrganizationBySlug(params.slug)
@@ -32,12 +31,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     path: `marketplace/organizations/${org.slug}`,
     title: locale === 'ar' ? org.nameAr : org.nameEn,
     description: locale === 'ar' ? org.taglineAr : org.taglineEn,
-    image: org.coverImage,
+    image: org.coverImage || undefined,
     brandName: tBrand('brandWordmark'),
   })
 }
 
 export default async function PublicOrganizationPage({ params }: PageProps) {
+  const { filterPublicListings, getOrganizationBySlug, getPublicProjects } = await loadMarketplace()
   if (!isSupportedLocale(params.locale)) notFound()
   const locale = params.locale as Locale
   const org = getOrganizationBySlug(params.slug)
@@ -53,11 +53,7 @@ export default async function PublicOrganizationPage({ params }: PageProps) {
     <div className="space-y-12 pb-20">
       {/* Cover Hero */}
       <section className="relative h-64 w-full overflow-hidden bg-brand-indigo sm:h-72">
-        <img
-          src={org.coverImage}
-          alt={name}
-          className="h-full w-full object-cover opacity-45"
-        />
+        {org.coverImage && <img src={org.coverImage} alt={name} className="h-full w-full object-cover opacity-45" />}
         <div className="absolute inset-0 bg-gradient-to-t from-brand-indigo via-brand-indigo/60 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 mx-auto w-full max-w-7xl px-4 pb-6 sm:px-6 lg:px-8 text-brand-ivory space-y-3">
           <Link
@@ -89,10 +85,12 @@ export default async function PublicOrganizationPage({ params }: PageProps) {
             <h2 className="text-lg font-bold text-foreground">{t('sections.overview')}</h2>
             <p className="text-sm leading-7 text-muted-foreground">{description}</p>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-xs text-muted-foreground">
-              <span className="inline-flex items-center gap-1.5">
-                <Building2 className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                <span>{t('specs.established', { year: String(org.establishedYear) })}</span>
-              </span>
+              {org.establishedYear > 0 && (
+                <span className="inline-flex items-center gap-1.5">
+                  <Building2 className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  <span>{t('specs.established', { year: String(org.establishedYear) })}</span>
+                </span>
+              )}
               <span className="inline-flex items-center gap-1.5">
                 <MapPin className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                 <span>{org.operatingCities.join(' · ')}</span>
@@ -103,6 +101,7 @@ export default async function PublicOrganizationPage({ params }: PageProps) {
           <section className="rounded-xl border border-border bg-card p-6 space-y-3">
             <h2 className="text-sm font-bold text-foreground">{t('sections.publicContact')}</h2>
             <div className="space-y-2.5 text-xs">
+              {org.publicEmail && (
               <a
                 href={`mailto:${org.publicEmail}`}
                 dir="ltr"
@@ -111,6 +110,8 @@ export default async function PublicOrganizationPage({ params }: PageProps) {
                 <Mail className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
                 <span className="truncate">{org.publicEmail}</span>
               </a>
+              )}
+              {org.publicPhone && (
               <a
                 href={`tel:${org.publicPhone.replace(/\s+/g, '')}`}
                 dir="ltr"
@@ -119,6 +120,7 @@ export default async function PublicOrganizationPage({ params }: PageProps) {
                 <Phone className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
                 <span>{org.publicPhone}</span>
               </a>
+              )}
             </div>
           </section>
         </div>

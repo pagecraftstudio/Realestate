@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
-import { AdminTrustedOrgsView } from '@/components/modules/superadmin/admin-trusted-orgs-view'
+import { LiveCompanies } from '@/components/modules/superadmin/live-companies'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('superadmin.nav')
@@ -8,5 +8,5 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function AdminTrustedOrgsPage() {
-  return <AdminTrustedOrgsView />
+  return <LiveCompanies />
 }

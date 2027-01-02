@@ -17,12 +17,7 @@ import {
 } from 'lucide-react'
 import { isSupportedLocale, type Locale } from '@/i18n/config'
 import { buildPublicMetadata, buildPublicUrl, serializeJsonLd } from '@/lib/seo'
-import {
-  getListingBySlug,
-  getOrganizationBySlug,
-  getProjectBySlug,
-  getSimilarListings,
-} from '@/lib/marketplace-data'
+import { loadMarketplace } from '@/lib/marketplace-server'
 import { formatMoney } from '@/lib/currency'
 import { formatArea, formatNumber } from '@/lib/utils'
 import { PropertyGallery } from '@/components/public-marketplace/property-gallery'
@@ -33,11 +28,14 @@ import { FavoriteButton } from '@/components/modules/customer/favorite-button'
 import { badgeStyles } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 
+export const dynamic = 'force-dynamic'
+
 interface PageProps {
   params: { locale: string; slug: string }
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { getListingBySlug } = await loadMarketplace()
   if (!isSupportedLocale(params.locale)) return {}
   const locale = params.locale as Locale
   const listing = getListingBySlug(params.slug)
@@ -57,6 +55,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 export default async function PropertyDetailPage({ params }: PageProps) {
+  const { getListingBySlug, getOrganizationBySlug, getProjectBySlug, getSimilarListings } = await loadMarketplace()
   if (!isSupportedLocale(params.locale)) notFound()
   const locale = params.locale as Locale
   const listing = getListingBySlug(params.slug)
@@ -159,7 +158,7 @@ export default async function PropertyDetailPage({ params }: PageProps) {
                 </h1>
                 <p className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
                   <MapPin className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
-                  <span>{district}, {city}</span>
+                  <span>{[district, city].filter(Boolean).join(', ')}</span>
                 </p>
               </div>
               <div className="sm:text-end shrink-0">
@@ -208,12 +207,13 @@ export default async function PropertyDetailPage({ params }: PageProps) {
           {/* Overview Description */}
           <section className="space-y-3">
             <h2 className="text-lg font-bold text-foreground">{t('sections.overview')}</h2>
-            <p className="text-sm leading-7 text-muted-foreground">{description}</p>
+            {description && <p className="text-sm leading-7 text-muted-foreground">{description}</p>}
             <dl className="grid grid-cols-1 gap-4 pt-3 sm:grid-cols-2">
               <div className="rounded-lg border border-border bg-surface p-4">
                 <dt className="text-xs text-muted-foreground">{t('specs.finishing')}</dt>
                 <dd className="mt-1 text-sm font-semibold text-foreground">{finishing}</dd>
               </div>
+              {handover && (
               <div className="rounded-lg border border-border bg-surface p-4">
                 <dt className="text-xs text-muted-foreground">{t('specs.handover')}</dt>
                 <dd className="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">
@@ -221,6 +221,7 @@ export default async function PropertyDetailPage({ params }: PageProps) {
                   <span>{handover}</span>
                 </dd>
               </div>
+              )}
             </dl>
           </section>
 

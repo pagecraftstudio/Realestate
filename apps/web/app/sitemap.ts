@@ -1,14 +1,13 @@
 import type { MetadataRoute } from 'next'
 import { buildPublicUrl } from '@/lib/seo'
-import {
-  getPublishedListings,
-  getPublicOrganizations,
-  getPublicProjects,
-} from '@/lib/marketplace-data'
+import { loadMarketplace } from '@/lib/marketplace-server'
+
+export const dynamic = 'force-dynamic'
 
 const STATIC_PUBLIC_PATHS = ['', 'features', 'solutions', 'pricing', 'contact', 'marketplace'] as const
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const { getPublishedListings, getPublicProjects, getPublicOrganizations } = await loadMarketplace()
   const lastModified = new Date()
 
   const dynamicPaths = [

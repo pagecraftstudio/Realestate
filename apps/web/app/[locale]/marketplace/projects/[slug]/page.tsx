@@ -6,20 +6,19 @@ import { getTranslations } from 'next-intl/server'
 import { MapPin, Calendar, Check, ShieldCheck, Building2, ArrowLeft } from 'lucide-react'
 import { isSupportedLocale, type Locale } from '@/i18n/config'
 import { buildPublicMetadata } from '@/lib/seo'
-import {
-  filterPublicListings,
-  getOrganizationBySlug,
-  getProjectBySlug,
-} from '@/lib/marketplace-data'
+import { loadMarketplace } from '@/lib/marketplace-server'
 import { PropertyGallery } from '@/components/public-marketplace/property-gallery'
 import { PropertyCard } from '@/components/public-marketplace/property-card'
 import { InquiryViewingPanel } from '@/components/public-marketplace/inquiry-viewing-panel'
+
+export const dynamic = 'force-dynamic'
 
 interface PageProps {
   params: { locale: string; slug: string }
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { getProjectBySlug } = await loadMarketplace()
   if (!isSupportedLocale(params.locale)) return {}
   const locale = params.locale as Locale
   const project = getProjectBySlug(params.slug)
@@ -39,6 +38,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 export default async function ProjectDetailPage({ params }: PageProps) {
+  const { filterPublicListings, getOrganizationBySlug, getProjectBySlug } = await loadMarketplace()
   if (!isSupportedLocale(params.locale)) notFound()
   const locale = params.locale as Locale
   const project = getProjectBySlug(params.slug)

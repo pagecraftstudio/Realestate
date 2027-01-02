@@ -2485,6 +2485,40 @@
     }
   },
   "superadmin": {
+    "live": {
+      "reviewTitle": "مراجعة الإعلانات",
+      "companiesTitle": "شركات السوق",
+      "empty": "لا يوجد شيء هنا.",
+      "failed": "لم تتم العملية. أعد التحميل وحاول مرة أخرى.",
+      "reason": "السبب (مطلوب إلا عند الموافقة)",
+      "rooms": "{beds} غرف نوم، {baths} حمامات",
+      "statuses": {
+        "PENDING_REVIEW": "بانتظار المراجعة",
+        "PUBLISHED": "منشور",
+        "SUSPENDED": "موقوف",
+        "REJECTED": "مرفوض",
+        "RESUBMISSION_REQUIRED": "مطلوب تعديل"
+      },
+      "actions": {
+        "APPROVE": "موافقة",
+        "CHANGES": "طلب تعديل",
+        "REJECT": "رفض",
+        "SUSPEND": "إيقاف"
+      },
+      "participation": {
+        "ACTIVE": "مشاركة",
+        "PAUSED": "متوقفة مؤقتاً",
+        "WITHDRAWN": "منسحبة",
+        "NOT_ENROLLED": "غير مشتركة"
+      },
+      "trusted": "موثوقة",
+      "suspended": "موقوفة",
+      "trust": "منح الثقة",
+      "removeTrust": "سحب الثقة",
+      "suspend": "إيقاف الشركة",
+      "restore": "رفع الإيقاف",
+      "confirm": "تأكيد"
+    },
     "brand": "MALAKY Studio",
     "eyebrow": "لوحة تحكم المنصة",
     "previewBanner": "معاينة لوحة التحكم — مرتبطة بحالة محلية بانتظار عقود الخلفية (17.6–17.9).",
@@ -2848,6 +2882,7 @@
     }
   },
   "marketplace": {
+    "noListings": "لا توجد عقارات منشورة بعد.",
     "meta": {
       "homeTitle": "السوق العقاري",
       "homeDescription": "اكتشف العقارات السكنية والتجارية الموثّقة والمنشورة من قِبل المطورين وشركات الوساطة المشاركة في منصة أبلج.",
@@ -2930,6 +2965,11 @@
       "pageOf": "صفحة {page} من {total}"
     },
     "types": {
+      "STUDIO": "استوديو",
+      "SHOP": "محل",
+      "WAREHOUSE": "مخزن",
+      "LAND_PLOT": "قطعة أرض",
+      "OTHER": "أخرى",
       "APARTMENT": "شقة",
       "VILLA": "فيلا",
       "TOWNHOUSE": "تاون هاوس",

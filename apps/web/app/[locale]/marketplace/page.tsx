@@ -5,15 +5,11 @@ import { getTranslations } from 'next-intl/server'
 import { Search, ArrowRight, MapPin, ShieldCheck, Building2, Calendar } from 'lucide-react'
 import { isSupportedLocale, type Locale } from '@/i18n/config'
 import { buildPublicMetadata, buildPublicUrl, serializeJsonLd } from '@/lib/seo'
-import {
-  getAvailableCities,
-  getFeaturedListings,
-  getFeaturedProjects,
-  getOrganizationBySlug,
-  getPublishedListings,
-} from '@/lib/marketplace-data'
+import { loadMarketplace } from '@/lib/marketplace-server'
 import { PropertyCard } from '@/components/public-marketplace/property-card'
 import { Alert } from '@/components/ui/alert'
+
+export const dynamic = 'force-dynamic'
 
 interface PageProps {
   params: { locale: string }
@@ -34,6 +30,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 export default async function MarketplaceHomePage({ params }: PageProps) {
+  const { getAvailableCities, getFeaturedListings, getFeaturedProjects, getOrganizationBySlug, getPublishedListings } = await loadMarketplace()
   if (!isSupportedLocale(params.locale)) notFound()
   const locale = params.locale as Locale
   const t = await getTranslations({ locale, namespace: 'marketplace' })
@@ -137,12 +134,14 @@ export default async function MarketplaceHomePage({ params }: PageProps) {
         </div>
       </section>
 
-      {/* Transparent Preview Banner */}
-      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 -mt-8">
-        <Alert tone="info">{t('previewBanner')}</Alert>
-      </div>
+      {recentListings.length === 0 && (
+        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+          <Alert tone="info">{t('noListings')}</Alert>
+        </div>
+      )}
 
       {/* Featured Listings */}
+      {featuredListings.length > 0 && (
       <section className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="space-y-1">
@@ -175,8 +174,10 @@ export default async function MarketplaceHomePage({ params }: PageProps) {
           })}
         </div>
       </section>
+      )}
 
       {/* Explore by City */}
+      {cities.length > 0 && (
       <section className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
         <h2 className="text-2xl font-bold tracking-tight text-foreground">
           {t('sections.popularCities')}
@@ -201,8 +202,10 @@ export default async function MarketplaceHomePage({ params }: PageProps) {
           ))}
         </div>
       </section>
+      )}
 
       {/* Featured Developments */}
+      {featuredProjects.length > 0 && (
       <section className="bg-muted/40 py-14">
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
           <div className="space-y-1">
@@ -266,8 +269,10 @@ export default async function MarketplaceHomePage({ params }: PageProps) {
           </div>
         </div>
       </section>
+      )}
 
       {/* Recently Published */}
+      {recentListings.length > 0 && (
       <section className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="space-y-1">
@@ -300,6 +305,8 @@ export default async function MarketplaceHomePage({ params }: PageProps) {
           })}
         </div>
       </section>
-    </div>
+      )}
+
+          </div>
   )
 }
