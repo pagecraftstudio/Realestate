@@ -2286,6 +2286,20 @@
     }
   },
   "publishing": {
+    "inactiveTitle": "المشاركة في السوق غير مفعلة",
+    "inactiveBody": "تظهر الوحدات للعامة فقط أثناء تفعيل مشاركة شركتك.",
+    "configure": "فتح الإعدادات",
+    "trustedNote": "شركة موثوقة: تُنشر العقارات مباشرة.",
+    "standardNote": "تراجع MALAKY كل عقار قبل نشره.",
+    "underReview": "قيد مراجعة MALAKY Studio",
+    "checkType": "تم تحديد نوع الوحدة",
+    "checkArea": "تم تحديد المساحة",
+    "checkRooms": "تم تحديد عدد الغرف",
+    "searchPlaceholder": "ابحث برقم الوحدة أو المشروع أو النوع",
+    "showing": "عرض {shown} من {total}",
+    "selectUnits": "اختر وحدات للنشر",
+    "unitLabel": "وحدة {number}",
+    "rooms": "{beds} غرف · {baths} حمام",
     "statuses": {
       "DRAFT": "مسودة",
       "PENDING_REVIEW": "قيد المراجعة",

@@ -1,6 +1,5 @@
 'use client'
 
-import { PreviewOnly } from '@/components/shared/preview-only'
 import { useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
@@ -23,7 +22,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import type { Unit } from '@/lib/types-20b'
 
-function UnitPublishingPanelScreen({ unit }: { unit: Partial<Unit> }) {
+export function UnitPublishingPanel({ unit }: { unit: Partial<Unit> }) {
   const t = useTranslations('publishing')
   const tCommon = useTranslations('common')
   const [previewOpen, setPreviewOpen] = useState(false)
@@ -86,16 +85,16 @@ function UnitPublishingPanelScreen({ unit }: { unit: Partial<Unit> }) {
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
           <div className="space-y-1">
             <p className="font-semibold text-warning">
-              Marketplace Participation Inactive
+              {t('inactiveTitle')}
             </p>
             <p className="text-muted-foreground">
-              Your organization must have active marketplace participation before units can be seen publicly by buyers.
+              {t('inactiveBody')}
             </p>
             <Link
               href="/settings?tab=marketplace"
               className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
             >
-              Configure in Settings <ArrowUpRight className="h-3 w-3" />
+              {t('configure')} <ArrowUpRight className="h-3 w-3" />
             </Link>
           </div>
         </div>
@@ -110,11 +109,6 @@ function UnitPublishingPanelScreen({ unit }: { unit: Partial<Unit> }) {
             <div className="flex items-center gap-2 text-destructive font-semibold text-xs">
               <ShieldAlert className="h-4 w-4" />
               <span>{t('feedbackTitle')}</span>
-              {feedback.moderatedBy && (
-                <span className="text-muted-foreground font-normal">
-                  — by {feedback.moderatedBy}
-                </span>
-              )}
             </div>
             {feedback.notes && (
               <p className="text-xs text-foreground/90 leading-relaxed">
@@ -175,10 +169,9 @@ function UnitPublishingPanelScreen({ unit }: { unit: Partial<Unit> }) {
                 <p className={cn('truncate', item.isMet ? 'text-foreground' : 'font-medium text-warning')}>
                   {item.id === 'status_available' && t('checkEligible')}
                   {item.id === 'price_defined' && t('checkPrice')}
-                  {item.id === 'unit_type' && t('checkTitle')}
-                  {item.id === 'area_dimensions' && t('checkLocation')}
-                  {item.id === 'rooms_specified' && t('checkTitle')}
-                  {item.id === 'media_uploaded' && t('checkMedia')}
+                  {item.id === 'unit_type' && t('checkType')}
+                  {item.id === 'area_dimensions' && t('checkArea')}
+                  {item.id === 'rooms_specified' && t('checkRooms')}
                 </p>
               </div>
             </div>
@@ -191,9 +184,7 @@ function UnitPublishingPanelScreen({ unit }: { unit: Partial<Unit> }) {
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <Info className="h-3.5 w-3.5" />
           <span>
-            {isTrustedOrg
-              ? 'Trusted Developer: Listings publish directly to the marketplace.'
-              : 'Standard Review: Submissions are verified by MALAKY Studio before publication.'}
+            {isTrustedOrg ? t('trustedNote') : t('standardNote')}
           </span>
         </div>
 
@@ -250,7 +241,7 @@ function UnitPublishingPanelScreen({ unit }: { unit: Partial<Unit> }) {
           {status === 'PENDING_REVIEW' && (
             <span className="inline-flex items-center gap-1.5 text-xs text-info font-medium">
               <span className="h-2 w-2 rounded-full bg-info animate-pulse" />
-              Under moderation review
+              {t('underReview')}
             </span>
           )}
         </div>
@@ -261,7 +252,7 @@ function UnitPublishingPanelScreen({ unit }: { unit: Partial<Unit> }) {
         open={previewOpen}
         onOpenChange={setPreviewOpen}
         unit={unit}
-        coverImageUrl={listing?.coverImageUrl}
+        coverImageUrl={unit.imageUrls?.[0] ?? listing?.coverImageUrl}
       />
 
       {/* Unpublish Confirmation Dialog */}
@@ -279,13 +270,5 @@ function UnitPublishingPanelScreen({ unit }: { unit: Partial<Unit> }) {
         }}
       />
     </div>
-  )
-}
-
-export function UnitPublishingPanel(props: { unit: Partial<Unit> }) {
-  return (
-    <PreviewOnly>
-      <UnitPublishingPanelScreen {...props} />
-    </PreviewOnly>
   )
 }

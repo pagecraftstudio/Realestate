@@ -16,7 +16,8 @@ import {
   PanelLeftOpen,
 } from 'lucide-react'
 import { ADMIN_NAV_GROUPS } from '@/lib/admin-navigation'
-import { useSuperadminState } from '@/lib/hooks/use-superadmin'
+import { useQuery } from '@tanstack/react-query'
+import { api } from '@/lib/api'
 import { LanguageSwitcher } from '@/components/shared/language-switcher'
 import { useIsMounted } from '@/components/modules/superadmin/admin-status-badges'
 import { cn } from '@/lib/utils'
@@ -52,7 +53,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const t = useTranslations('superadmin')
   const tShell = useTranslations('shell')
   const pathname = usePathname()
-  const { pendingReviewsCount } = useSuperadminState()
+  const { data: pendingReviewsCount = 0 } = useQuery({
+    queryKey: ['platform-listings', 'PENDING_REVIEW'],
+    queryFn: async () => (await api.get<unknown[]>('/api/v1/marketplace/platform/listings?status=PENDING_REVIEW')).data,
+    select: (rows) => rows.length,
+  })
   const { resolvedTheme, setTheme } = useTheme()
   const mounted = useIsMounted()
   const [collapsed, setCollapsed] = useState(false)

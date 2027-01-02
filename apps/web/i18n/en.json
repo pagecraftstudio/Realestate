@@ -2286,6 +2286,20 @@
     }
   },
   "publishing": {
+    "inactiveTitle": "Marketplace participation is not active",
+    "inactiveBody": "Units appear publicly only while your company’s participation is active.",
+    "configure": "Open settings",
+    "trustedNote": "Trusted company: listings are published directly.",
+    "standardNote": "MALAKY reviews each listing before it is published.",
+    "underReview": "Under review by MALAKY Studio",
+    "checkType": "Unit type set",
+    "checkArea": "Area set",
+    "checkRooms": "Bedrooms set",
+    "searchPlaceholder": "Search by unit number, project or type",
+    "showing": "Showing {shown} of {total}",
+    "selectUnits": "Choose units to publish",
+    "unitLabel": "Unit {number}",
+    "rooms": "{beds} bed · {baths} bath",
     "statuses": {
       "DRAFT": "Draft",
       "PENDING_REVIEW": "Pending Review",

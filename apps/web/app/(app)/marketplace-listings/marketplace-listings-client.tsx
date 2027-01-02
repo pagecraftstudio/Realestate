@@ -1,6 +1,5 @@
 'use client'
 
-import { PreviewOnly } from '@/components/shared/preview-only'
 import { useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
@@ -13,8 +12,6 @@ import {
   ExternalLink,
   AlertCircle,
   Building2,
-  TrendingUp,
-  MessageSquare,
   ShieldCheck,
   Send,
   XCircle,
@@ -44,14 +41,14 @@ import type {
 
 type FilterTab = 'all' | 'published' | 'pending' | 'actionRequired' | 'draft' | 'archived'
 
-function MarketplaceListingsClientScreen() {
+export function MarketplaceListingsClient() {
   const t = useTranslations('publishing')
   const tCommon = useTranslations('common')
   const tUnits = useTranslations('units')
   const searchParams = useSearchParams()
   const initialSearch = searchParams.get('search') ?? ''
 
-  const { formatAmount, formatArea, formatNumber, formatDate } = useFormatters()
+  const { formatMoney, formatArea, formatNumber, formatDate } = useFormatters()
   const { profile } = useMarketplaceParticipation()
   const { allListings, updateListingStatus } = useMarketplaceListings()
 
@@ -143,16 +140,16 @@ function MarketplaceListingsClientScreen() {
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
           <div className="space-y-1">
             <p className="font-semibold text-warning">
-              Marketplace Participation Status: {t(`participation.${profile.participationStatus}`)}
+              {t('inactiveTitle')}: {t(`participation.${profile.participationStatus}`)}
             </p>
             <p className="text-muted-foreground">
-              {t(`participationDescriptions.${profile.participationStatus}`)} Listings will not appear on public searches until participation is activated.
+              {t(`participationDescriptions.${profile.participationStatus}`)}
             </p>
             <Link
               href="/settings?tab=marketplace"
               className="inline-flex items-center gap-1 font-medium text-primary hover:underline pt-0.5"
             >
-              Manage in Settings <ExternalLink className="h-3 w-3" />
+              {t('configure')} <ExternalLink className="h-3 w-3" />
             </Link>
           </div>
         </div>
@@ -202,7 +199,7 @@ function MarketplaceListingsClientScreen() {
             <Search className="absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
             <input
               type="search"
-              placeholder="Search by unit number, project, or type..."
+              placeholder={t('searchPlaceholder')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="h-9 w-full rounded-md border border-input bg-background ps-9 pe-3 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -210,7 +207,7 @@ function MarketplaceListingsClientScreen() {
           </div>
 
           <div className="text-xs text-muted-foreground tabular-nums">
-            Showing {formatNumber(filteredListings.length)} of {formatNumber(allListings.length)} listings
+            {t('showing', { shown: formatNumber(filteredListings.length), total: formatNumber(allListings.length) })}
           </div>
         </div>
       </div>
@@ -224,7 +221,7 @@ function MarketplaceListingsClientScreen() {
             {t('noListingsDesc')}
           </p>
           <Button asChild size="sm" variant="outline" className="mt-2 text-xs">
-            <Link href="/units">Select Units to Publish</Link>
+            <Link href="/units">{t('selectUnits')}</Link>
           </Button>
         </div>
       ) : (
@@ -240,38 +237,31 @@ function MarketplaceListingsClientScreen() {
           </DataTableHead>
           <DataTableBody>
             {filteredListings.map((item) => {
-              const coverUrl =
-                item.coverImageUrl ||
-                'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=400&q=80'
-
               return (
                 <tr key={item.id} className="transition-colors hover:bg-muted/40">
                   {/* Unit & Project */}
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
                       <div className="relative h-12 w-16 flex-shrink-0 overflow-hidden rounded-md border border-border bg-muted">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={coverUrl}
-                          alt={item.unitNumber}
-                          className="h-full w-full object-cover"
-                        />
+                        {item.coverImageUrl && (
+                          <img src={item.coverImageUrl} alt="" className="h-full w-full object-cover" />
+                        )}
                       </div>
                       <div className="space-y-0.5">
                         <Link
                           href={`/units/${item.unitId}`}
                           className="text-xs font-semibold text-foreground hover:text-primary transition-colors flex items-center gap-1.5"
                         >
-                          <span>Unit {item.unitNumber}</span>
+                          <span>{t('unitLabel', { number: item.unitNumber })}</span>
                           <span className="text-muted-foreground font-normal">
-                            ({item.propertyType})
+                            ({tUnits(`types.${item.propertyType}`)})
                           </span>
                         </Link>
                         <p className="text-xs text-muted-foreground">
                           {item.projectName}
                         </p>
                         <p className="text-[11px] text-muted-foreground tabular-nums">
-                          {formatNumber(item.bedrooms)} bed • {formatNumber(item.bathrooms)} bath • {formatArea(item.area)}
+                          {t('rooms', { beds: formatNumber(item.bedrooms), baths: formatNumber(item.bathrooms) })} · {formatArea(item.area)}
                         </p>
                       </div>
                     </div>
@@ -281,10 +271,7 @@ function MarketplaceListingsClientScreen() {
                   <td className="px-4 py-3">
                     <div className="space-y-0.5">
                       <p className="text-xs font-semibold text-foreground tabular-nums">
-                        {formatAmount(item.price)} {item.currency}
-                      </p>
-                      <p className="text-[11px] text-muted-foreground">
-                        Verified Price
+                        {formatMoney(item.price, item.currency)}
                       </p>
                     </div>
                   </td>
@@ -296,20 +283,9 @@ function MarketplaceListingsClientScreen() {
 
                   {/* Moderation Feedback or Public Metrics */}
                   <td className="px-4 py-3 text-xs">
-                    {item.status === 'PUBLISHED' ? (
-                      <div className="flex items-center gap-3 text-muted-foreground tabular-nums">
-                        <span className="inline-flex items-center gap-1 text-[11px]">
-                          <TrendingUp className="h-3 w-3 text-success" />
-                          {formatNumber(item.viewsCount)} views
-                        </span>
-                        <span className="inline-flex items-center gap-1 text-[11px]">
-                          <MessageSquare className="h-3 w-3 text-primary" />
-                          {formatNumber(item.inquiriesCount)} inquiries
-                        </span>
-                      </div>
-                    ) : item.status === 'PENDING_REVIEW' ? (
+                    {item.status === 'PENDING_REVIEW' ? (
                       <span className="text-[11px] text-info">
-                        Under review by MALAKY Studio
+                        {t('underReview')}
                       </span>
                     ) : item.moderationFeedback?.notes ? (
                       <div className="max-w-xs space-y-0.5">
@@ -370,7 +346,7 @@ function MarketplaceListingsClientScreen() {
                           title={profile.trustStatus === 'TRUSTED' ? t('publishDirectly') : t('submitForReview')}
                         >
                           <Send className="h-3.5 w-3.5" />
-                          <span className="sr-only">Submit</span>
+                          <span className="sr-only">{t('submitForReview')}</span>
                         </Button>
                       )}
 
@@ -424,13 +400,5 @@ function MarketplaceListingsClientScreen() {
         />
       )}
     </div>
-  )
-}
-
-export function MarketplaceListingsClient() {
-  return (
-    <PreviewOnly>
-      <MarketplaceListingsClientScreen />
-    </PreviewOnly>
   )
 }
