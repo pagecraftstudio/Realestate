@@ -13,7 +13,6 @@ import {
   PauseCircle,
   PlayCircle,
   XCircle,
-  ArrowRightLeft,
 } from 'lucide-react'
 import { useMarketplaceParticipation } from '@/lib/hooks/use-marketplace-publishing'
 import { ConfirmDialog } from '@/components/shared/confirm-dialog'
@@ -32,7 +31,6 @@ function MarketplaceSettingsSectionScreen({ canManage }: { canManage: boolean })
     updateProfile,
     isUpdating,
     setParticipationStatus,
-    setTrustStatus,
   } = useMarketplaceParticipation()
 
   const [displayName, setDisplayName] = useState('')
@@ -242,24 +240,6 @@ function MarketplaceSettingsSectionScreen({ canManage }: { canManage: boolean })
           {t('trustAdminNotice')}
         </div>
 
-        {canManage && (
-          <div className="border-t border-border pt-3">
-            <button
-              type="button"
-              onClick={() =>
-                setTrustStatus(
-                  profile.trustStatus === 'TRUSTED' ? 'STANDARD' : 'TRUSTED',
-                )
-              }
-              className="inline-flex items-center gap-2 text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <ArrowRightLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              {profile.trustStatus === 'TRUSTED'
-                ? 'Test as Standard Partner (Requires Moderation Review)'
-                : 'Test as Trusted Partner (Permits Direct Publishing)'}
-            </button>
-          </div>
-        )}
       </div>
 
       {/* ─── Card 3: Public Organization Profile ───────────────────── */}

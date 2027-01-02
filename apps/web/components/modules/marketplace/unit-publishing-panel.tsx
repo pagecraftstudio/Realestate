@@ -39,6 +39,7 @@ function UnitPublishingPanelScreen({ unit }: { unit: Partial<Unit> }) {
     unpublishListing,
     isTrustedOrg,
     isOrgActive,
+    problem,
   } = useUnitListingPublishing(unit)
 
   const feedback = listing?.moderationFeedback
@@ -72,6 +73,12 @@ function UnitPublishingPanelScreen({ unit }: { unit: Partial<Unit> }) {
           </Button>
         </div>
       </div>
+
+      {problem !== null && (
+        <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
+          {problem || tCommon('error')}
+        </p>
+      )}
 
       {/* Org Participation Warning if not active */}
       {!isOrgActive && (

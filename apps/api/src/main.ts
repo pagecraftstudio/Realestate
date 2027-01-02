@@ -38,6 +38,7 @@ import { importRoutes } from './modules/import/import.routes.js'
 import { templatesRoutes } from './modules/templates/templates.routes.js'
 import { portalRoutes } from './modules/portal/portal.routes.js'
 import { handoverRoutes } from './modules/handover/handover.routes.js'
+import { marketplaceRoutes } from './modules/marketplace/marketplace.routes.js'
 import { leasesRoutes } from './modules/leases/leases.routes.js'
 import { ownerRequestsRoutes } from './modules/owner-requests/owner-requests.routes.js'
 import { transfersRoutes } from './modules/transfers/transfers.routes.js'
@@ -221,6 +222,7 @@ export async function buildApp() {
       await api.register(chargesRoutes, { prefix: '/charges' })
       await api.register(transfersRoutes, { prefix: '/transfers' })
       await api.register(leasesRoutes, { prefix: '/leases' })
+      await api.register(marketplaceRoutes, { prefix: '/marketplace' })
       await api.register(ownerRequestsRoutes, { prefix: '/owner-requests' })
       // Future phases register here:
     },

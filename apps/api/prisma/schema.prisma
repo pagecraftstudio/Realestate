@@ -437,6 +437,8 @@ model Organization {
   rentDues RentDue[]
   ownerRequests OwnerRequest[]
 
+  marketplaceProfile MarketplaceProfile?
+  marketplaceListings MarketplaceListing[]
   @@map("organizations")
 }
 
@@ -853,6 +855,7 @@ model Unit {
   contracts      Contract[]
   matchResults   PropertyMatchResult[]
 
+  marketplaceListing MarketplaceListing?
   @@index([organizationId])
   @@index([organizationId, status])
   @@index([projectId])
@@ -1805,4 +1808,41 @@ model OwnerRequest {
 
   @@index([organizationId, status])
   @@map("owner_requests")
+}
+
+model MarketplaceProfile {
+  organizationId String    @id @map("organization_id")
+  participation  String    @default("NOT_ENROLLED")
+  trusted        Boolean   @default(false)
+  trustedAt      DateTime? @map("trusted_at")
+  suspended      Boolean   @default(false)
+  details        Json      @default("{}")
+  enrolledAt     DateTime? @map("enrolled_at")
+  enrolledById   String?   @map("enrolled_by_id")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("marketplace_profiles")
+}
+
+model MarketplaceListing {
+  id             String    @id @default(cuid())
+  organizationId String    @map("organization_id")
+  unitId         String    @unique @map("unit_id")
+  status         String    @default("DRAFT")
+  // Set once MALAKY acts against a listing: it then needs review even for a trusted company.
+  reviewRequired Boolean   @default(false) @map("review_required")
+  snapshot       Json
+  feedback       String?
+  submittedAt    DateTime? @map("submitted_at")
+  publishedAt    DateTime? @map("published_at")
+  moderatedAt    DateTime? @map("moderated_at")
+  moderatedById  String?   @map("moderated_by_id")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  unit         Unit         @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@index([status, publishedAt])
+  @@index([organizationId])
+  @@map("marketplace_listings")
 }
