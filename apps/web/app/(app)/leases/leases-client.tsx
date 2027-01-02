@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
+import { OwnerRequests } from '@/components/modules/deals/owner-requests'
 import { PageHeader } from '@/components/shared/page-header'
 import { Alert } from '@/components/ui/alert'
 import { api } from '@/lib/api'
@@ -23,6 +24,7 @@ export function LeasesClient() {
   return (
     <div className="space-y-4">
       <PageHeader title={t('title')} />
+      <OwnerRequests />
       {list.isError && <Alert tone="destructive">{t('loadFailed')}</Alert>}
       {list.isLoading && <p role="status" className="text-sm text-muted-foreground">{t('loading')}</p>}
       {list.data?.length === 0 && <p className="text-sm text-muted-foreground">{t('empty')}</p>}

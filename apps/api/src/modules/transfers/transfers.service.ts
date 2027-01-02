@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client'
 import { z } from 'zod'
 import { prisma } from '../../lib/prisma.js'
 import { writeAudit } from '../../lib/audit.js'
+import { closeRequests } from '../owner-requests/owner-requests.service.js'
 import { readScope } from '../../lib/sales-rules.js'
 import type { AuthUser } from '../../types/auth.js'
 
@@ -125,6 +126,7 @@ export async function decide(actor: AuthUser, id: string, input: z.infer<typeof 
         data: { customerId: transfer.toCustomerId },
       })
       if (!moved.count) throw new TransferError('The owner of this deal has changed', 409)
+      await closeRequests(tx, transfer.dealId, 'DONE', 'RESALE')
     }
     const { count } = await tx.unitTransfer.updateMany({
       where,

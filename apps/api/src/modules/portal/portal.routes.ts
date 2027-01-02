@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { authenticate } from '../../middleware/authenticate.js'
 import { requirePermission } from '../../middleware/rbac.js'
+import { createSchema } from '../owner-requests/owner-requests.service.js'
 import * as svc from './portal.service.js'
 
 const Key = z.object({ token: z.string().min(20).max(100), digits: z.string().min(6).max(40) })
@@ -25,6 +26,10 @@ export async function portalRoutes(fastify: FastifyInstance) {
       dealNumber: z.string().max(60), description: z.string().trim().min(5).max(1000),
     }).parse(req.body)
     return svc.requestMaintenance(token, digits, dealNumber, description)
+  })
+  fastify.post('/owner-request', async (req) => {
+    const { token, digits, dealNumber } = Key.extend({ dealNumber: z.string().max(60) }).parse(req.body)
+    return svc.requestOwner(token, digits, dealNumber, createSchema.parse(req.body))
   })
   fastify.post('/document', async (req) => {
     const { token, digits, documentId } = Key.extend({ documentId: z.string().max(40) }).parse(req.body)

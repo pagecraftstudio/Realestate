@@ -13,6 +13,7 @@ import type {
 import { commissionAmounts, commissionRules } from '../../lib/commission-rules.js'
 import { readScope, assertDiscountAllowed } from '../../lib/sales-rules.js'
 import { closeLeases } from '../leases/leases.service.js'
+import { closeRequests } from '../owner-requests/owner-requests.service.js'
 
 // ─── Errors ───────────────────────────────────────────────────────────────────
 
@@ -393,6 +394,7 @@ export async function updateDealStatus(
 
     if (newStatus === DealStatus.CANCELLED) {
       await closeLeases(tx, actor.organizationId, id)
+      await closeRequests(tx, id, 'CANCELLED')
       await tx.unitTransfer.updateMany({ where: { dealId: id, status: 'PENDING' }, data: { status: 'REJECTED', decidedById: actor.id, decidedAt: new Date() } })
       await tx.commission.updateMany({ where: { dealId: id, status: { not: 'PAID' } }, data: { status: 'CANCELLED' } })
       // Nothing more is owed. Cheques already at the bank are left for staff to bounce.

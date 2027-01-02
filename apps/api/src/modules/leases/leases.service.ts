@@ -4,6 +4,7 @@ import { prisma } from '../../lib/prisma.js'
 import { writeAudit } from '../../lib/audit.js'
 import { readScope } from '../../lib/sales-rules.js'
 import { dueDates } from '../charges/charges.service.js'
+import { closeRequests } from '../owner-requests/owner-requests.service.js'
 import type { AuthUser } from '../../types/auth.js'
 
 const STEP = { MONTHLY: 1, QUARTERLY: 3, YEARLY: 12 } as const
@@ -21,6 +22,7 @@ export const leaseSchema = z.object({
   noticeDays: z.coerce.number().int().min(0).max(365).default(90),
 }).refine((l) => l.months % STEP[l.frequency] === 0, { message: 'The length must be a whole number of payment periods', path: ['months'] })
 export const endSchema = z.object({ endDate: day })
+export const depositSchema = z.object({ returned: money })
 export const paySchema = z.object({ method: z.enum(['CASH', 'BANK_TRANSFER', 'CHEQUE', 'CARD']), reference: z.string().trim().max(100).default('') })
 
 class LeaseError extends Error {
@@ -104,6 +106,7 @@ export async function createLease(actor: AuthUser, dealId: string, input: z.infe
       },
       select: { id: true },
     })
+    await closeRequests(tx, dealId, 'DONE', 'RENT')
     await writeAudit(tx, actor, 'CREATE', 'lease', lease.id, undefined, input)
     return lease
   })
@@ -129,6 +132,17 @@ export async function endLease(actor: AuthUser, id: string, endDate: string) {
     await tx.rentDue.updateMany({ where: { leaseId: id, paidAt: null, voidedAt: null, dueDate: { gt: last } }, data: { voidedAt: new Date() } })
     await writeAudit(tx, actor, 'UPDATE', 'lease', id, { endDate: lease.endDate.toISOString() }, { endDate })
   })
+}
+
+/** What the tenant got back once the lease was over. Saving again corrects it; the audit log keeps both. */
+export async function returnDeposit(actor: AuthUser, id: string, returned: string) {
+  const lease = await prisma.lease.findFirst({ where: { id, organizationId: actor.organizationId, deal: ownDeals(actor) } })
+  if (!lease) throw new LeaseError('Lease not found', 404)
+  if (!lease.endedAt) throw new LeaseError('End the lease first', 409)
+  if (new Prisma.Decimal(returned).gt(lease.deposit)) throw new LeaseError('This is more than the deposit', 409)
+  await prisma.lease.update({ where: { id }, data: { depositReturned: returned } })
+  await writeAudit(prisma, actor, 'UPDATE', 'lease', id,
+    { depositReturned: lease.depositReturned?.toString() ?? null }, { depositReturned: returned })
 }
 
 // Conditional updates, so a double click records one payment.

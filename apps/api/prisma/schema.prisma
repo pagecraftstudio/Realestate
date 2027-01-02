@@ -435,6 +435,8 @@ model Organization {
   unitTransfers UnitTransfer[]
   leases Lease[]
   rentDues RentDue[]
+  ownerRequests OwnerRequest[]
+
   @@map("organizations")
 }
 
@@ -1041,6 +1043,8 @@ model Deal {
 
   transfers UnitTransfer[]
   leases Lease[]
+  ownerRequests OwnerRequest[]
+
   @@index([organizationId])
   @@index([organizationId, agentId])
   @@index([organizationId, status])
@@ -1750,6 +1754,7 @@ model Lease {
   rent           Decimal   @db.Decimal(15, 2)
   frequency      String
   deposit        Decimal   @db.Decimal(15, 2) @default(0)
+  depositReturned Decimal? @db.Decimal(15, 2) @map("deposit_returned")
   registryNumber String?   @map("registry_number")
   noticeDays     Int       @default(90) @map("notice_days")
   endedAt        DateTime? @map("ended_at")
@@ -1781,4 +1786,23 @@ model RentDue {
 
   @@index([organizationId, leaseId])
   @@map("rent_dues")
+}
+
+model OwnerRequest {
+  id             String   @id @default(cuid())
+  organizationId String   @map("organization_id")
+  dealId         String   @map("deal_id")
+  kind           String
+  asking         Decimal? @db.Decimal(15, 2)
+  note           String?
+  status         String   @default("OPEN")
+  reply          String?
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  deal         Deal         @relation(fields: [dealId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, status])
+  @@map("owner_requests")
 }

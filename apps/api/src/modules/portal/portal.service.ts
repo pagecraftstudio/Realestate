@@ -3,6 +3,7 @@ import { Prisma, UserRole } from '@prisma/client'
 import { prisma } from '../../lib/prisma.js'
 import { writeAudit } from '../../lib/audit.js'
 import { getPresignedDownloadUrl } from '../../lib/storage.js'
+import { addRequest } from '../owner-requests/owner-requests.service.js'
 import type { AuthUser } from '../../types/auth.js'
 
 export class PortalError extends Error {
@@ -93,6 +94,7 @@ export async function statement(token: string, digits: string) {
       id: true, dealNumber: true, status: true, netSaleValue: true,
       transfers: { where: { status: 'APPROVED' }, orderBy: { decidedAt: 'desc' }, take: 1, select: { decidedAt: true } },
       handover: { select: { handedOverAt: true } },
+      ownerRequests: { orderBy: { createdAt: 'desc' }, select: { kind: true, asking: true, status: true, reply: true, createdAt: true } },
       unitCharges: { where: { voidedAt: null }, orderBy: { dueDate: 'asc' }, select: { name: true, amount: true, dueDate: true, paidAt: true } },
       // The vendor and cost stay inside the company; the buyer sees status, visit date and reply.
       maintenanceRequests: { orderBy: { createdAt: 'desc' }, select: { description: true, status: true, reply: true, visitOn: true, createdAt: true } },
@@ -111,7 +113,7 @@ export async function statement(token: string, digits: string) {
   return {
     customer: link.customer.fullName,
     company: link.organization,
-    deals: deals.map(({ id, transfers, handover, maintenanceRequests, unitCharges, unit, paymentPlan, payments, refunds, netSaleValue, ...deal }) => {
+    deals: deals.map(({ id, transfers, ownerRequests, handover, maintenanceRequests, unitCharges, unit, paymentPlan, payments, refunds, netSaleValue, ...deal }) => {
       const cancelled = deal.status === 'CANCELLED'
       const since = transfers[0]?.decidedAt ?? new Date(0)
       const installments = paymentPlan?.installments ?? []
@@ -120,6 +122,8 @@ export async function statement(token: string, digits: string) {
         ...deal,
         canRequest: !cancelled && !!handover?.handedOverAt,
         requests: maintenanceRequests.filter((r) => r.createdAt >= since),
+        canAsk: !cancelled,
+        ownerRequests: ownerRequests.filter((r) => r.createdAt >= since),
         charges: unitCharges,
         unit: `${unit.unitNumber} · ${unit.project.name}`,
         price: netSaleValue,
@@ -152,6 +156,21 @@ export async function requestMaintenance(token: string, digits: string, dealNumb
   const waiting = await prisma.maintenanceRequest.count({ where: { dealId: deal.id, status: { in: ['OPEN', 'IN_PROGRESS'] } } })
   if (waiting >= MAX_OPEN_REQUESTS) throw new PortalError('Too many open requests', 409)
   await prisma.maintenanceRequest.create({ data: { organizationId: link.organizationId, dealId: deal.id, description } })
+  return { sent: true }
+}
+
+/** A buyer asks the company to resell their unit, or to rent it out once they have the keys. */
+export async function requestOwner(token: string, digits: string, dealNumber: string, input: Parameters<typeof addRequest>[2]) {
+  const link = await open(token, digits)
+  const deal = await prisma.deal.findFirst({
+    where: {
+      organizationId: link.organizationId, customerId: link.customerId, dealNumber, status: { not: 'CANCELLED' },
+      ...(input.kind === 'RENT' && { handover: { is: { handedOverAt: { not: null } } } }),
+    },
+    select: { id: true },
+  })
+  if (!deal) throw new PortalError('Unit not found', 404)
+  await addRequest(link.organizationId, deal.id, input)
   return { sent: true }
 }
 

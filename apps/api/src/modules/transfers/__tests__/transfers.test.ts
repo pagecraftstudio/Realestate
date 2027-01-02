@@ -5,6 +5,7 @@ const db = vi.hoisted(() => ({
   organization: { findUniqueOrThrow: vi.fn() },
   deal: { findFirstOrThrow: vi.fn(), updateMany: vi.fn() },
   payment: { updateMany: vi.fn() },
+  ownerRequest: { updateMany: vi.fn() },
   unitTransfer: { findFirst: vi.fn(), updateMany: vi.fn() },
   auditLog: { create: vi.fn() },
   $queryRaw: vi.fn(),

@@ -13,7 +13,7 @@ import { useFormatters } from '@/lib/hooks/use-formatters'
 type Due = { id: string; dueDate: string; amount: string; paidAt: string | null }
 type Lease = {
   id: string; startDate: string; endDate: string; noticeBy: string; endedAt: string | null
-  rent: string; deposit: string; registryNumber: string | null
+  rent: string; deposit: string; depositReturned: string | null; registryNumber: string | null
   tenant: { fullName: string; phone: string | null }; dues: Due[]
 }
 const METHODS = ['CASH', 'BANK_TRANSFER', 'CHEQUE', 'CARD'] as const
@@ -62,6 +62,9 @@ export function LeaseSection({ dealId, cancelled }: { dealId: string; cancelled:
             {l.registryNumber && <> · {t('registry')} <bdi>{l.registryNumber}</bdi></>}
             {!l.endedAt && <> · {t('noticeBy', { date: formatDate(l.noticeBy) })}</>}
           </p>
+          {l.endedAt && Number(l.deposit) > 0 && (
+            <Deposit lease={l} edit={can('payments', 'create')} busy={run.isPending} save={(returned) => run.mutate(() => api.post(`/api/v1/leases/${l.id}/deposit`, { returned }))} />
+          )}
           {l.dues.map((d) => (
             <div key={d.id} className="flex flex-wrap items-center justify-between gap-2 py-1">
               <span>{formatDate(d.dueDate)} · <bdi className="tabular-nums">{amount(d.amount)}</bdi>{d.paidAt && ` · ${t('paid')}`}</span>
@@ -124,5 +127,20 @@ export function LeaseSection({ dealId, cancelled }: { dealId: string; cancelled:
         </form>
       ) : <Button type="button" variant="outline" onClick={() => setOpen(true)}>{t('add')}</Button>)}
     </section>
+  )
+}
+
+function Deposit({ lease, edit, busy, save }: { lease: Lease; edit: boolean; busy: boolean; save: (returned: string) => void }) {
+  const t = useTranslations('deals.lease')
+  const [returned, setReturned] = useState(lease.depositReturned ?? '')
+
+  return (
+    <form className="flex flex-wrap items-end gap-2 py-1" onSubmit={(e) => { e.preventDefault(); save(returned) }}>
+      <label className="text-xs text-muted-foreground">
+        {t('returned')}
+        <input className={`${FIELD} block`} required readOnly={!edit} inputMode="decimal" pattern="\d{1,12}(\.\d{1,2})?" value={returned} onChange={(e) => setReturned(e.target.value)} />
+      </label>
+      {edit && <Button type="submit" variant="outline" disabled={busy}>{t('saveReturned')}</Button>}
+    </form>
   )
 }

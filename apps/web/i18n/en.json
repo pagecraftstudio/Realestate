@@ -941,7 +941,9 @@
       "lastDay": "Last day of the lease",
       "end": "End lease",
       "loadFailed": "Lease details could not be loaded.",
-      "failed": "That did not save. Check the values and try again."
+      "failed": "That did not save. Check the values and try again.",
+      "returned": "Deposit returned",
+      "saveReturned": "Save"
     },
     "leaseList": {
       "title": "Running leases",
@@ -1132,6 +1134,28 @@
       "deposit": "Reservation deposit: {amount}. After adding the schedule, record it as a payment.",
       "create": "Create schedule",
       "failed": "The schedule could not be saved."
+    },
+    "ownerRequests": {
+      "title": "Owner requests",
+      "kind": "Request",
+      "kinds": {
+        "RESALE": "Resale",
+        "RENT": "Rent"
+      },
+      "asking": "Asking price or rent",
+      "note": "Notes",
+      "add": "Record request",
+      "status": "Status",
+      "statuses": {
+        "OPEN": "Open",
+        "IN_PROGRESS": "In progress",
+        "DONE": "Done",
+        "CANCELLED": "Cancelled"
+      },
+      "reply": "Reply the owner will see",
+      "save": "Save",
+      "empty": "No requests.",
+      "failed": "Could not save. There may already be an open request."
     }
   },
   "contracts": {
@@ -2429,7 +2453,21 @@
       "none": "No purchases yet.",
       "cancelled": "This purchase was cancelled.",
       "nextDue": "Next payment",
-      "documents": "Documents"
+      "documents": "Documents",
+      "owner": {
+        "title": "Resell or rent your unit",
+        "kind": "What do you want?",
+        "kinds": {
+          "RESALE": "Resell it",
+          "RENT": "Rent it out"
+        },
+        "asking": {
+          "RESALE": "Asking price (optional)",
+          "RENT": "Expected rent (optional)"
+        },
+        "note": "Anything we should know",
+        "send": "Send request"
+      }
     },
     "staff": {
       "title": "Buyer portal link",

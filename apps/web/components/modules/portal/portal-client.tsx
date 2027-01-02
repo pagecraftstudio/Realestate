@@ -18,11 +18,13 @@ interface Deal {
   canRequest: boolean
   charges: { name: string; amount: Money; dueDate: string; paidAt: string | null }[]
   requests: { description: string; status: string; reply: string | null; visitOn: string | null; createdAt: string }[]
+  canAsk: boolean
+  ownerRequests: { kind: 'RESALE' | 'RENT'; asking: Money | null; status: string; reply: string | null; createdAt: string }[]
 }
 interface Statement { customer: string; company: { name: string; phone: string | null; currency: string }; deals: Deal[] }
 
 /** Plain fetch on purpose: the staff API client signs out and redirects, and a buyer has no session. */
-async function call<T>(path: '/api/v1/portal/open' | '/api/v1/portal/document' | '/api/v1/portal/request', body: object): Promise<T> {
+async function call<T>(path: '/api/v1/portal/open' | '/api/v1/portal/document' | '/api/v1/portal/request' | '/api/v1/portal/owner-request', body: object): Promise<T> {
   const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
   if (!res.ok) throw new Error(String(res.status))
   return res.json() as Promise<T>
@@ -69,6 +71,15 @@ export function PortalClient() {
     } catch (error) { explain(error); return false }
   }
 
+  async function sendOwnerRequest(dealNumber: string, input: OwnerInput) {
+    setProblem('')
+    try {
+      await call('/api/v1/portal/owner-request', { token, digits, dealNumber, ...input })
+      setData(await call<Statement>('/api/v1/portal/open', { token, digits }))
+      return true
+    } catch (error) { explain(error); return false }
+  }
+
   if (token === null) return null
 
   return (
@@ -92,15 +103,17 @@ export function PortalClient() {
           <Button type="submit" loading={busy}>{t('show')}</Button>
         </form>
       ) : (
-        <Deals data={data} onFile={openFile} onRequest={sendRequest} />
+        <Deals data={data} onFile={openFile} onRequest={sendRequest} onOwner={sendOwnerRequest} />
       )}
     </main>
   )
 }
 
 type Send = (dealNumber: string, description: string) => Promise<boolean>
+type OwnerInput = { kind: 'RESALE' | 'RENT'; asking?: string; note: string }
+type SendOwner = (dealNumber: string, input: OwnerInput) => Promise<boolean>
 
-function Deals({ data, onFile, onRequest }: { data: Statement; onFile: (id: string) => void; onRequest: Send }) {
+function Deals({ data, onFile, onRequest, onOwner }: { data: Statement; onFile: (id: string) => void; onRequest: Send; onOwner: SendOwner }) {
   const t = useTranslations('customerPortal.buyer')
   const tDoc = useTranslations('payments.doc')
   const tMethods = useTranslations('payments.methods')
@@ -185,6 +198,7 @@ function Deals({ data, onFile, onRequest }: { data: Statement; onFile: (id: stri
             </table>
           )}
           {(d.canRequest || d.requests.length > 0) && <Repairs deal={d} onRequest={onRequest} />}
+          {(d.canAsk || d.ownerRequests.length > 0) && <OwnerAsk deal={d} money={money} onOwner={onOwner} />}
         </section>
       ))}
       <Button type="button" variant="outline" className="print:hidden" onClick={() => window.print()}>{tDoc('print')}</Button>
@@ -219,6 +233,54 @@ function Repairs({ deal, onRequest }: { deal: Deal; onRequest: Send }) {
           }}
         >
           <textarea required minLength={5} maxLength={1000} rows={3} value={text} onChange={(e) => setText(e.target.value)} aria-label={t('describe')} placeholder={t('describe')} className="w-full rounded-md border border-input bg-background px-3 py-2 text-foreground" />
+          <Button type="submit" loading={busy}>{t('send')}</Button>
+        </form>
+      )}
+    </div>
+  )
+}
+
+function OwnerAsk({ deal, money, onOwner }: { deal: Deal; money: (value: Money) => string; onOwner: SendOwner }) {
+  const t = useTranslations('customerPortal.buyer.owner')
+  const tStatus = useTranslations('customerPortal.buyer.repairs.statuses')
+  const { formatDate } = useFormatters()
+  const open = (kind: string) => deal.ownerRequests.some((r) => r.kind === kind && (r.status === 'OPEN' || r.status === 'IN_PROGRESS'))
+  const kinds = ([['RESALE', deal.canAsk], ['RENT', deal.canRequest]] as const)
+    .filter(([kind, allowed]) => allowed && !open(kind)).map(([kind]) => kind)
+  const [choice, setChoice] = useState<OwnerInput['kind'] | ''>('')
+  const kind = kinds.find((k) => k === choice) ?? kinds[0]
+  const [asking, setAsking] = useState('')
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  if (!kind && !deal.ownerRequests.length) return null
+
+  return (
+    <div className="space-y-2 text-sm print:hidden">
+      <h3 className="font-semibold text-foreground">{t('title')}</h3>
+      {deal.ownerRequests.map((r, n) => (
+        <div key={n} className="border-t border-border pt-2">
+          <p className="text-foreground">{t(`kinds.${r.kind}`)}{r.asking && <> · <bdi className="tabular-nums">{money(r.asking)}</bdi></>}</p>
+          <p className="text-xs text-muted-foreground">{formatDate(r.createdAt)} · {tStatus(r.status)}</p>
+          {r.reply && <p className="rounded-md bg-muted p-2 text-foreground" dir="auto">{r.reply}</p>}
+        </div>
+      ))}
+      {kind && (
+        <form
+          className="space-y-2"
+          onSubmit={async (e) => {
+            e.preventDefault()
+            setBusy(true)
+            if (await onOwner(deal.dealNumber, { kind, asking: asking || undefined, note })) { setAsking(''); setNote('') }
+            setBusy(false)
+          }}
+        >
+          <div className="grid gap-2 sm:grid-cols-2">
+            <select value={kind} aria-label={t('kind')} onChange={(e) => setChoice(e.target.value as OwnerInput['kind'])} className="h-10 rounded-md border border-input bg-background px-3 text-foreground">
+              {kinds.map((k) => <option key={k} value={k}>{t(`kinds.${k}`)}</option>)}
+            </select>
+            <input inputMode="decimal" pattern="\d{1,12}(\.\d{1,2})?" value={asking} onChange={(e) => setAsking(e.target.value)} aria-label={t(`asking.${kind}`)} placeholder={t(`asking.${kind}`)} className="h-10 rounded-md border border-input bg-background px-3 text-foreground" />
+          </div>
+          <textarea maxLength={1000} rows={2} value={note} onChange={(e) => setNote(e.target.value)} aria-label={t('note')} placeholder={t('note')} className="w-full rounded-md border border-input bg-background px-3 py-2 text-foreground" />
           <Button type="submit" loading={busy}>{t('send')}</Button>
         </form>
       )}

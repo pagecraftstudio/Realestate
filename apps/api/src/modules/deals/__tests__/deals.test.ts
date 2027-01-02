@@ -24,6 +24,7 @@ const mockTx = {
   rescheduleRequest: { updateMany: vi.fn() },
   lease: { updateMany: vi.fn() },
   rentDue: { updateMany: vi.fn() },
+  ownerRequest: { updateMany: vi.fn() },
   unitTransfer: { updateMany: vi.fn() },
   commission: { findMany: vi.fn().mockResolvedValue([]), create: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
   auditLog:    { create: vi.fn() },
