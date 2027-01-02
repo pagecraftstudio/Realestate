@@ -18,6 +18,9 @@ import {
   NotFoundError,
   ConflictError,
 } from './units.service.js'
+import { addPhoto, removePhoto, PhotoError } from './units.photos.js'
+import { MAX_FILE_SIZE_BYTES } from '../../lib/storage.js'
+import { z } from 'zod'
 import type { AuthUser } from '../../types/auth.js'
 
 function auth(request: Parameters<typeof authenticate>[0]): AuthUser {
@@ -92,6 +95,28 @@ export async function unitsRoutes(fastify: FastifyInstance): Promise<void> {
       if (e instanceof ConflictError) return reply.status(409).send({ message: e.message })
       throw e
     }
+  })
+
+  // ─── Photos ───────────────────────────────────────────────────────────────
+  const photoError = (e: unknown, reply: import('fastify').FastifyReply) => {
+    if (e instanceof PhotoError) return reply.status(e.statusCode).send({ error: e.message })
+    throw e
+  }
+  fastify.post('/:id/photos', { preHandler: preUpdate }, async (request, reply) => {
+    const { id } = request.params as { id: string }
+    const file = await request.file({ limits: { fileSize: MAX_FILE_SIZE_BYTES } })
+    if (!file) return reply.status(400).send({ error: 'No file uploaded' })
+    const body = await file.toBuffer() // over the limit throws a 413
+    try {
+      return reply.status(201).send(await addPhoto(auth(request), id, body))
+    } catch (e) { return photoError(e, reply) }
+  })
+  fastify.delete('/:id/photos', { preHandler: preUpdate }, async (request, reply) => {
+    const { id } = request.params as { id: string }
+    const { url } = z.object({ url: z.string().max(1000) }).parse(request.query)
+    try {
+      return reply.send(await removePhoto(auth(request), id, url))
+    } catch (e) { return photoError(e, reply) }
   })
 
   // ─── DELETE /units/:id ────────────────────────────────────────────────────

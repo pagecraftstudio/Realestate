@@ -8,6 +8,7 @@ import { useUnit } from '@/lib/hooks/use-units'
 import { UnitStatusBadge } from '@/components/modules/units/unit-status-badge'
 import { UnitFormDialog } from '@/components/modules/units/unit-form-dialog'
 import { ViewingScheduleDialog } from '@/components/modules/viewings/viewing-schedule-dialog'
+import { UnitPhotos } from '@/components/modules/units/unit-photos'
 import { UnitPublishingPanel } from '@/components/modules/marketplace/unit-publishing-panel'
 import { PageHeader } from '@/components/shared/page-header'
 import { LoadErrorBanner } from '@/components/shared/data-table'
@@ -178,6 +179,8 @@ export default function UnitDetailClient({ id }: { id: string }) {
           </Link>
         </div>
       )}
+
+      <UnitPhotos unitId={unit.id} urls={unit.imageUrls ?? []} canEdit={can('units', 'update')} />
 
       {/* Organization Marketplace Publishing Panel (Opt-In + Hybrid Moderation) */}
       <UnitPublishingPanel unit={unit} />

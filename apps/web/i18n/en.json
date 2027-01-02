@@ -594,6 +594,18 @@
     }
   },
   "units": {
+    "photos": {
+      "title": "Photos",
+      "add": "Add photos",
+      "adding": "Uploading…",
+      "remove": "Remove photo {number}",
+      "confirm": "Remove?",
+      "empty": "No photos yet.",
+      "hint": "Up to {max} photos. If the unit is already published, new photos appear after you unpublish it and submit it again. Removed photos disappear at once.",
+      "failed": "The photo could not be saved. Try again.",
+      "unreadable": "This file is not a picture the browser can read.",
+      "alt": "Unit photo {number}"
+    },
     "maintenance": {
       "title": "Maintenance requests",
       "statuses": {
