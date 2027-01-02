@@ -2517,7 +2517,9 @@
       "removeTrust": "Remove trust",
       "suspend": "Suspend company",
       "restore": "Lift suspension",
-      "confirm": "Confirm"
+      "confirm": "Confirm",
+      "domain": "Website domain",
+      "saveDomain": "Save domain"
     },
     "brand": "MALAKY Studio",
     "eyebrow": "Platform Control Plane",
@@ -3008,7 +3010,8 @@
       "previewNotice": "Preview mode: this form validates locally and does not send to a live backend until contract 17.3 is connected.",
       "validationError": "Please enter your name, a valid email, and a short message.",
       "submittedTitle": "Request validated in preview mode",
-      "submittedBody": "Your inquiry is formatted and ready for submission once the public inquiry endpoint (17.3) is live. No backend record was created."
+      "submittedBody": "Your inquiry is formatted and ready for submission once the public inquiry endpoint (17.3) is live. No backend record was created.",
+      "sendError": "Could not send. Check your details and try again."
     },
     "auth": {
       "loginTitle": "Buyer Sign In",

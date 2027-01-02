@@ -12,9 +12,10 @@ import { cn } from '@/lib/utils'
 
 interface InquiryViewingPanelProps {
   subjectTitle: string
+  listingId?: string
 }
 
-export function InquiryViewingPanel({ subjectTitle }: InquiryViewingPanelProps) {
+export function InquiryViewingPanel({ subjectTitle, listingId }: InquiryViewingPanelProps) {
   const t = useTranslations('marketplace.inquiry')
   const [tab, setTab] = useState<'inquiry' | 'viewing'>('inquiry')
   const [name, setName] = useState('')
@@ -24,15 +25,27 @@ export function InquiryViewingPanel({ subjectTitle }: InquiryViewingPanelProps) 
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [submitted, setSubmitted] = useState(false)
+  const [website, setWebsite] = useState('')
+  const [sending, setSending] = useState(false)
 
-  function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault()
-    const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
-    if (!name.trim() || !validEmail || message.trim().length < 5) {
+    const validEmail = !email.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+    if (name.trim().length < 2 || !validEmail || !/^\+?[\d\s()-]{8,}$/.test(phone.trim()) || message.trim().length < 5) {
       setError(t('validationError'))
       return
     }
     setError('')
+    if (listingId) {
+      setSending(true)
+      const res = await fetch(`/api/v1/marketplace/public/${listingId}/inquiry`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, phone, email: email.trim(), message, website, preferredDate: tab === 'viewing' ? preferredDate : '' }),
+      }).catch(() => null)
+      setSending(false)
+      if (!res?.ok) { setError(t('sendError')); return }
+    }
     setSubmitted(true)
   }
 
@@ -116,7 +129,6 @@ export function InquiryViewingPanel({ subjectTitle }: InquiryViewingPanelProps) 
               dir="ltr"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              required
             />
           </div>
 
@@ -128,6 +140,7 @@ export function InquiryViewingPanel({ subjectTitle }: InquiryViewingPanelProps) 
               dir="ltr"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
+              required
             />
           </div>
 
@@ -156,19 +169,23 @@ export function InquiryViewingPanel({ subjectTitle }: InquiryViewingPanelProps) 
             />
           </div>
 
+          <input type="text" name="website" value={website} onChange={(e) => setWebsite(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
+
           {error && (
             <p role="alert" className="text-xs font-medium text-destructive">
               {error}
             </p>
           )}
 
-          <Button type="submit" className="w-full" size="sm">
+          <Button type="submit" className="w-full" size="sm" disabled={sending}>
             {tab === 'inquiry' ? t('submitInquiry') : t('submitViewing')}
           </Button>
 
-          <Alert tone="info" icon={<Info className="h-3.5 w-3.5 shrink-0 text-info mt-0.5" aria-hidden="true" />}>
-            <span className="text-[11px] leading-relaxed">{t('previewNotice')}</span>
-          </Alert>
+          {!listingId && (
+            <Alert tone="info" icon={<Info className="h-3.5 w-3.5 shrink-0 text-info mt-0.5" aria-hidden="true" />}>
+              <span className="text-[11px] leading-relaxed">{t('previewNotice')}</span>
+            </Alert>
+          )}
         </form>
       )}
     </div>

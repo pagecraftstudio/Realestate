@@ -1816,6 +1816,7 @@ model MarketplaceProfile {
   trusted        Boolean   @default(false)
   trustedAt      DateTime? @map("trusted_at")
   suspended      Boolean   @default(false)
+  domain         String?   @unique
   details        Json      @default("{}")
   enrolledAt     DateTime? @map("enrolled_at")
   enrolledById   String?   @map("enrolled_by_id")

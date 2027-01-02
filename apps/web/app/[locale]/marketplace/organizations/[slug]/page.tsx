@@ -46,7 +46,7 @@ export default async function PublicOrganizationPage({ params }: PageProps) {
   const t = await getTranslations({ locale, namespace: 'marketplace' })
   const name = locale === 'ar' ? org.nameAr : org.nameEn
   const description = locale === 'ar' ? org.descriptionAr : org.descriptionEn
-  const { items: listings } = filterPublicListings({ org: org.slug, pageSize: 12 })
+  const { items: listings } = filterPublicListings({ org: org.slug, pageSize: 480 })
   const projects = getPublicProjects().filter((p) => p.organizationSlug === org.slug)
 
   return (

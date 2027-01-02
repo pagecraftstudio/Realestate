@@ -272,7 +272,7 @@ export default async function PropertyDetailPage({ params }: PageProps) {
 
         {/* Sticky Sidebar: Inquiry + Public Org Card */}
         <aside className="space-y-5 lg:sticky lg:top-24 lg:self-start">
-          <PreviewOnly><InquiryViewingPanel subjectTitle={title} /></PreviewOnly>
+          <InquiryViewingPanel subjectTitle={title} listingId={listing.id} />
 
           {org && (
             <div className="rounded-xl border border-border bg-card p-5 space-y-3">

@@ -25,6 +25,11 @@ export async function marketplaceRoutes(fastify: FastifyInstance) {
   fastify.get('/public', async (req) => svc.publicListings(svc.publicQuery.parse(req.query).page))
   fastify.get('/public/:id', async (req) => svc.publicListing(id(req)))
 
+  fastify.post('/public/:id/inquiry', async (req, reply) => {
+    await svc.inquire(id(req), svc.inquirySchema.parse(req.body))
+    return reply.status(204).send()
+  })
+
   // MALAKY Studio
   const platform = { preHandler: [authenticate, platformOnly] }
   fastify.get('/platform/listings', platform, async (req) =>

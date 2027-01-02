@@ -63,3 +63,14 @@ export const loadMarketplace = cache(async () => {
   const list = [...organizations.values()]
   return { ...marketplaceFrom(listings, list), listings, organizations: list }
 })
+
+export async function companySiteFor(host: string): Promise<string | null> {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { companySite } = require('api') as { companySite: (host: string) => Promise<string | null> }
+    return await companySite(host)
+  } catch (err) {
+    console.error('[marketplace] could not look up the domain:', err)
+    return null
+  }
+}
